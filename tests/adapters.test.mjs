@@ -137,7 +137,9 @@ describe('Provisioning Adapters & Contract Verification', () => {
   test('resolveProvisioningOptions resolves environment credentials when available', () => {
     const prevHandoff = process.env.BUNDLE_HANDOFF_SECRET;
     const prevLmsKey = process.env.LMS_API_KEY;
+    const prevSimulate = process.env.STOREFRONT_SIMULATE_FULFILLMENT;
     try {
+      delete process.env.STOREFRONT_SIMULATE_FULFILLMENT;
       process.env.BUNDLE_HANDOFF_SECRET = 'sample-handoff-secret-key-32b-length';
       process.env.LMS_API_KEY = 'sample-lms-api-key-test';
 
@@ -149,6 +151,8 @@ describe('Provisioning Adapters & Contract Verification', () => {
     } finally {
       process.env.BUNDLE_HANDOFF_SECRET = prevHandoff;
       process.env.LMS_API_KEY = prevLmsKey;
+      if (prevSimulate === undefined) delete process.env.STOREFRONT_SIMULATE_FULFILLMENT;
+      else process.env.STOREFRONT_SIMULATE_FULFILLMENT = prevSimulate;
     }
   });
 });

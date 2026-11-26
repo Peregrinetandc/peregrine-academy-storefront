@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "node --experimental-strip-types server.js",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test": "STOREFRONT_SIMULATE_FULFILLMENT=true node --experimental-strip-types --test tests/*.test.mjs",
     "build": "node build.js"
   },
   "dependencies": {},

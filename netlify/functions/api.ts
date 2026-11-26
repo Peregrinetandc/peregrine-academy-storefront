@@ -5,7 +5,7 @@
  */
 
 import crypto from 'node:crypto';
-import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook } from '../../src/api/orders.ts';
+import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess } from '../../src/api/orders.ts';
 import { isAllowedStorefrontOrigin, storefrontCorsHeaders } from '../../src/lib/cors.ts';
 
 function generateSupportRef(): string {
@@ -50,10 +50,22 @@ async function handleStandardRequest(req: Request): Promise<Response> {
       });
     } catch (err: any) {
       console.error(`[Storefront Diagnostic ${supportRef}] /api/order/create exception:`, err.message);
-      return new Response(JSON.stringify({ success: false, error: err.message, supportRef }), {
+      return new Response(JSON.stringify({ success: false, error: 'Internal error. Please contact support and quote this reference.', supportRef }), {
         status: 500,
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
       });
+    }
+  }
+
+  // POST /api/order/resend-access (generic response; never reveals whether orders exist)
+  if (req.method === 'POST' && pathname === '/api/order/resend-access') {
+    try {
+      const body = await req.json().catch(() => ({}));
+      const result = await handleResendAccess({ email: body?.email });
+      return new Response(JSON.stringify(result), { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
+    } catch (err: any) {
+      console.error('[Storefront Diagnostic] /api/order/resend-access exception:', err?.name || 'Error');
+      return new Response(JSON.stringify({ success: true, message: 'If we find paid orders for this email address, we have sent the access links to it.' }), { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
     }
   }
 
@@ -87,7 +99,7 @@ async function handleStandardRequest(req: Request): Promise<Response> {
       });
     } catch (err: any) {
       console.error(`[Storefront Diagnostic ${supportRef}] /api/order/verify exception:`, err.message);
-      return new Response(JSON.stringify({ success: false, error: err.message, supportRef }), {
+      return new Response(JSON.stringify({ success: false, error: 'Internal error. Please contact support and quote this reference.', supportRef }), {
         status: 500,
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
       });
@@ -116,7 +128,7 @@ async function handleStandardRequest(req: Request): Promise<Response> {
       });
     } catch (err: any) {
       console.error(`[Storefront Diagnostic ${supportRef}] /api/webhook/razorpay exception:`, err.message);
-      return new Response(JSON.stringify({ success: false, error: err.message, supportRef }), {
+      return new Response(JSON.stringify({ success: false, error: 'Internal error. Please contact support and quote this reference.', supportRef }), {
         status: 500,
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
       });
@@ -175,9 +187,16 @@ async function handleEventRequest(event: any, _context: any) {
       return {
         statusCode: 500,
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ success: false, error: err.message, supportRef })
+        body: JSON.stringify({ success: false, error: 'Internal error. Please contact support and quote this reference.', supportRef })
       };
     }
+  }
+
+  if (event.httpMethod === 'POST' && pathname === '/api/order/resend-access') {
+    let email: string | undefined;
+    try { email = JSON.parse(event.body || '{}')?.email; } catch { email = undefined; }
+    const result = await handleResendAccess({ email }).catch(() => ({ success: true, message: 'If we find paid orders for this email address, we have sent the access links to it.' }));
+    return { statusCode: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }, body: JSON.stringify(result) };
   }
 
   if (event.httpMethod === 'POST' && pathname === '/api/order/verify') {
@@ -214,7 +233,7 @@ async function handleEventRequest(event: any, _context: any) {
       return {
         statusCode: 500,
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ success: false, error: err.message, supportRef })
+        body: JSON.stringify({ success: false, error: 'Internal error. Please contact support and quote this reference.', supportRef })
       };
     }
   }
@@ -247,7 +266,7 @@ async function handleEventRequest(event: any, _context: any) {
       return {
         statusCode: 500,
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ success: false, error: err.message, supportRef })
+        body: JSON.stringify({ success: false, error: 'Internal error. Please contact support and quote this reference.', supportRef })
       };
     }
   }

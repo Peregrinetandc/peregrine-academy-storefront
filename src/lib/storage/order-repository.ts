@@ -111,6 +111,14 @@ export class LocalOrderRepository implements IOrderRepository {
     return null;
   }
 
+  public async findPaidOrdersByEmail(email: string): Promise<StorefrontOrder[]> {
+    this.ensureInitialized();
+    const target = email.trim().toLowerCase();
+    return [...this.cache.values()]
+      .filter(o => o.customerEmail === target && (o.razorpayPaymentId || o.paymentVerifiedAt))
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  }
+
   public async findByOrderNumber(orderNumber: string): Promise<StorefrontOrder | null> {
     this.ensureInitialized();
     for (const order of this.cache.values()) {

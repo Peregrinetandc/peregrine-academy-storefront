@@ -138,9 +138,11 @@ for (const route of requiredPolicyRoutes) {
 // 7. Verify tracking is consent-gated and purchases follow authoritative server verification
 const trackingPath = path.join(moduleDir, 'public', 'tracking.js');
 const trackingContent = fs.existsSync(trackingPath) ? fs.readFileSync(trackingPath, 'utf8') : '';
-const paymentVerifiedAt = htmlContent.indexOf('verifyData.paymentVerified !== true');
+// The single purchase event must sit directly inside a server-verified-payment guard.
+const paymentVerifiedAt = htmlContent.indexOf('verifyData.paymentVerified === true && verifyData.order');
 const purchaseEventAt = htmlContent.indexOf("window.paTrack?.('purchase'");
-if (!htmlContent.includes('<script src="/tracking.js"></script>') || !trackingContent.includes("consent !== 'granted'") || paymentVerifiedAt < 0 || purchaseEventAt < paymentVerifiedAt) {
+const purchaseCalls = htmlContent.split("window.paTrack?.('purchase'").length - 1;
+if (!htmlContent.includes('<script src="/tracking.js"></script>') || !trackingContent.includes("consent !== 'granted'") || paymentVerifiedAt < 0 || purchaseEventAt < paymentVerifiedAt || purchaseEventAt - paymentVerifiedAt > 200 || purchaseCalls !== 1) {
   console.error('[build error] Tracking must honor consent and only count server-verified purchases.');
   process.exit(1);
 }

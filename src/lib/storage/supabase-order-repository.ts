@@ -249,6 +249,18 @@ export class SupabaseOrderRepository implements IOrderRepository {
     return this.toDomain(data[0]);
   }
 
+  public async findPaidOrdersByEmail(email: string): Promise<StorefrontOrder[]> {
+    const res = await this.fetchFn(
+      `${this.supabaseUrl}/rest/v1/storefront_orders?customer_email=eq.${encodeURIComponent(email.trim().toLowerCase())}&razorpay_payment_id=not.is.null&select=*,storefront_order_items(*)&order=created_at.desc&limit=10`,
+      { method: 'GET', headers: this.getHeaders() }
+    );
+    if (!res.ok) {
+      throw new Error(`[SupabaseOrderRepository] Error looking up paid orders by email: HTTP ${res.status}`);
+    }
+    const data: any = await res.json().catch(() => []);
+    return Array.isArray(data) ? data.map((row: any) => this.toDomain(row)) : [];
+  }
+
   public async findByOrderNumber(orderNumber: string): Promise<StorefrontOrder | null> {
     const res = await this.fetchFn(
       `${this.supabaseUrl}/rest/v1/storefront_orders?order_number=eq.${encodeURIComponent(orderNumber)}&select=*,storefront_order_items(*)`,

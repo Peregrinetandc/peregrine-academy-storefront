@@ -1477,6 +1477,40 @@
   </main>
 
   <!-- 12. Institutional Academic Footer -->
+  <!-- Access recovery: buyers who closed the tab or lost the email -->
+  <section id="recover-access" class="w-full bg-white border-t border-slate-200 py-10" aria-labelledby="recover-heading">
+    <div class="max-w-xl mx-auto px-4">
+      <h2 id="recover-heading" class="text-lg font-bold text-slate-950">Already paid? Get your access links again</h2>
+      <p class="mt-1 text-sm text-slate-600">Enter the email address you used at checkout. If we find a paid order, we will email the Reader and course access links to that address.</p>
+      <form id="recover-form" class="mt-4 flex flex-col sm:flex-row gap-2" novalidate>
+        <label for="recover-email" class="sr-only">Email used at checkout</label>
+        <input id="recover-email" type="email" required autocomplete="email" inputmode="email" placeholder="you@example.com" class="min-h-[48px] flex-1 rounded-xl border border-slate-300 px-4 text-base" />
+        <button type="submit" class="min-h-[48px] px-5 rounded-xl bg-peregrine-900 text-white font-bold">Email my access links</button>
+      </form>
+      <p id="recover-status" class="mt-3 text-sm text-slate-700" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <script>
+    (function () {
+      var form = document.getElementById('recover-form');
+      if (!form) return;
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var email = (document.getElementById('recover-email').value || '').trim();
+        var status = document.getElementById('recover-status');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status.textContent = 'Please enter a valid email address.'; return; }
+        status.textContent = 'Sending…';
+        try {
+          var res = await fetch('/api/order/resend-access', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email }) });
+          var data = await res.json().catch(function () { return {}; });
+          status.textContent = data.message || 'If we find paid orders for this email address, we have sent the access links to it.';
+        } catch (err) {
+          status.textContent = 'Could not send right now. Please email hello@peregrinehub.com with your payment details.';
+        }
+      });
+    })();
+  </script>
+
   <footer class="w-full bg-peregrine-navy text-slate-400 py-12 text-xs border-t border-peregrine-navyMuted" role="contentinfo">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
       
@@ -1804,6 +1838,10 @@
                 });
 
                 const verifyData = await verifyRes.json();
+                // A server-verified payment is a genuine purchase even if delivery still needs a retry.
+                if (verifyData && verifyData.paymentVerified === true && verifyData.order) {
+                  window.paTrack?.('purchase', null, verifyData.order);
+                }
                 if (!verifyRes.ok || !verifyData.success) {
                   const verifyErr = new Error(verifyData.error || 'Payment verification failed on server.');
                   verifyErr.supportRef = verifyData.supportRef;
@@ -1813,7 +1851,6 @@
                 if (verifyData.paymentVerified !== true || !verifyData.order) {
                   throw new Error('Payment was not confirmed by the server. No access has been granted.');
                 }
-                window.paTrack?.('purchase', null, verifyData.order);
 
                 if (verifyData.fulfillmentStatus === 'provisioning' || verifyData.fulfillmentStatus === 'paid') {
                   renderProvisioningInProgress(verifyData.order);

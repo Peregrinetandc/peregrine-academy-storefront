@@ -157,7 +157,8 @@ export function calculateOrderPrice(items: { sku: string; quantity: number }[]):
     if (!catalogItem) {
       throw new Error(`Invalid SKU: ${item.sku}`);
     }
-    const qty = Math.max(1, Math.floor(item.quantity || 1));
+    // Digital licences are single-seat: quantity is always 1 regardless of client input.
+    const qty = 1;
     const itemTotal = catalogItem.priceInr * qty;
     subtotalInr += itemTotal;
     

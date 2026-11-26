@@ -7,7 +7,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook } from './src/api/orders.ts';
+import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess } from './src/api/orders.ts';
 
 const modulePath = fileURLToPath(import.meta.url);
 const moduleDir = path.dirname(modulePath);
@@ -62,6 +62,20 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(500, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: false, error: err.message }));
       }
+    });
+    return;
+  }
+
+  // API Route: Access recovery (generic response)
+  if (req.method === 'POST' && url.pathname === '/api/order/resend-access') {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', async () => {
+      let email;
+      try { email = JSON.parse(body || '{}').email; } catch { email = undefined; }
+      const result = await handleResendAccess({ email }).catch(() => ({ success: true, message: 'If we find paid orders for this email address, we have sent the access links to it.' }));
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(result));
     });
     return;
   }

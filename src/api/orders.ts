@@ -17,6 +17,8 @@ import {
 import { orderRepository, LocalOrderRepository } from '../lib/storage/order-repository.ts';
 import { SupabaseOrderRepository } from '../lib/storage/supabase-order-repository.ts';
 import { type IOrderRepository } from '../lib/storage/types.ts';
+import { reportVerifiedPurchase } from '../lib/conversions.ts';
+import { notifyOrderOutcome, sendEmail, buildOrderEmail } from '../lib/email.ts';
 
 // Live in-memory cache view backed durably by LocalOrderRepository / disk
 export const memoryOrderLedger = orderRepository.getLiveCache();
@@ -108,17 +110,40 @@ export interface OrderApiConfig {
   provisioningOptions?: ProvisioningOptions;
 }
 
+/** Razorpay fee and GST on the fee, in paise, for profitability reporting. */
+export function extractGatewayFinancials(payment: any): Record<string, unknown> {
+  return {
+    fee_paise: typeof payment?.fee === 'number' ? payment.fee : null,
+    tax_paise: typeof payment?.tax === 'number' ? payment.tax : null,
+    method: typeof payment?.method === 'string' ? payment.method.slice(0, 30) : null
+  };
+}
+
+const ATTRIBUTION_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid', 'gbraid', 'wbraid', 'fbp', 'fbc', 'landing_page', 'referrer', 'consent'] as const;
+
+/** Accepts only known marketing-attribution keys from the client, truncated. */
+export function sanitizeAttribution(input: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!input || typeof input !== 'object') return out;
+  for (const key of ATTRIBUTION_KEYS) {
+    const v = (input as Record<string, unknown>)[key];
+    if (typeof v === 'string' && v.trim()) out[key] = v.trim().slice(0, 200);
+  }
+  return out;
+}
+
 export function resolveProvisioningOptions(config?: OrderApiConfig): ProvisioningOptions {
   if (config?.provisioningOptions) return config.provisioningOptions;
   const isProd = isProductionEnvironment();
   return {
     lmsApiUrl: process.env.LMS_API_URL || 'https://learn.peregrineacademy.in',
-    lmsApiKey: process.env.LMS_API_KEY || process.env.LMS_SERVICE_ROLE_KEY,
-    readerApiUrl: process.env.READER_API_URL,
+    lmsApiKey: process.env.LMS_API_KEY,
+    readerApiUrl: process.env.READER_API_URL || 'https://arabic.peregrineacademy.in',
     handoffSecret: process.env.BUNDLE_HANDOFF_SECRET,
     aiasApiUrl: process.env.AIAS_API_URL,
     aiasSecret: process.env.AIAS_SECRET,
-    simulate: !isProd && !process.env.BUNDLE_HANDOFF_SECRET && !process.env.LMS_API_KEY && !process.env.LMS_SERVICE_ROLE_KEY
+    // Simulation is opt-in for local development only; adapters additionally refuse it in any hosted runtime.
+    simulate: !isProd && process.env.STOREFRONT_SIMULATE_FULFILLMENT === 'true'
   };
 }
 
@@ -338,7 +363,8 @@ export async function handleCreateOrder(
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     metadata: {
-      ...(req.metadata || {}),
+      // Client input is never trusted for internal flags: only known attribution keys are stored.
+      attribution: sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution),
       allowPausedBundleForTesting: Boolean(config?.allowPausedBundleForTesting)
     }
   };
@@ -527,6 +553,9 @@ export async function handleVerifyPayment(
     };
   }
 
+  // Razorpay fee/GST captured for profitability reporting (paise; null when unavailable)
+  let gatewayFinancials: Record<string, unknown> | undefined;
+
   // Gateway payment verification and capture enforcement.
   // An explicit skip is reserved for non-production tests; production is rejected above.
   if (!effectiveConfig.skipGatewayFetch) {
@@ -614,6 +643,7 @@ export async function handleVerifyPayment(
           error: `Payment cannot trigger fulfillment because it is not captured (current status: ${payment.status})`
         };
       }
+      gatewayFinancials = extractGatewayFinancials(payment);
     } catch (err: any) {
       // Fail closed in every environment when gateway verification was attempted.
       return {
@@ -657,9 +687,14 @@ export async function handleVerifyPayment(
   }
 
   const paidOrder = atomicTransition.order;
+  if (gatewayFinancials) paidOrder.metadata = { ...(paidOrder.metadata || {}), gateway: gatewayFinancials };
+
+  // Server-side ad conversion (bounded, never throws). Only the CAS winner reaches here.
+  await reportVerifiedPurchase(paidOrder);
 
   // Trigger provisioning orchestrator
   const orchestration = await executeOrderProvisioning(paidOrder, resolveProvisioningOptions(effectiveConfig));
+  orchestration.order = await notifyOrderOutcome(orchestration.order);
   await repo.save(orchestration.order);
 
   // Crucial Rule: An order is ONLY fulfilled if all entitlements actually succeeded
@@ -804,7 +839,10 @@ export async function handleRazorpayWebhook(
     }
 
     const paidOrder = atomicTransition.order;
+    paidOrder.metadata = { ...(paidOrder.metadata || {}), gateway: extractGatewayFinancials(payment) };
+    await reportVerifiedPurchase(paidOrder);
     const orchestration = await executeOrderProvisioning(paidOrder, resolveProvisioningOptions(config));
+    orchestration.order = await notifyOrderOutcome(orchestration.order);
     await repo.save(orchestration.order);
 
     return {
@@ -836,7 +874,8 @@ export async function handleRetryProvisioning(
   }
 
   try {
-    const orchestration = await retryOrderProvisioning(order, options || { simulate: true });
+    const orchestration = await retryOrderProvisioning(order, options || resolveProvisioningOptions());
+    orchestration.order = await notifyOrderOutcome(orchestration.order);
     await repo.save(orchestration.order);
     return {
       success: orchestration.allSucceeded,
@@ -928,10 +967,13 @@ export async function reconcileOrderPayment(
             { razorpayPaymentId: payment.id }
           );
           if (transitioned.success && transitioned.order) {
+            transitioned.order.metadata = { ...(transitioned.order.metadata || {}), gateway: extractGatewayFinancials(payment) };
+            await reportVerifiedPurchase(transitioned.order);
             const orchestration = await executeOrderProvisioning(
               transitioned.order,
               resolveProvisioningOptions(config)
             );
+            orchestration.order = await notifyOrderOutcome(orchestration.order);
             await repo.save(orchestration.order);
             return {
               reconciled: true,
@@ -947,4 +989,31 @@ export async function reconcileOrderPayment(
   } catch (err: any) {
     return { reconciled: false, order, status: order.status, error: err.message };
   }
+}
+
+
+/**
+ * Access recovery: re-sends access emails for paid orders belonging to an email address.
+ * Always returns the same generic response (no account/order enumeration). Sends only to the
+ * address on file, at most once per order every 10 minutes.
+ */
+export async function handleResendAccess(
+  req: { email?: string },
+  options?: { fetchFn?: typeof fetch; now?: Date }
+): Promise<{ success: true; message: string }> {
+  const generic = { success: true as const, message: 'If we find paid orders for this email address, we have sent the access links to it.' };
+  const email = typeof req?.email === 'string' ? req.email.trim().toLowerCase() : '';
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return generic;
+
+  const repo = getActiveOrderRepository();
+  if (typeof (repo as any).findPaidOrdersByEmail !== 'function') return generic;
+  const orders: StorefrontOrder[] = await (repo as any).findPaidOrdersByEmail(email);
+  const now = options?.now || new Date();
+  for (const order of orders.slice(0, 5)) {
+    const last = (order.metadata as any)?.lastAccessEmailAt;
+    if (last && now.getTime() - new Date(last).getTime() < 10 * 60 * 1000) continue;
+    const result = await sendEmail(order.customerEmail, buildOrderEmail(order, 'recovery'), { fetchFn: options?.fetchFn });
+    await repo.save({ ...order, metadata: { ...(order.metadata || {}), lastAccessEmailAt: now.toISOString(), lastAccessEmailResult: result.sent ? 'sent' : result.reason } });
+  }
+  return generic;
 }

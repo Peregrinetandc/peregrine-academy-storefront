@@ -94,6 +94,12 @@ export function canTransitionOrder(
     return false;
   }
 
+  // A PAID order whose fulfilment failed entirely must remain recoverable: allow a provisioning
+  // retry or a refund, but only when payment evidence exists (unpaid failures stay terminal).
+  if (currentStatus === 'failed' && paymentRecorded && (targetStatus === 'provisioning' || targetStatus === 'refund_pending')) {
+    return true;
+  }
+
   const allowed = ALLOWED_TRANSITIONS[currentStatus];
   return !!allowed && allowed.includes(targetStatus);
 }

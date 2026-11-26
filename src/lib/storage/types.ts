@@ -11,6 +11,8 @@ export interface IOrderRepository {
   get(orderId: string): Promise<StorefrontOrder | null>;
   findByRazorpayOrderId(rzpOrderId: string): Promise<StorefrontOrder | null>;
   findByOrderNumber(orderNumber: string): Promise<StorefrontOrder | null>;
+  /** Paid orders (payment evidence present) for a customer email, newest first. */
+  findPaidOrdersByEmail?(email: string): Promise<StorefrontOrder[]>;
   transitionStatusAtomic(
     orderId: string,
     expectedStatus: OrderStatus,

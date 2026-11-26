@@ -3,7 +3,7 @@
  */
 
 import crypto from 'node:crypto';
-import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook } from '../src/api/orders.ts';
+import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess } from '../src/api/orders.ts';
 import { isAllowedStorefrontOrigin, storefrontCorsHeaders } from '../src/lib/cors.ts';
 
 function generateSupportRef(): string {
@@ -60,8 +60,17 @@ export default async function handler(req: any, res: any) {
       console.error(`[Storefront Diagnostic ${supportRef}] /api/order/create exception:`, err.message);
       res.statusCode = 500;
       res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ success: false, error: err.message, supportRef }));
+      res.end(JSON.stringify({ success: false, error: 'Internal error. Please contact support and quote this reference.', supportRef }));
     }
+    return;
+  }
+
+  // POST /api/order/resend-access (generic response)
+  if (req.method === 'POST' && pathname === '/api/order/resend-access') {
+    const result = await handleResendAccess({ email: payload?.email }).catch(() => ({ success: true, message: 'If we find paid orders for this email address, we have sent the access links to it.' }));
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(result));
     return;
   }
 
@@ -93,7 +102,7 @@ export default async function handler(req: any, res: any) {
       console.error(`[Storefront Diagnostic ${supportRef}] /api/order/verify exception:`, err.message);
       res.statusCode = 500;
       res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ success: false, error: err.message, supportRef }));
+      res.end(JSON.stringify({ success: false, error: 'Internal error. Please contact support and quote this reference.', supportRef }));
     }
     return;
   }
@@ -119,7 +128,7 @@ export default async function handler(req: any, res: any) {
       console.error(`[Storefront Diagnostic ${supportRef}] /api/webhook/razorpay exception:`, err.message);
       res.statusCode = 500;
       res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ success: false, error: err.message, supportRef }));
+      res.end(JSON.stringify({ success: false, error: 'Internal error. Please contact support and quote this reference.', supportRef }));
     }
     return;
   }

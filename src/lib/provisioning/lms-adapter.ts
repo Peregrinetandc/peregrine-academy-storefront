@@ -43,7 +43,8 @@ export async function provisionLmsCourse(
   const courseId = params.courseId || SPOKEN_EMIRATI_COURSE_ID;
   const courseUrl = `https://learn.peregrineacademy.in/courses/${courseId}`;
   const lmsApiUrl = options?.lmsApiUrl || process.env.LMS_API_URL || 'https://learn.peregrineacademy.in';
-  const lmsApiKey = options?.lmsApiKey || process.env.LMS_API_KEY || process.env.LMS_SERVICE_ROLE_KEY;
+  // Dedicated shared secret only. A Supabase service-role key is never forwarded to another service.
+  const lmsApiKey = options?.lmsApiKey || process.env.LMS_API_KEY;
 
   // Simulation must be explicit and is never allowed in a hosted deployment.
   if (canSimulateProvisioning(options?.simulate)) {
@@ -61,7 +62,7 @@ export async function provisionLmsCourse(
       success: false,
       courseUrl,
       message: 'LMS enrollment is not configured.',
-      error: 'LMS_API_KEY or LMS_SERVICE_ROLE_KEY is required.'
+      error: 'LMS_API_KEY is not configured; enrollment was not attempted.'
     };
   }
 

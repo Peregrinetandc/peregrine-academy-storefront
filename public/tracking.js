@@ -13,22 +13,46 @@
     consent = '';
   }
 
+  const CAMPAIGN_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+  const CLICK_ID_KEYS = ['gclid', 'gbraid', 'wbraid', 'fbclid'];
+
+  function cookie(name) {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  // Campaign parameters (utm_*) and the landing page are first-party, non-identifying and are kept
+  // for our own sales/ROAS reporting regardless of consent. Advertising click IDs and Meta browser
+  // IDs (fbp/fbc) are only read and stored after the visitor allows measurement.
   function readAttribution() {
-    if (consent !== 'granted') return {};
-    const keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'gbraid', 'wbraid', 'fbclid'];
     try {
       const current = new URLSearchParams(window.location.search);
       const stored = JSON.parse(sessionStorage.getItem(ATTRIBUTION_KEY) || '{}');
       const attribution = { ...stored };
+      const keys = consent === 'granted' ? CAMPAIGN_KEYS.concat(CLICK_ID_KEYS) : CAMPAIGN_KEYS;
       for (const key of keys) {
         const value = current.get(key);
-        if (value && !attribution[key]) attribution[key] = value.slice(0, 300);
+        if (value && !attribution[key]) attribution[key] = value.slice(0, 200);
+      }
+      if (!attribution.landing_page) attribution.landing_page = (window.location.origin + window.location.pathname).slice(0, 200);
+      if (consent === 'granted') {
+        if (attribution.fbclid && !attribution.fbc) attribution.fbc = 'fb.1.' + Date.now() + '.' + attribution.fbclid;
+        const fbp = cookie('_fbp');
+        if (fbp) attribution.fbp = fbp;
+      } else {
+        for (const key of CLICK_ID_KEYS.concat(['fbc', 'fbp'])) delete attribution[key];
       }
       sessionStorage.setItem(ATTRIBUTION_KEY, JSON.stringify(attribution));
-      return attribution;
+      return { ...attribution, consent: consent || 'unset' };
     } catch (_) {
-      return {};
+      return { consent: consent || 'unset' };
     }
+  }
+
+  function campaignOnly(attribution) {
+    const out = {};
+    for (const key of CAMPAIGN_KEYS) if (attribution && attribution[key]) out[key] = attribution[key];
+    return out;
   }
 
   function loadScript(src) {
@@ -131,7 +155,7 @@
       quantity: Number(item.quantity) || 1
     }));
     const transactionId = order?.orderNumber || order?.id || '';
-    const payload = { currency: 'INR', value, items, ...attribution };
+    const payload = { currency: 'INR', value, items, ...campaignOnly(attribution) };
 
     if (eventName === 'purchase') {
       if (!transactionId) return;
@@ -229,7 +253,10 @@
     document.body.appendChild(banner);
   }
 
+  const anyVendorConfigured = ['meta-pixel-id', 'google-analytics-id', 'google-ads-conversion-id', 'openai-ads-pixel-id'].some((n) => meta(n));
   window.paOpenMeasurementPreferences = showConsentBanner;
+  readAttribution(); // capture campaign parameters on landing
+  if (!anyVendorConfigured) return; // nothing to consent to: no banner, no tags
   if (consent === 'granted') startMeasurement();
   else showConsentBanner();
 })();

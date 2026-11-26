@@ -112,14 +112,14 @@ export async function provisionBookReader(
   const normalizedEmail = normalizeEmail(params.customerEmail);
 
   const simulate = canSimulateProvisioning(options?.simulate);
-  if (!simulate && !secret) {
+  if (!simulate && (!secret || secret.length < 32)) {
     return {
       success: false,
       claimToken: '',
       claimUrl: '',
       readerUrl: readerBaseUrl,
       message: 'Reader provisioning is not configured.',
-      error: 'BUNDLE_HANDOFF_SECRET is required.'
+      error: 'BUNDLE_HANDOFF_SECRET is missing or shorter than 32 characters; Reader access was not granted.'
     };
   }
 
