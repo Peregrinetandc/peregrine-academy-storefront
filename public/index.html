@@ -1661,6 +1661,17 @@
     if (requestedSku && PRODUCTS[requestedSku]) selectedSku = requestedSku;
     // Initialize the radio, card styling, total, and product view without logging
     // an automatic selection event as if the visitor had clicked the card.
+    // Deep links from the Reader/LMS (and ads): ?product=reader|course|bundle preselects the product.
+    (function () {
+      try {
+        const wanted = { reader: 'SKU_BOOK_KHALIJI_STORIES', book: 'SKU_BOOK_KHALIJI_STORIES', course: 'SKU_LMS_SPOKEN_ARABIC', lms: 'SKU_LMS_SPOKEN_ARABIC', bundle: 'SKU_BUNDLE_ALL_IN_ONE' }[(new URLSearchParams(window.location.search).get('product') || '').toLowerCase()];
+        if (wanted && PRODUCTS[wanted]) {
+          selectedSku = wanted;
+          const radio = document.querySelector(`input[name="product-sku"][value="${wanted}"]`);
+          if (radio) radio.checked = true;
+        }
+      } catch (_) {}
+    })();
     selectProduct(selectedSku, false);
 
     function renderSuccessEntitlements(order) {
