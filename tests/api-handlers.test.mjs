@@ -35,17 +35,16 @@ describe('Storefront API Handlers (Orders, Payments, & Claims)', () => {
     assert.equal(res.order.items[0].targetPlatform, 'LMS');
   });
 
-  test('handleCreateOrder for AIAS creates pending order at ₹0 (Free 1st Month)', async () => {
+  test('AI Speaking Partner is a preview and cannot be purchased as a storefront product', async () => {
     const res = await handleCreateOrder({
       sku: 'SKU_AIAS_TUTOR_PASS',
       customerEmail: 'scholar3@peregrineacademy.in',
       customerName: 'Rashid Al-Maktoum'
     });
 
-    assert.equal(res.success, true);
-    assert.ok(res.order);
-    assert.equal(res.order.amountInr, 0);
-    assert.equal(res.order.items[0].targetPlatform, 'AIAS');
+    assert.equal(res.success, false);
+    assert.equal(res.order, null);
+    assert.match(res.error, /limited preview/i);
   });
 
   test('handleCreateOrder for Complete Learning Package creates pending order at ₹1,998 with 2 items', async () => {

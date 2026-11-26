@@ -4,6 +4,7 @@
 
 import crypto from 'node:crypto';
 import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook } from '../src/api/orders.ts';
+import { isAllowedStorefrontOrigin, storefrontCorsHeaders } from '../src/lib/cors.ts';
 
 function generateSupportRef(): string {
   return `PRGN-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
@@ -13,13 +14,19 @@ export default async function handler(req: any, res: any) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = url.pathname;
 
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Razorpay-Signature');
+  const origin = req.headers.origin;
+  for (const [name, value] of Object.entries(storefrontCorsHeaders(origin))) res.setHeader(name, value);
 
   if (req.method === 'OPTIONS') {
-    res.statusCode = 204;
+    res.statusCode = isAllowedStorefrontOrigin(origin) ? 204 : 403;
     res.end();
+    return;
+  }
+
+  if (origin && !isAllowedStorefrontOrigin(origin)) {
+    res.statusCode = 403;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: 'Origin is not allowed.' }));
     return;
   }
 

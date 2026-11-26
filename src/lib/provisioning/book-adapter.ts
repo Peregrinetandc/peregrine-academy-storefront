@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { canSimulateProvisioning } from './runtime.ts';
 
 /**
  * Reader & Digital Book Provisioning Adapter
@@ -104,16 +105,28 @@ export async function provisionBookReader(
     simulate?: boolean;
   }
 ): Promise<BookProvisioningResult> {
-  const secret = options?.handoffSecret || process.env.BUNDLE_HANDOFF_SECRET || 'storefront-development-handoff-secret-key-32b-min';
+  const secret = options?.handoffSecret || process.env.BUNDLE_HANDOFF_SECRET;
   const readerBaseUrl = options?.readerApiUrl || process.env.READER_API_URL || 'https://arabic.peregrineacademy.in';
   const productKey = params.productKey || KHALIJI_BOOK_PRODUCT_KEY;
   const lmsUserId = params.lmsUserId || `storefront_${params.orderId.slice(0, 12)}`;
   const normalizedEmail = normalizeEmail(params.customerEmail);
 
+  const simulate = canSimulateProvisioning(options?.simulate);
+  if (!simulate && !secret) {
+    return {
+      success: false,
+      claimToken: '',
+      claimUrl: '',
+      readerUrl: readerBaseUrl,
+      message: 'Reader provisioning is not configured.',
+      error: 'BUNDLE_HANDOFF_SECRET is required.'
+    };
+  }
+
   const { token } = generateReaderClaimToken({
     orderId: params.orderId,
     email: normalizedEmail,
-    secret,
+    secret: secret || 'local-only-simulation-secret',
     lmsUserId
   });
 
@@ -121,7 +134,7 @@ export async function provisionBookReader(
   const readerUrl = `${readerBaseUrl}/stories`;
 
   // Simulation mode for tests / offline preview
-  if (options?.simulate || !options?.readerApiUrl) {
+  if (simulate) {
     return {
       success: true,
       claimToken: token,

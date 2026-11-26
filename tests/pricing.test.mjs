@@ -25,15 +25,16 @@ describe('Product Catalog & Authoritative Server-Side Pricing', () => {
     assert.equal(book.priceInr, 499);
     assert.equal(book.isBundle, false);
     assert.equal(book.isLaunchReady, true);
-    assert.ok(book.features.some(f => f.includes('952')), 'Should highlight 952 native audio clips');
+    assert.ok(book.features.some(f => f.includes('950')), 'Should highlight the 950 available native audio files');
   });
 
-  test('AIAS Speaking Partner reflects FREE for 1st Month (₹0 today, non-recurring)', () => {
+  test('AIAS is a non-purchasable optional preview, not a paid product entitlement', () => {
     const aias = PRODUCT_CATALOG.AIAS_PASS;
     assert.equal(aias.sku, 'SKU_AIAS_TUTOR_PASS');
     assert.equal(aias.priceInr, 0);
-    assert.equal(aias.accessDurationMonths, 1);
-    assert.ok(aias.termsPendingNotice, 'Must disclose non-recurring 30-day access');
+    assert.equal(aias.accessDurationMonths, 0);
+    assert.equal(aias.isLaunchReady, false);
+    assert.ok(aias.termsPendingNotice, 'Must disclose that the preview is separate from storefront purchase');
   });
 
   test('Complete Learning Package reflects proposed total of ₹1,998', () => {

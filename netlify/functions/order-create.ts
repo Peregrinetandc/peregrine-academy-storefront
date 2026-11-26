@@ -1,11 +1,6 @@
 import { handleCreateOrder } from '../../src/api/orders.ts';
 import crypto from 'node:crypto';
-
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization'
-};
+import { isAllowedStorefrontOrigin, storefrontCorsHeaders } from '../../src/lib/cors.ts';
 
 function generateSupportRef(): string {
   return `PRGN-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
@@ -13,6 +8,9 @@ function generateSupportRef(): string {
 
 export default async function handler(req: any, _context?: any) {
   if (req instanceof Request || (req && req.url && typeof req.text === 'function')) {
+    const origin = req.headers.get('origin');
+    const CORS_HEADERS = storefrontCorsHeaders(origin);
+    if (origin && !isAllowedStorefrontOrigin(origin)) return new Response(JSON.stringify({ error: 'Origin is not allowed.' }), { status: 403, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
     if (req.method !== 'POST') return new Response(JSON.stringify({ error: 'Method Not Allowed' }), { status: 405, headers: CORS_HEADERS });
 
@@ -44,6 +42,9 @@ export default async function handler(req: any, _context?: any) {
   }
 
   // Netlify V1 event interface fallback
+  const origin = req.headers?.origin || req.headers?.Origin || null;
+  const CORS_HEADERS = storefrontCorsHeaders(origin);
+  if (origin && !isAllowedStorefrontOrigin(origin)) return { statusCode: 403, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Origin is not allowed.' }) };
   if (req.httpMethod === 'OPTIONS') return { statusCode: 204, headers: CORS_HEADERS, body: '' };
   if (req.httpMethod !== 'POST') return { statusCode: 405, headers: CORS_HEADERS, body: JSON.stringify({ error: 'Method Not Allowed' }) };
 

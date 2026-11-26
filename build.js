@@ -19,7 +19,28 @@ if (!fs.existsSync(indexPath)) {
   process.exit(1);
 }
 
-const htmlContent = fs.readFileSync(indexPath, 'utf8');
+let htmlContent = fs.readFileSync(indexPath, 'utf8');
+const trackingMetaConfig = [
+  ['meta-pixel-id', 'NEXT_PUBLIC_META_PIXEL_ID'],
+  ['google-analytics-id', 'NEXT_PUBLIC_GA4_MEASUREMENT_ID'],
+  ['google-ads-conversion-id', 'NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_ID'],
+  ['google-ads-conversion-label', 'NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_LABEL'],
+  ['openai-ads-pixel-id', 'NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID']
+];
+for (const [metaName, envName] of trackingMetaConfig) {
+  const value = process.env[envName]?.trim();
+  if (!value) continue;
+  if (!/^[A-Za-z0-9._-]{3,160}$/.test(value) || /^(your_|replace_|placeholder)/i.test(value)) {
+    console.warn(`[build warning] Ignoring invalid placeholder for ${envName}.`);
+    continue;
+  }
+  const escaped = value.replace(/[&"<>]/g, (character) => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' })[character]);
+  const tag = new RegExp(`<meta name="${metaName}" content="[^"]*"\\s*/?>`);
+  if (tag.test(htmlContent)) htmlContent = htmlContent.replace(tag, `<meta name="${metaName}" content="${escaped}" />`);
+}
+if (htmlContent !== fs.readFileSync(indexPath, 'utf8')) {
+  fs.writeFileSync(indexPath, htmlContent);
+}
 if (!htmlContent.includes('PEREGRINE ACADEMY') || !htmlContent.includes('<!DOCTYPE html>')) {
   console.error('[build error] public/index.html is incomplete or corrupt!');
   process.exit(1);
@@ -35,10 +56,10 @@ if (!htmlContent.includes('Complete Your Arabic Learning Package')) {
 const requiredChecks = [
   { label: 'Spoken Arabic LMS Course', pattern: /Spoken Arabic LMS Course/ },
   { label: 'LMS Course price ₹1,499', pattern: /₹1,499/ },
-  { label: 'Spoken Arabic Book', pattern: /Spoken Arabic Book/ },
+  { label: 'Spoken Arabic Digital Reader', pattern: /Spoken Arabic Digital Reader/ },
   { label: 'Book price ₹499', pattern: /₹499/ },
-  { label: 'AI Speaking Partner', pattern: /AI Speaking Partner/ },
-  { label: 'AI Free 1st Month label', pattern: /FREE for the first month/i },
+  { label: 'AI speaking partner is clearly described as optional preview', pattern: /optional, limited AI conversation preview/i },
+  { label: 'Reader audio count matches available files', pattern: /950 (?:available |synchronized )?(?:native )?audio (?:clips|recordings)/i },
   { label: 'Proposed Package Total ₹1,998', pattern: /₹1,998/ },
   { label: 'Prominent CTA Proceed to Secure Payment', pattern: /Proceed to Secure Payment/ }
 ];
@@ -114,19 +135,26 @@ for (const route of requiredPolicyRoutes) {
   }
 }
 
-// 7. Verify no unverified Meta Purchase pixel firing on initial render
-// Purchases must only be recorded inside the server verification callback
-if (htmlContent.includes("setTimeout(() => {") && htmlContent.includes("window.fbq('track', 'Purchase'")) {
-  console.error('[build error] Security violation: Client-side Meta Purchase pixel found inside unverified simulation timeout!');
+// 7. Verify tracking is consent-gated and purchases follow authoritative server verification
+const trackingPath = path.join(moduleDir, 'public', 'tracking.js');
+const trackingContent = fs.existsSync(trackingPath) ? fs.readFileSync(trackingPath, 'utf8') : '';
+const paymentVerifiedAt = htmlContent.indexOf('verifyData.paymentVerified !== true');
+const purchaseEventAt = htmlContent.indexOf("window.paTrack?.('purchase'");
+if (!htmlContent.includes('<script src="/tracking.js"></script>') || !trackingContent.includes("consent !== 'granted'") || paymentVerifiedAt < 0 || purchaseEventAt < paymentVerifiedAt) {
+  console.error('[build error] Tracking must honor consent and only count server-verified purchases.');
+  process.exit(1);
+}
+if (/\b(?:₹2,498|₹2,499|₹999)\b/.test(htmlContent) || /FREE for the first month/i.test(htmlContent)) {
+  console.error('[build error] Unapproved sale pricing or AI trial copy remains in the storefront.');
   process.exit(1);
 }
 
 console.log('✔ public/index.html validated successfully.');
 console.log('✔ Concise heading verified: "Complete Your Arabic Learning Package".');
-console.log('✔ Three-product rows & prices verified: LMS=₹1,499, Book=₹499, AI=FREE for 1st Month.');
+console.log('✔ Three product prices verified: LMS=₹1,499, Reader=₹499, Package=₹1,998.');
 console.log('✔ Total payable verified: ₹1,998 with prominent "Proceed to Secure Payment" CTA.');
 console.log('✔ Optional product exploration section verified below checkout.');
 console.log('✔ All 9 Razorpay legal & compliance pages verified with direct files and aliases.');
 console.log('✔ Official Razorpay checkout.js integration validated.');
-console.log('✔ Meta Pixel purchase deduplication and verified server response gating validated.');
+console.log('✔ Optional ad measurement is consent-gated and Purchase follows verified payment.');
 console.log('=== Build check completed successfully ===');

@@ -787,7 +787,7 @@ describe('Real Razorpay Checkout Integration & Security Rules', () => {
     assert.ok(fulfilledBook?.claimToken);
   });
 
-  test('AI Speaking Partner Standalone / Preview: 30-day non-recurring trial window', async () => {
+  test('AI Speaking Partner preview cannot be purchased as a standalone product', async () => {
     const aiasRes = await handleCreateOrder(
       {
         sku: 'SKU_AIAS_TUTOR_PASS',
@@ -801,38 +801,8 @@ describe('Real Razorpay Checkout Integration & Security Rules', () => {
       }
     );
 
-    assert.equal(aiasRes.success, true);
-    assert.equal(aiasRes.order.amountInr, 0);
-
-    const orderId = aiasRes.order.id;
-    const paymentId = 'pay_trial_free_001';
-    const validSig = crypto
-      .createHmac('sha256', testKeySecret)
-      .update(`${aiasRes.razorpayOrderId}|${paymentId}`)
-      .digest('hex');
-
-    const verifyRes = await handleVerifyPayment(
-      {
-        orderId,
-        razorpayOrderId: aiasRes.razorpayOrderId,
-        razorpayPaymentId: paymentId,
-        razorpaySignature: validSig
-      },
-      {
-        razorpayKeyId: testKeyId,
-        razorpayKeySecret: testKeySecret,
-        skipGatewayFetch: true
-      }
-    );
-
-    const fulfilledAias = verifyRes.order?.items.find(i => i.targetPlatform === 'AIAS');
-    assert.equal(fulfilledAias?.provisioningStatus, 'granted');
-    assert.ok(fulfilledAias?.claimToken?.startsWith('AIAS-'));
-    assert.ok(fulfilledAias?.accessGrantedAt);
-    assert.ok(fulfilledAias?.accessExpiresAt);
-
-    // Verify 30-day window
-    const durationDays = (Date.parse(fulfilledAias.accessExpiresAt) - Date.parse(fulfilledAias.accessGrantedAt)) / (1000 * 60 * 60 * 24);
-    assert.equal(Math.round(durationDays), 30, 'Trial period must be exactly 30 days');
+    assert.equal(aiasRes.success, false);
+    assert.equal(aiasRes.order, null);
+    assert.match(aiasRes.error || '', /limited preview/i);
   });
 });

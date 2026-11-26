@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { canSimulateProvisioning } from './runtime.ts';
 
 /**
  * AIAS (AI Arabic System) Provisioning Adapter
@@ -60,7 +61,7 @@ export async function provisionAiasTutor(
     .toUpperCase();
   const activationCode = `AIAS-${rawHash.slice(0, 4)}-${rawHash.slice(4, 8)}-${rawHash.slice(8, 12)}`;
 
-  if (options?.simulate || !options?.tutorApiUrl) {
+  if (canSimulateProvisioning(options?.simulate)) {
     return {
       success: true,
       activationCode,
@@ -71,6 +72,21 @@ export async function provisionAiasTutor(
       isFreeTrial: true,
       autoRenew: false,
       message: `Granted 1 month (30 days) free AI Speaking Partner access for ${params.customerEmail}. Valid until ${expiresAt.slice(0, 10)}. Non-recurring.`
+    };
+  }
+
+  if (!options?.tutorApiUrl || !options?.secret) {
+    return {
+      success: false,
+      activationCode,
+      tutorUrl,
+      startsAt,
+      expiresAt,
+      durationDays,
+      isFreeTrial: true,
+      autoRenew: false,
+      message: 'AI speaking partner activation is not configured.',
+      error: 'AIAS_API_URL and AIAS_SECRET are required.'
     };
   }
 

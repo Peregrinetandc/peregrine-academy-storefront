@@ -52,6 +52,17 @@ export function isProductionEnvironment(): boolean {
   );
 }
 
+/** True only for the live deployment context, not Netlify/Vercel previews. */
+export function isLivePaymentEnvironment(): boolean {
+  const netlifyContext = (process.env.CONTEXT || '').toLowerCase();
+  if (netlifyContext) return netlifyContext === 'production';
+
+  const vercelEnvironment = (process.env.VERCEL_ENV || '').toLowerCase();
+  if (vercelEnvironment) return vercelEnvironment === 'production';
+
+  return process.env.NODE_ENV === 'production';
+}
+
 export function getActiveOrderRepository(): IOrderRepository {
   if (activeRepoOverride) return activeRepoOverride;
   const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -217,6 +228,57 @@ export async function handleCreateOrder(
   const amountInSubunits = catalogItem.priceInr * 100;
   let razorpayOrderId = '';
   let isTestMode = false;
+
+  // Keep test and live Razorpay credentials in separate deployment contexts.
+  // Vercel/Netlify previews may use test keys, while production must use live keys.
+  if (amountInSubunits > 0 && keyId && keySecret) {
+    const isTestKey = keyId.startsWith('rzp_test_');
+    const isLiveKey = keyId.startsWith('rzp_live_');
+    if ((isLivePaymentEnvironment() && !isLiveKey) || (!isLivePaymentEnvironment() && !isTestKey)) {
+      return {
+        success: false,
+        error: isLivePaymentEnvironment()
+          ? 'Production requires a Razorpay live key (rzp_live_).'
+          : 'Non-production deployments require a Razorpay test key (rzp_test_).',
+        order: null as any,
+        razorpayOrderId: ''
+      };
+    }
+    isTestMode = isTestKey;
+  }
+
+  // Do not accept money in hosted environments until every purchased entitlement
+  // has a real server-to-server integration configured.
+  if (isProductionEnvironment()) {
+    const provisioning = resolveProvisioningOptions(config);
+    const requiresLms = items.some(item => item.targetPlatform === 'LMS');
+    const requiresReader = items.some(item => item.targetPlatform === 'BOOK_READER');
+    const requiresAias = items.some(item => item.targetPlatform === 'AIAS');
+    if (requiresLms && !provisioning.lmsApiKey) {
+      return {
+        success: false,
+        error: 'LMS enrollment is not configured for production checkout.',
+        order: null as any,
+        razorpayOrderId: ''
+      };
+    }
+    if (requiresReader && !provisioning.handoffSecret) {
+      return {
+        success: false,
+        error: 'Reader access is not configured for production checkout.',
+        order: null as any,
+        razorpayOrderId: ''
+      };
+    }
+    if (requiresAias) {
+      return {
+        success: false,
+        error: 'AI speaking partner checkout is not available for production purchases.',
+        order: null as any,
+        razorpayOrderId: ''
+      };
+    }
+  }
 
   // Real server-to-server Razorpay order creation (only for positive amount charges)
   if (amountInSubunits > 0 && keyId && keySecret && !keyId.startsWith('rzp_test_placeholder')) {
@@ -438,6 +500,19 @@ export async function handleVerifyPayment(
     return {
       success: false,
       error: 'Production payment verification is not fully configured.'
+    };
+  }
+
+  if (
+    keyId &&
+    ((isLivePaymentEnvironment() && !keyId.startsWith('rzp_live_')) ||
+      (!isLivePaymentEnvironment() && !keyId.startsWith('rzp_test_')))
+  ) {
+    return {
+      success: false,
+      error: isLivePaymentEnvironment()
+        ? 'Production payment verification requires a Razorpay live key (rzp_live_).'
+        : 'Non-production payment verification requires a Razorpay test key (rzp_test_).'
     };
   }
 

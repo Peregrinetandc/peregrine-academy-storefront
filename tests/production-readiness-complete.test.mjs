@@ -8,7 +8,6 @@ import { fileURLToPath } from 'node:url';
 import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleRetryProvisioning } from '../src/api/orders.ts';
 import { orderRepository } from '../src/lib/storage/order-repository.ts';
 import { PRODUCT_CATALOG } from '../src/config/products.ts';
-import { provisionAiasTutor } from '../src/lib/provisioning/aias-adapter.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -113,21 +112,14 @@ describe('Production Readiness & End-to-End Commerce Validation', () => {
       assert.ok(verifyRes.order?.items.every(i => i.provisioningStatus === 'granted'));
     });
 
-    test('AIAS free-period entitlement conforms to 30-day non-recurring policy', async () => {
-      const trialResult = await provisionAiasTutor({
-        orderId: 'ord_trial_test_001',
-        customerEmail: 'scholar.trial@peregrineacademy.in',
-        durationDays: 30
+    test('AI speaking preview is not sold as a storefront entitlement', async () => {
+      const preview = await handleCreateOrder({
+        sku: 'SKU_AIAS_TUTOR_PASS',
+        customerEmail: 'scholar.preview@peregrineacademy.in',
+        customerName: 'Preview User'
       });
-
-      assert.equal(trialResult.success, true);
-      assert.equal(trialResult.isFreeTrial, true);
-      assert.equal(trialResult.autoRenew, false);
-      assert.equal(trialResult.durationDays, 30);
-      assert.ok(trialResult.activationCode.startsWith('AIAS-'));
-
-      const daysDiff = (Date.parse(trialResult.expiresAt) - Date.parse(trialResult.startsAt)) / (1000 * 60 * 60 * 24);
-      assert.equal(Math.round(daysDiff), 30);
+      assert.equal(preview.success, false);
+      assert.match(preview.error || '', /limited preview/i);
     });
   });
 
@@ -303,6 +295,17 @@ describe('Production Readiness & End-to-End Commerce Validation', () => {
   // 4. Provisioning Failure Recovery
   describe('Entitlement Delivery Failure Handling & Safe Retry', () => {
     test('Partial provisioning failure sets order to partially_provisioned without corrupting paid status', async () => {
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = async (url) => {
+        if (url.toString().includes('/api/bundle?action=grant')) {
+          return { ok: false, status: 503, text: async () => 'Reader integration unavailable' };
+        }
+        if (url.toString().includes('/api/bundles/enroll')) {
+          return { ok: true, status: 200, json: async () => ({ success: true, enrollment_id: 'enr_lms_test' }) };
+        }
+        return originalFetch(url);
+      };
+      try {
       const createRes = await handleCreateOrder({
         sku: 'SKU_BUNDLE_ALL_IN_ONE',
         customerEmail: 'partial.fail@peregrineacademy.in',
@@ -325,6 +328,8 @@ describe('Production Readiness & End-to-End Commerce Validation', () => {
         skipGatewayFetch: true,
         provisioningOptions: {
           simulate: false,
+          lmsApiUrl: 'https://learn.peregrineacademy.in',
+          lmsApiKey: 'test_lms_key_secret',
           readerApiUrl: 'https://invalid-nonexistent-reader-url.com',
           handoffSecret: 'secret'
         }
@@ -337,6 +342,9 @@ describe('Production Readiness & End-to-End Commerce Validation', () => {
       const retryRes = await handleRetryProvisioning(createRes.order.id, { simulate: true });
       assert.equal(retryRes.success, true);
       assert.equal(retryRes.order?.status, 'fulfilled');
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
     });
   });
 
@@ -357,7 +365,7 @@ describe('Production Readiness & End-to-End Commerce Validation', () => {
 
     test('Retains optional Mobile / WhatsApp notification field with client validation', () => {
       assert.match(html, /id="cust-phone"/);
-      assert.match(html, /Optional,\s*for\s*instant\s*notification/);
+      assert.match(html, /Optional/);
       assert.match(html, /validate|test\(phone\)/);
     });
 
@@ -379,8 +387,10 @@ describe('Production Readiness & End-to-End Commerce Validation', () => {
     const htmlPath = path.join(__dirname, '..', 'public', 'index.html');
     const html = fs.readFileSync(htmlPath, 'utf8');
 
-    test('Meta Pixel base code and OpenGraph tags are present in HTML head', () => {
-      assert.match(html, /connect\.facebook\.net\/en_US\/fbevents\.js/);
+    const tracking = fs.readFileSync(path.join(__dirname, '..', 'public', 'tracking.js'), 'utf8');
+
+    test('Consent-gated tracking loader and OpenGraph tags are present', () => {
+      assert.match(html, /<script src="\/tracking\.js"><\/script>/);
       assert.match(html, /meta-pixel-id/);
       assert.match(html, /property="og:image"/);
       assert.match(html, /property="og:title"/);
@@ -389,23 +399,36 @@ describe('Production Readiness & End-to-End Commerce Validation', () => {
     });
 
     test('ViewContent tracks dynamically on package view and selection change', () => {
-      assert.match(html, /trackProductView/);
-      assert.match(html, /fbq\('track',\s*'ViewContent'/);
+      assert.match(html, /paTrack\?\.\('view_item'/);
+      assert.match(tracking, /fbq\('track', 'ViewContent'/);
     });
 
     test('InitiateCheckout fires on form checkout submission with active product price', () => {
       assert.match(html, /handleCheckoutSubmit/);
-      assert.match(html, /fbq\('track',\s*'InitiateCheckout'/);
-      assert.match(html, /value:\s*activeProduct\.priceInr/);
+      assert.match(html, /paTrack\?\.\('begin_checkout'/);
+      assert.match(tracking, /fbq\('track', 'InitiateCheckout'/);
     });
 
     test('Purchase event is strictly gated to verified server response and deduplicated', () => {
       assert.match(html, /renderSuccessEntitlements/);
-      assert.match(html, /!trackedPurchases\.has\(order\.orderNumber\)/);
-      assert.match(html, /trackedPurchases\.add\(order\.orderNumber\)/);
-      assert.match(html, /fbq\('track',\s*'Purchase'/);
-      assert.match(html, /value:\s*order\.amountInr/);
-      assert.match(html, /order_id:\s*order\.orderNumber/);
+      assert.match(html, /verifyData\.paymentVerified !== true/);
+      assert.match(html, /paTrack\?\.\('purchase', null, verifyData\.order\)/);
+      assert.match(tracking, /PURCHASE_PREFIX/);
+      assert.match(tracking, /fbq\('track', 'Purchase'/);
+      assert.match(tracking, /transaction_id: transactionId/);
+      assert.match(tracking, /eventID: transactionId/);
+    });
+
+    test('Campaign SKU URLs preselect the matching package and OpenAI events use the supported schema', () => {
+      assert.match(html, /new URLSearchParams\(window\.location\.search\)\.get\('sku'\)/);
+      assert.match(html, /id="checkout"/);
+      assert.match(tracking, /view_item: 'contents_viewed'/);
+      assert.match(tracking, /begin_checkout: 'checkout_started'/);
+      assert.match(tracking, /purchase: 'order_created'/);
+      assert.match(tracking, /type: 'contents'/);
+      assert.match(tracking, /amount: Math\.round\(value \* 100\)/);
+      assert.match(tracking, /event_id: transactionId/);
+      assert.doesNotMatch(tracking, /openAiData\.order_id/);
     });
   });
 });

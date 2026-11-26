@@ -166,7 +166,25 @@ describe('Serverless Deployment Adapters (Netlify & Vercel)', () => {
       });
       const res = await netlifyHandler(req, {});
       assert.equal(res.status, 204);
-      assert.equal(res.headers.get('access-control-allow-origin'), '*');
+      assert.equal(res.headers.get('access-control-allow-origin'), null);
+    });
+
+    test('CORS allows the canonical storefront origin and rejects an unrelated origin', async () => {
+      const allowedReq = new Request('https://example.com/api/order/create', {
+        method: 'OPTIONS',
+        headers: { Origin: 'https://peregrineacademy.in' },
+      });
+      const allowedRes = await netlifyHandler(allowedReq, {});
+      assert.equal(allowedRes.status, 204);
+      assert.equal(allowedRes.headers.get('access-control-allow-origin'), 'https://peregrineacademy.in');
+
+      const rejectedReq = new Request('https://example.com/api/order/create', {
+        method: 'OPTIONS',
+        headers: { Origin: 'https://unrelated.example' },
+      });
+      const rejectedRes = await netlifyHandler(rejectedReq, {});
+      assert.equal(rejectedRes.status, 403);
+      assert.equal(rejectedRes.headers.get('access-control-allow-origin'), null);
     });
 
     test('POST /api/order/create for Digital Arabic Book succeeds with 200', async () => {
@@ -287,7 +305,7 @@ describe('Serverless Deployment Adapters (Netlify & Vercel)', () => {
     test('OPTIONS /api/order/create returns 204', async () => {
       const res = await dispatchVercel('OPTIONS', '/api/order/create');
       assert.equal(res.status, 204);
-      assert.equal(res.headers['access-control-allow-origin'], '*');
+      assert.equal(res.headers['access-control-allow-origin'], undefined);
     });
 
     test('POST /api/order/create creates ₹499 book order', async () => {

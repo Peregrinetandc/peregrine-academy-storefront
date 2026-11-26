@@ -57,7 +57,7 @@ describe('Live Checkout Failure Diagnostics & Regression Invariants Suite', () =
     });
 
     assert.equal(res.success, false, 'Must fail closed when credentials missing in production');
-    assert.match(res.error || '', /Razorpay payment gateway credentials are not configured in production/i);
+    assert.match(res.error || '', /Reader access is not configured for production checkout/i);
     assert.equal(res.razorpayOrderId, '', 'Must not return synthetic order ID');
     assert.equal(res.testMode, undefined, 'Must not report testMode success');
   });
@@ -83,7 +83,7 @@ describe('Live Checkout Failure Diagnostics & Regression Invariants Suite', () =
         customerName: 'API Error Scholar'
       },
       {
-        razorpayKeyId: 'rzp_live_invalid_key_example',
+        razorpayKeyId: 'rzp_test_invalid_key_example',
         razorpayKeySecret: 'invalid_secret_example',
         fetchFn: mockFetch401
       }

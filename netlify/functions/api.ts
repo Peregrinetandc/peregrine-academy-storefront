@@ -6,18 +6,21 @@
 
 import crypto from 'node:crypto';
 import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook } from '../../src/api/orders.ts';
-
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Razorpay-Signature'
-};
+import { isAllowedStorefrontOrigin, storefrontCorsHeaders } from '../../src/lib/cors.ts';
 
 function generateSupportRef(): string {
   return `PRGN-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
 }
 
 async function handleStandardRequest(req: Request): Promise<Response> {
+  const origin = req.headers.get('origin');
+  const CORS_HEADERS = storefrontCorsHeaders(origin);
+  if (origin && !isAllowedStorefrontOrigin(origin)) {
+    return new Response(JSON.stringify({ error: 'Origin is not allowed.' }), {
+      status: 403,
+      headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
+    });
+  }
   const url = new URL(req.url);
   const pathname = url.pathname.replace(/^\/\.netlify\/functions\/api/, '/api');
 
@@ -127,6 +130,15 @@ async function handleStandardRequest(req: Request): Promise<Response> {
 }
 
 async function handleEventRequest(event: any, _context: any) {
+  const origin = event.headers?.origin || event.headers?.Origin || null;
+  const CORS_HEADERS = storefrontCorsHeaders(origin);
+  if (origin && !isAllowedStorefrontOrigin(origin)) {
+    return {
+      statusCode: 403,
+      headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: 'Origin is not allowed.' })
+    };
+  }
   const pathname = (event.path || '').replace(/^\/\.netlify\/functions\/api/, '/api');
 
   if (event.httpMethod === 'OPTIONS') {

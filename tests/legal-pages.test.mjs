@@ -45,7 +45,7 @@ describe('Razorpay Website Verification Legal & Compliance Pages', () => {
     {
       route: 'shipping-delivery-policy',
       title: 'Shipping & Delivery Policy',
-      expectedKeywords: ['100% digital', '₹0.00', '1 to 5 minutes', 'arabic.peregrineacademy.in']
+      expectedKeywords: ['100% digital', '₹0.00', 'confirmation screen', 'arabic.peregrineacademy.in']
     },
     {
       route: 'disclaimer',
@@ -160,7 +160,8 @@ describe('Razorpay Website Verification Legal & Compliance Pages', () => {
     assert.ok(res.body.includes('₹499'), 'Pricing must list Book at ₹499');
     assert.ok(res.body.includes('₹1,499'), 'Pricing must list Course at ₹1,499');
     assert.ok(res.body.includes('₹1,998'), 'Pricing must list Bundle at ₹1,998');
-    assert.ok(/Free 30-day preview/i.test(res.body), 'AI Speaking Partner should be accurately described as 30-day preview');
+    assert.ok(/Optional AI preview/i.test(res.body), 'AI Speaking Partner should be identified as an optional preview');
+    assert.ok(/Limited daily turns/i.test(res.body), 'AI preview should explain its usage limit');
   });
 
   test('Contact Us and Grievance pages display verified operational contacts', async () => {

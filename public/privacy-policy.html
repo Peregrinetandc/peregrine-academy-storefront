@@ -96,8 +96,8 @@
           <h2 class="text-base sm:text-lg font-bold text-slate-900 mb-2">2. Information We Collect</h2>
           <p>We collect only the minimum information necessary to execute digital order fulfillment and customer support:</p>
           <ul class="list-disc pl-5 mt-2 space-y-1.5">
-            <li><strong>Customer Name:</strong> Required to personalize your student record, generate certificates of completion, and address order receipts.</li>
-            <li><strong>Email Address:</strong> Mandatory identifier used to deliver course access credentials, single-use HMAC claim tokens, transaction receipts, and customer service communications.</li>
+            <li><strong>Customer Name:</strong> Used to personalize your student record and support your order.</li>
+            <li><strong>Email Address:</strong> Used to identify your order and associate it with LMS enrollment or Reader access. The Reader claim link is shown after verified payment; an LMS activation email depends on the email delivery settings.</li>
             <li><strong>Phone Number (Optional):</strong> Voluntarily provided by the customer for order confirmation notifications or WhatsApp support.</li>
             <li><strong>Technical Transaction Records:</strong> Generated server-side order identifiers (<code>PRGN-YYYYMMDD-XXXXXX</code>), selected SKU, purchase amount in INR, and fulfillment statuses.</li>
           </ul>
@@ -120,32 +120,32 @@
           </p>
           <ul class="list-disc pl-5 mt-2 space-y-1.5">
             <li>
-              <strong>Digital Book Reader (<code>arabic.peregrineacademy.in</code>):</strong> When you purchase the Digital Book, our backend creates an HMAC-SHA256 cryptographically signed single-use claim token containing your normalized email and internal order reference. The Reader app validates this cryptographic token to unlock the 40 narrative chapters and 952 audio clips on your device.
+              <strong>Digital Book Reader (<code>arabic.peregrineacademy.in</code>):</strong> When you purchase the Digital Book, our backend creates an HMAC-SHA256 cryptographically signed single-use claim token containing your normalized email and internal order reference. The Reader app validates this cryptographic token to unlock the 40 narrative chapters and 950 audio clips on your device.
             </li>
             <li>
               <strong>LMS Course Portal (<code>learn.peregrineacademy.in</code>):</strong> When you purchase the LMS Course, your name and email are transmitted via an authenticated server-to-server API to provision your student enrollment on our Next.js-powered course dashboard.
             </li>
           </ul>
           <p class="mt-2 text-slate-500 text-xs">
-            We do not share your personal data with any third-party marketing brokers, advertisers, or external lead aggregators.
+            If you allow optional advertising measurement, the storefront may share event and campaign attribution data with the selected advertising and analytics providers. The current browser tags do not send customer names or email addresses. We do not sell or rent personal data.
           </p>
         </div>
 
         <div>
           <h2 class="text-base sm:text-lg font-bold text-slate-900 mb-2">4. Analytics, Cookies, and Advertising Disclosures</h2>
           <p>
-            In accordance with digital advertising transparency guidelines, our storefront utilizes the following analytics tools:
+            Optional measurement tags for Meta, Google Analytics/Ads, and OpenAI Ads load only after you allow advertising measurement using the consent controls. If enabled, the storefront may send page views, product views/selections, checkout starts, and verified purchase events with order ID, product ID, value, and currency. UTM and advertising click identifiers are retained for the session and attached to the order for attribution. Declining does not prevent browsing or checkout.
           </p>
           <ul class="list-disc pl-5 mt-2 space-y-1.5">
             <li>
-              <strong>Meta Pixel (Facebook Pixel):</strong> We employ the official Meta Pixel code to measure ad performance on Facebook and Instagram. The Pixel tracks anonymous navigation events (such as <code>PageView</code> and <code>ViewContent</code>). Crucially, the <code>Purchase</code> conversion event is strictly gated to verified, captured server responses to prevent inflated or duplicate conversion reporting.
+              <strong>Advertising measurement:</strong> When configured and consented to, the relevant provider tags measure campaign and purchase performance. A <code>Purchase</code> event is sent only after the storefront server verifies the payment. Purchase reporting uses a stable order ID for deduplication.
             </li>
             <li>
-              <strong>Essential Cookies &amp; Local Storage:</strong> Used strictly for operational functions, including maintaining selected product packages and preventing duplicate transaction submissions.
+              <strong>Browser storage:</strong> Used for the consent choice, session campaign attribution, selected product, and duplicate purchase-event suppression.
             </li>
           </ul>
           <p class="mt-2">
-            You can configure your browser to reject cookies or use browser extensions to block ad pixels without losing access to purchase or read our course materials.
+            You can decline or later change optional measurement consent using “Manage ad measurement consent” in the storefront footer without losing access to checkout or course materials.
           </p>
         </div>
 

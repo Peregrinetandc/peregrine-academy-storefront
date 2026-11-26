@@ -1,3 +1,5 @@
+import { canSimulateProvisioning } from './runtime.ts';
+
 /**
  * LMS Provisioning Adapter
  * 
@@ -43,14 +45,23 @@ export async function provisionLmsCourse(
   const lmsApiUrl = options?.lmsApiUrl || process.env.LMS_API_URL || 'https://learn.peregrineacademy.in';
   const lmsApiKey = options?.lmsApiKey || process.env.LMS_API_KEY || process.env.LMS_SERVICE_ROLE_KEY;
 
-  // If simulation mode or testing without external network
-  if (options?.simulate || !lmsApiKey) {
+  // Simulation must be explicit and is never allowed in a hosted deployment.
+  if (canSimulateProvisioning(options?.simulate)) {
     const mockEnrollmentId = `enr_${params.orderId.slice(0, 8)}_${Date.now().toString(36)}`;
     return {
       success: true,
       enrollmentId: mockEnrollmentId,
       courseUrl,
       message: `Enrolled ${params.customerEmail} in LMS Course (${courseId}) [Simulated]`
+    };
+  }
+
+  if (!lmsApiKey) {
+    return {
+      success: false,
+      courseUrl,
+      message: 'LMS enrollment is not configured.',
+      error: 'LMS_API_KEY or LMS_SERVICE_ROLE_KEY is required.'
     };
   }
 
