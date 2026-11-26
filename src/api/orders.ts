@@ -1017,3 +1017,48 @@ export async function handleResendAccess(
   }
   return generic;
 }
+
+
+/**
+ * Support/admin: retry fulfilment (and reconcile with Razorpay first) for one order.
+ * Protected by ADMIN_API_TOKEN (>=32 chars, bearer, timing-safe). Never charges the customer:
+ * it only re-runs entitlement grants for an order that already has verified payment evidence.
+ */
+export async function handleAdminRetry(
+  authHeader: string | null | undefined,
+  body: { orderNumber?: string }
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const expected = process.env.ADMIN_API_TOKEN || '';
+  const token = typeof authHeader === 'string' && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const ok = expected.length >= 32 && token.length === expected.length &&
+    crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected));
+  if (!ok) return { status: 401, body: { success: false, error: 'Unauthorized' } };
+
+  const orderNumber = typeof body?.orderNumber === 'string' ? body.orderNumber.trim() : '';
+  if (!/^PRGN-\d{8}-[A-F0-9]{6}$/.test(orderNumber)) return { status: 400, body: { success: false, error: 'Invalid orderNumber' } };
+
+  const repo = getActiveOrderRepository();
+  const order = await repo.findByOrderNumber(orderNumber);
+  if (!order) return { status: 404, body: { success: false, error: 'Order not found' } };
+
+  if (order.status === 'pending_payment') {
+    const r = await reconcileOrderPayment(order.id);
+    return { status: 200, body: { success: r.reconciled, action: 'reconciled', status: r.status, error: r.error } };
+  }
+  if (order.status !== 'failed' && order.status !== 'partially_provisioned') {
+    return { status: 409, body: { success: false, error: `Order is '${order.status}'; nothing to retry.` } };
+  }
+  if (!order.razorpayPaymentId && !order.paymentVerifiedAt) {
+    return { status: 409, body: { success: false, error: 'No verified payment on this order; it cannot be fulfilled.' } };
+  }
+  const r = await handleRetryProvisioning(order.id);
+  return {
+    status: 200,
+    body: {
+      success: r.success,
+      action: 'retried',
+      status: r.order?.status,
+      items: (r.order?.items || []).map(i => ({ sku: i.sku, status: i.provisioningStatus, lastError: i.lastError }))
+    }
+  };
+}

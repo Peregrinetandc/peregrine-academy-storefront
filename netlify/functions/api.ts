@@ -5,7 +5,7 @@
  */
 
 import crypto from 'node:crypto';
-import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess } from '../../src/api/orders.ts';
+import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, handleAdminRetry } from '../../src/api/orders.ts';
 import { isAllowedStorefrontOrigin, storefrontCorsHeaders } from '../../src/lib/cors.ts';
 
 function generateSupportRef(): string {
@@ -55,6 +55,13 @@ async function handleStandardRequest(req: Request): Promise<Response> {
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
       });
     }
+  }
+
+  // POST /api/admin/retry (support only; ADMIN_API_TOKEN)
+  if (req.method === 'POST' && pathname === '/api/admin/retry') {
+    const body = await req.json().catch(() => ({}));
+    const r = await handleAdminRetry(req.headers.get('authorization'), body).catch(() => ({ status: 500, body: { success: false, error: 'Internal error' } }));
+    return new Response(JSON.stringify(r.body), { status: r.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   }
 
   // POST /api/order/resend-access (generic response; never reveals whether orders exist)
