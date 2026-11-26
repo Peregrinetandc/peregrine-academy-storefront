@@ -1,0 +1,12 @@
+Isolated PostgreSQL 16.15 (throwaway, cloud workspace), Supabase compatibility shim (evidence/supabase_shim.sql)
+storefront 20261026150000_storefront_commerce.sql: ok
+storefront 20261126120000_storefront_sales_report.sql: ok
+reader 20261013000100_secure_students_auth_id.sql: ok (students table stubbed: it pre-dates the migrations folder)
+reader 20261026130000_bundle_entitlements.sql: ok
+reader 20261026140000_ai_pro_entitlements.sql: ok
+storefront_sales_report with 3 synthetic orders (1 unpaid):
+PRGN-1|499.00|11.78|487.22|facebook|launch
+PRGN-2|1998.00|0.00|1998.00|google|
+(unpaid PRGN-3 excluded)
+anon select on view: ERROR permission denied
+email columns exposed by view: 0

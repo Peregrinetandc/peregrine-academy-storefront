@@ -1,0 +1,30 @@
+{
+ "preselected_reader_radio": true,
+ "total_display": "₹499",
+ "consent_banner_shown": 1,
+ "fbevents_requested_before_consent": false,
+ "attribution_before_consent": {
+  "utm_source": "facebook",
+  "utm_campaign": "launch_reader",
+  "landing_page": "http://localhost:4173/",
+  "consent": "unset"
+ },
+ "fbevents_after_decline": false,
+ "visible #cust-name": 1,
+ "visible #cust-email": 1,
+ "cta_count": 1,
+ "cta_height_px": 48,
+ "create_sent_sku": "SKU_BOOK_KHALIJI_STORIES",
+ "create_sent_attribution": null,
+ "notice_after_create": "Checkout Notice: Razorpay Checkout script could not be loaded from CDN. Internal Order PRGN-20261126-089937 created with Gateway Order ID order_test_089937_887998.",
+ "recover_status": "If we find paid orders for this email address, we have sent the access links to it.",
+ "horizontal_overflow_px": 1200,
+ "js_errors": [
+  "tailwind is not defined"
+ ],
+ "external_blocked_sample": [
+  "https://cdn.tailwindcss.com/",
+  "https://checkout.razorpay.com/v1/checkout.js",
+  "https://fonts.googleapis.com/css2"
+ ]
+}

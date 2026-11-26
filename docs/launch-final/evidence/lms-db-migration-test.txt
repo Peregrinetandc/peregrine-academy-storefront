@@ -1,0 +1,35 @@
+NOTICE:  database "lms_t" does not exist, skipping
+MIGRATION 20260424100000_normalize_modules_subtypes.sql : FAIL policy "View module content with modules" for table "module_content" already exists
+MIGRATION 20260424130000_grant_module_subtype_table_privileges.sql : ok
+MIGRATION 20260504120000_courses_pricing_fields.sql : ok
+MIGRATION 20260504130000_handle_new_user_idempotent.sql : ok
+MIGRATION 20260504140000_dashboard_summary_typeaware_progress.sql : ok
+MIGRATION 20260504150000_departments_anon_read.sql : ok
+MIGRATION 20260505120000_coupons.sql : ok
+MIGRATION 20260506120000_coupons_one_per_user.sql : ok
+MIGRATION 20260513100000_enrollment_counts_by_course_v1.sql : ok
+MIGRATION 20260513110000_learner_progress_by_enrollment_v1.sql : ok
+MIGRATION 20260513120000_fix_mint_offline_id_cards_service_role.sql : ok
+MIGRATION 20260515120000_coupon_atomic_increment.sql : ok
+MIGRATION 20260517120000_learner_due_assignments_v1.sql : ok
+MIGRATION 20260517120100_dashboard_summary_due_count.sql : ok
+MIGRATION 20260518120000_dashboard_summary_completed_filter_sort.sql : ok
+MIGRATION 20260518130000_unified_streak_and_detail.sql : FAIL schema "private" does not exist
+MIGRATION 20260519120000_notifications.sql : FAIL type "notification_type" already exists
+MIGRATION 20261026120000_bundle_commerce.sql : ok
+MIGRATION 20261126120000_restore_approved_course_price.sql : FAIL Approved Spoken Arabic course row was not found; refusing to report a successful price upd
+MIGRATION 20261126130000_paid_course_expiry_and_fulfillment.sql : ok
+CHECK price after migration (expect 1499.00/0): 1499.00/0
+CHECK active learner content rows: 1
+CHECK expired learner content rows: 0
+CHECK legacy learner content rows: 1
+CHECK first grant (expect t|t|f): t|t|f
+CHECK replay same order (expect t): t
+CHECK enrollment rows for new user (expect 1): 1
+CHECK same order bound to other user (expect ERROR): ERROR:  Order id is already bound to a different course grant
+CHECK expired learner renews (expect t): t
+CHECK renewed learner content rows (expect 1): 1
+CHECK legacy lifetime enrollment unchanged by purchase (expect t): t
+CHECK authenticated may not call grant (expect ERROR): ERROR:  permission denied for function grant_storefront_cour
+CHECK anon reads grants (expect 0 or ERROR): 0
+CHECK learner reads other learners' enrollments (expect 1 = own only): 1
