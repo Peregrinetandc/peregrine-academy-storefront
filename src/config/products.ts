@@ -123,7 +123,7 @@ export const PRODUCT_CATALOG: Record<string, ProductCatalogItem> = {
     accessDurationMonths: 12,
     accessDestination: 'https://www.peregrineacademy.in',
     features: [
-      'Full 30-Hour Spoken Arabic LMS Course (1 Year Access)',
+      'Full Spoken Arabic LMS Course (1 Year Access)',
       '40-Lesson Spoken Arabic Reader with 950 available audio recordings (Lifetime Access)',
       'Digital access after verified payment: LMS enrollment and Reader claim link',
       'One-time payment: No subscription, no recurring billing, no hidden fees'
