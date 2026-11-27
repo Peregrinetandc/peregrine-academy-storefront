@@ -116,6 +116,16 @@ export async function createRazorpayOrder(
   return data as RazorpayOrderResponse;
 }
 
+/** Reads one gateway order (used to recognise a captured payment that has no storefront record). */
+export async function fetchRazorpayOrder(params: { orderId: string; keyId: string; keySecret: string; fetchFn?: typeof fetch }): Promise<{ receipt?: string; notes?: Record<string, string> }> {
+  const res = await (params.fetchFn || fetch)(`https://api.razorpay.com/v1/orders/${encodeURIComponent(params.orderId)}`, {
+    headers: { Authorization: `Basic ${Buffer.from(`${params.keyId}:${params.keySecret}`).toString('base64')}` },
+    signal: AbortSignal.timeout(5000)
+  });
+  if (!res.ok) throw new Error(`Razorpay order lookup failed (${res.status})`);
+  return (await res.json()) as { receipt?: string; notes?: Record<string, string> };
+}
+
 /**
  * Fetches payment details from Razorpay to verify payment status, amount, and order ID.
  */

@@ -8,6 +8,7 @@ import {
   fetchRazorpayPayment,
   captureRazorpayPayment,
   fetchRazorpayOrderPayments,
+  fetchRazorpayOrder,
   type RazorpayOrderResponse
 } from '../lib/razorpay.ts';
 import {
@@ -22,6 +23,7 @@ import { reportVerifiedPurchase } from '../lib/conversions.ts';
 import { checkEnvironmentIsolation, deploymentTier, isHostedEnvironment, isLiveEnvironment, resolveServiceUrl, salesEnabled, SALES_PAUSED_MESSAGE } from '../lib/environment.ts';
 import { notifyOrderOutcome, sendEmail, buildOrderEmail, isEmailConfigured } from '../lib/email.ts';
 import { applyRefund, findOwnershipConflict, recordDuplicatePayment } from '../lib/payment-ledger.ts';
+import { revokeRefundedOrder } from '../lib/provisioning/revocation.ts';
 
 // Live in-memory cache view backed durably by LocalOrderRepository / disk
 export const memoryOrderLedger = orderRepository.getLiveCache();
@@ -806,10 +808,26 @@ export async function handleVerifyPayment(
  * Handles incoming Razorpay Webhook events (e.g. payment.captured).
  * Provides asynchronous verification and idempotent fulfillment.
  */
+/** 'foreign' = another app on the shared gateway account; 'unknown' = could not tell, so retry. */
+async function isUnrecordedStorefrontPayment(
+  rzpOrderId: string | undefined,
+  config?: { razorpayKeyId?: string; razorpayKeySecret?: string; fetchFn?: typeof fetch }
+): Promise<'storefront' | 'foreign' | 'unknown'> {
+  const keyId = config?.razorpayKeyId || process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+  const keySecret = config?.razorpayKeySecret || process.env.RAZORPAY_KEY_SECRET;
+  if (!rzpOrderId || !keyId || !keySecret) return 'foreign';
+  try {
+    const gatewayOrder = await fetchRazorpayOrder({ orderId: rzpOrderId, keyId, keySecret, fetchFn: config?.fetchFn });
+    return gatewayOrder.receipt?.startsWith('PRGN-') || gatewayOrder.notes?.storefront_order_id ? 'storefront' : 'foreign';
+  } catch {
+    return 'unknown';
+  }
+}
+
 export async function handleRazorpayWebhook(
   rawBody: string | Buffer,
   signature: string,
-  config?: { webhookSecret?: string; provisioningOptions?: ProvisioningOptions }
+  config?: { webhookSecret?: string; provisioningOptions?: ProvisioningOptions; razorpayKeyId?: string; razorpayKeySecret?: string; fetchFn?: typeof fetch }
 ): Promise<{
   success: boolean;
   event?: string;
@@ -853,6 +871,18 @@ export async function handleRazorpayWebhook(
     const matchedOrder = rzpOrderId ? await repo.findByRazorpayOrderId(rzpOrderId) : null;
 
     if (!matchedOrder) {
+      // Money captured for a storefront order we have no record of must not be acknowledged silently.
+      const unmatched = await isUnrecordedStorefrontPayment(rzpOrderId, config);
+      if (unmatched !== 'foreign') {
+        console.error(`[webhook] UNMATCHED storefront payment ${payment.id} gateway order ${rzpOrderId} (${unmatched})`);
+        if (unmatched === 'storefront') {
+          await alertSupport('Captured payment without a storefront order', [
+            `Payment ${payment.id}, gateway order ${rzpOrderId}, amount ${Number(payment.amount || 0) / 100} ${payment.currency}.`,
+            'Check Razorpay, then fulfil manually or refund. Razorpay will redeliver this event.'
+          ]);
+        }
+        return { success: false, event: eventData.event, error: 'Payment could not be matched to a storefront order.' };
+      }
       // The Razorpay account may also serve the LMS/Reader directly. A signed event for an order this
       // storefront never created is acknowledged (2xx) so Razorpay does not retry it or disable the webhook.
       console.warn('[webhook] ignoring payment.captured for a non-storefront Razorpay order');
@@ -983,8 +1013,19 @@ export async function handleRazorpayWebhook(
       await alertSupport(`Refund recorded: ${order.orderNumber}`, [
         `Order: ${order.orderNumber} (${order.sku})`,
         `Refund ${refund.id} for payment ${refund.payment_id}: ${Number(refund.amount || 0) / 100} ${refund.currency || order.currency}`,
-        `Applied to: ${applied.target}${applied.fullyRefunded ? ' (fully refunded: remove access per the support SOP if appropriate)' : ''}`
+        `Applied to: ${applied.target}${applied.fullyRefunded ? ' (fully refunded: access is being removed)' : ' (access unchanged: decide per the support SOP)'}`
       ]);
+    }
+    // A full refund of the purchase removes access. Redeliveries retry whatever failed earlier.
+    const current = applied.isNew ? applied.order : order;
+    if (current.status === 'refunded') {
+      const revocation = await revokeRefundedOrder(current, config?.provisioningOptions || resolveProvisioningOptions(), config?.fetchFn || fetch);
+      if (revocation.changed) await repo.save(revocation.order);
+      if (revocation.failures.length) {
+        await alertSupport(`Access NOT removed after refund: ${order.orderNumber}`, revocation.failures);
+        console.error(`[webhook] revocation incomplete order=${order.orderNumber} ${revocation.failures.join('; ')}`);
+        return { success: false, event: eventData.event, orderId: order.id, error: 'Access revocation incomplete; redeliver this event.' };
+      }
     }
     return { success: true, event: eventData.event, orderId: order.id, isDuplicate: !applied.isNew };
   }
