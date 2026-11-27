@@ -43,56 +43,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            peregrine: {
-              50: '#f0fdf4',
-              100: '#dcfce7',
-              200: '#bbf7d0',
-              300: '#86efac',
-              400: '#4ade80',
-              500: '#22c55e',
-              600: '#16a34a',
-              700: '#15803d',
-              800: '#166534',
-              900: '#064e3b',
-              950: '#022c22',
-              teal: '#0d9488',
-              tealDark: '#115e59',
-              tealDeep: '#042f2e',
-              navy: '#0b192c',
-              navyDark: '#060d17',
-              navyMuted: '#1e293b',
-              gold: '#c5a059',
-              goldLight: '#e4caa0',
-              goldDark: '#9a7532',
-              goldMuted: '#d4af37',
-              ivory: '#fcfaf7',
-              warmIvory: '#f7f4ed',
-              sand: '#f2ede4',
-              parchment: '#fcfbf9'
-            }
-          },
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            serif: ['"Playfair Display"', 'Merriweather', 'Georgia', 'serif'],
-            arabic: ['"IBM Plex Sans Arabic"', 'Amiri', 'serif'],
-            amiri: ['"Amiri"', 'serif']
-          },
-          boxShadow: {
-            'book': '0 25px 50px -12px rgba(11, 25, 44, 0.25), 0 0 0 1px rgba(11, 25, 44, 0.05)',
-            'subtle-elevated': '0 10px 30px -5px rgba(2, 44, 34, 0.06), 0 0 0 1px rgba(2, 44, 34, 0.04)',
-            'gold-glow': '0 0 25px rgba(197, 160, 89, 0.22)'
-          }
-        }
-      }
-    }
-  </script>
+  <!-- Compiled Tailwind CSS (v3.4.17, same configuration as the former Play CDN setup) -->
+  <link rel="stylesheet" href="/assets/css/site.css" />
 
   <style>
     /* Baseline typography & accessibility constraints */
@@ -189,7 +141,7 @@
   <aside class="w-full bg-peregrine-navy text-slate-300 border-b border-peregrine-navyMuted text-xs py-2 px-4 relative z-50" aria-label="Academic Announcement">
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2 text-center sm:text-left">
       <div class="flex items-center justify-center sm:justify-start gap-2 text-[11px] sm:text-xs flex-wrap">
-        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-peregrine-900 text-peregrine-gold border border-peregrine-gold/30 tracking-wide uppercase">
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-peregrine-900 text-peregrine-gold border border-peregrine-gold/30 tracking-wide uppercase">
           Academic Direction
         </span>
         <span class="text-slate-300">
@@ -238,7 +190,7 @@
       <div class="flex items-center gap-3">
         <a href="#checkout-terminal" class="inline-flex items-center justify-center px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-peregrine-900 hover:bg-peregrine-950 active:scale-98 transition shadow-xs border border-peregrine-gold/30 focus:outline-none focus:ring-2 focus:ring-peregrine-700">
           <span>Enroll Now</span>
-          <span class="ml-1.5 px-2 py-0.5 rounded-md bg-peregrine-800 text-peregrine-goldLight text-[10px] font-mono">₹1,998</span>
+          <span class="ml-1.5 px-2 py-0.5 rounded-md bg-peregrine-800 text-peregrine-goldLight text-[11px] font-mono">₹1,998</span>
         </a>
 
         <!-- Mobile Menu Toggle Button -->
@@ -251,7 +203,7 @@
           aria-label="Toggle navigation menu"
           id="mobile-nav-toggle"
         >
-          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true" focusable="false">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
@@ -374,10 +326,10 @@
                     <img src="/images/khaliji-stories-seal.jpeg" alt="Academic Seal" class="w-8 h-8 object-cover rounded-full border border-peregrine-gold/50 shadow-xs" />
                     <div>
                       <span class="block text-xs font-extrabold uppercase text-peregrine-navy tracking-wider">Peregrine Academic Edition</span>
-                      <span class="block text-[10px] text-slate-500">Official Dialectal Publication</span>
+                      <span class="block text-[11px] text-slate-500">Official Dialectal Publication</span>
                     </div>
                   </div>
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-peregrine-50 text-peregrine-900 border border-peregrine-200">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-peregrine-50 text-peregrine-900 border border-peregrine-200">
                     2026 Curriculum
                   </span>
                 </div>
@@ -403,15 +355,15 @@
                 <div class="mt-6 grid grid-cols-3 gap-2 text-center pt-4 border-t border-slate-100 bg-peregrine-ivory/60 rounded-xl p-3">
                   <div>
                     <div class="text-base sm:text-lg font-black text-peregrine-navy font-mono">40</div>
-                    <div class="text-[10px] uppercase font-bold text-slate-500">Chapters</div>
+                    <div class="text-[11px] uppercase font-bold text-slate-500">Chapters</div>
                   </div>
                   <div class="border-x border-slate-200">
                     <div class="text-base sm:text-lg font-black text-peregrine-900 font-mono">950</div>
-                    <div class="text-[10px] uppercase font-bold text-slate-500">Audio Files</div>
+                    <div class="text-[11px] uppercase font-bold text-slate-500">Audio Files</div>
                   </div>
                   <div>
                     <div class="text-base sm:text-lg font-black text-peregrine-navy font-mono">30h</div>
-                    <div class="text-[10px] uppercase font-bold text-slate-500">LMS Videos</div>
+                    <div class="text-[11px] uppercase font-bold text-slate-500">LMS Videos</div>
                   </div>
                 </div>
 
@@ -452,7 +404,7 @@
               <div class="w-12 h-12 rounded-2xl bg-peregrine-900 text-peregrine-goldLight flex items-center justify-center text-xl font-bold mb-5 shadow-xs">
                 📖
               </div>
-              <span class="text-[10px] font-black uppercase tracking-widest text-peregrine-800 block mb-1">Pillar I • Comprehensive Reading &amp; Listening</span>
+              <span class="text-[11px] font-black uppercase tracking-widest text-peregrine-800 block mb-1">Pillar I • Comprehensive Reading &amp; Listening</span>
               <h3 class="text-lg sm:text-xl font-extrabold text-slate-950 mb-2">
                 Spoken Arabic Digital Book &amp; Reader
               </h3>
@@ -478,7 +430,7 @@
 
             <div class="pt-4 border-t border-slate-200/80 flex items-center justify-between">
               <div>
-                <span class="text-[10px] uppercase font-bold text-slate-500 block">Standalone Price</span>
+                <span class="text-[11px] uppercase font-bold text-slate-500 block">Standalone Price</span>
                 <span class="text-sm font-black text-slate-900 font-mono">₹499</span>
               </div>
               <a href="#digital-book" class="text-xs font-bold text-peregrine-900 hover:underline">
@@ -489,7 +441,7 @@
 
           <!-- Pillar 2: 30-Hour LMS Masterclasses -->
           <div class="bg-white rounded-3xl p-6 sm:p-8 border-2 border-peregrine-900 hover:border-peregrine-950 transition shadow-subtle-elevated flex flex-col justify-between relative">
-            <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-peregrine-900 text-peregrine-goldLight px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-xs">
+            <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-peregrine-900 text-peregrine-goldLight px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shadow-xs">
               Academic Core
             </div>
 
@@ -497,7 +449,7 @@
               <div class="w-12 h-12 rounded-2xl bg-peregrine-navy text-white flex items-center justify-center text-xl font-bold mb-5 shadow-xs">
                 🎓
               </div>
-              <span class="text-[10px] font-black uppercase tracking-widest text-peregrine-800 block mb-1">Pillar II • Structured Video Instruction</span>
+              <span class="text-[11px] font-black uppercase tracking-widest text-peregrine-800 block mb-1">Pillar II • Structured Video Instruction</span>
               <h3 class="text-lg sm:text-xl font-extrabold text-slate-950 mb-2">
                 Spoken Arabic LMS Course
               </h3>
@@ -523,7 +475,7 @@
 
             <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
               <div>
-                <span class="text-[10px] uppercase font-bold text-slate-500 block">Standalone Price</span>
+                <span class="text-[11px] uppercase font-bold text-slate-500 block">Standalone Price</span>
                 <span class="text-sm font-black text-slate-900 font-mono">₹1,499</span>
               </div>
               <a href="#lms-curriculum" class="text-xs font-bold text-peregrine-900 hover:underline">
@@ -538,7 +490,7 @@
               <div class="w-12 h-12 rounded-2xl bg-peregrine-tealDark text-white flex items-center justify-center text-xl font-bold mb-5 shadow-xs">
                 🎙️
               </div>
-              <span class="text-[10px] font-black uppercase tracking-widest text-peregrine-teal block mb-1">Pillar III • Real-Time Dialectal Practice</span>
+              <span class="text-[11px] font-black uppercase tracking-widest text-peregrine-teal block mb-1">Pillar III • Real-Time Dialectal Practice</span>
               <h3 class="text-lg sm:text-xl font-extrabold text-slate-950 mb-2">
                 AI Speaking Partner (Rashid &amp; Maryam)
               </h3>
@@ -564,7 +516,7 @@
 
             <div class="pt-4 border-t border-slate-200/80 flex items-center justify-between">
               <div>
-                <span class="text-[10px] uppercase font-bold text-slate-500 block">Package Inclusion</span>
+                <span class="text-[11px] uppercase font-bold text-slate-500 block">Package Inclusion</span>
                 <span class="text-xs font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">Optional preview</span>
               </div>
               <a href="#ai-partner" class="text-xs font-bold text-peregrine-900 hover:underline">
@@ -604,7 +556,7 @@
                     <span class="w-2.5 h-2.5 rounded-full bg-peregrine-900"></span>
                     <span class="text-xs font-extrabold uppercase text-slate-800 tracking-wide">Sample Chapter Excerpt</span>
                   </div>
-                  <span class="text-[10px] font-mono text-slate-400">Chapter 14 • Audio #014</span>
+                  <span class="text-[11px] font-mono text-slate-400">Chapter 14 • Audio #014</span>
                 </div>
 
                 <!-- Arabic Audio Clip Sample -->
@@ -928,7 +880,7 @@
             <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-book text-left relative">
               
               <!-- Concept Demonstration Notice Ribbon -->
-              <div class="mb-3 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-[10px] text-slate-600 flex items-center justify-between">
+              <div class="mb-3 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
                 <span class="font-bold uppercase tracking-wider text-slate-700">UI Concept Demonstration</span>
                 <span>Reader App Showcase</span>
               </div>
@@ -941,12 +893,12 @@
                   </div>
                   <div>
                     <span class="block text-xs font-bold text-slate-900">Rashid Persona (Simulated UI)</span>
-                    <span class="block text-[10px] text-slate-500 font-medium">
+                    <span class="block text-xs text-slate-500 font-medium">
                       Curriculum Dialogue Preview
                     </span>
                   </div>
                 </div>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">
                   Concept Mockup
                 </span>
               </div>
@@ -982,7 +934,7 @@
               </div>
 
               <div class="pt-3 border-t border-slate-100 text-center">
-                <span class="text-[10px] text-slate-400">Illustrative design. Live interactive dialogue runs directly on arabic.peregrineacademy.in/#ai-tutor</span>
+                <span class="text-xs text-slate-400">Illustrative design. Live interactive dialogue runs directly on arabic.peregrineacademy.in/#ai-tutor</span>
               </div>
 
             </div>
@@ -1002,8 +954,10 @@
           
           <!-- Subtle Background Watermark Seal -->
           <img 
-            src="/images/peregrine-academy-seal.png" 
-            alt="Peregrine Seal Background" 
+            src="/images/peregrine-academy-seal-480.webp" 
+            alt="" 
+            aria-hidden="true"
+            width="480" height="268" loading="lazy" decoding="async"
             class="absolute -right-20 -bottom-20 w-96 h-auto opacity-10 pointer-events-none filter blur-xs"
           />
 
@@ -1049,7 +1003,8 @@
             <div class="lg:col-span-4 flex justify-center">
               <div class="text-center p-6 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm max-w-xs">
                 <img 
-                  src="/images/peregrine-academy-seal.png" 
+                  src="/images/peregrine-academy-seal-480.webp"
+                  width="480" height="268" loading="lazy" decoding="async" 
                   alt="Official Seal of Peregrine Academy" 
                   class="w-32 sm:w-36 h-auto mx-auto mb-3 object-contain drop-shadow-md"
                 />
@@ -1092,6 +1047,7 @@
           
           <!-- Step 1: Active Order Screen -->
           <section id="checkout-order-section" aria-labelledby="package-selection-heading">
+            <div id="sales-paused-notice" class="hidden mb-4 text-sm text-amber-900 bg-amber-50 p-3.5 rounded-xl border border-amber-200 font-medium leading-relaxed" role="status" aria-live="polite"></div>
             
             <h3 id="package-selection-heading" class="sr-only">Choose Your Package</h3>
 
@@ -1116,7 +1072,7 @@
                         <p class="text-[11px] sm:text-xs text-slate-600 mt-1 leading-relaxed">
                           Includes <strong>Spoken Arabic LMS Course</strong> (30 Contact Hours, 1 Year Access) + <strong>Spoken Arabic Digital Reader</strong> with 950 available audio clips (Lifetime Access).
                         </p>
-                        <div class="mt-2 flex items-center gap-2 text-[10px] text-peregrine-900 font-semibold flex-wrap">
+                        <div class="mt-2 flex items-center gap-2 text-xs text-peregrine-900 font-semibold flex-wrap">
                           <span>✓ Access after verified payment</span>
                           <span>•</span>
                           <span>✓ Single One-Time Payment (No Auto-Debit)</span>
@@ -1137,7 +1093,7 @@
                       <span id="radio-dot-lms" class="w-5 h-5 rounded-full border border-slate-300 bg-white flex items-center justify-center flex-shrink-0 mt-0.5 text-white text-xs font-bold"></span>
                       <div class="min-w-0">
                         <span class="text-xs sm:text-sm font-bold text-slate-900 block">Spoken Arabic LMS Course (30 Contact Hours)</span>
-                        <p class="text-[11px] sm:text-xs text-slate-600 mt-0.5 leading-relaxed">
+                        <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
                           30 advertised contact hours of structured video lessons. One year of access on <code>learn.peregrineacademy.in</code>.
                         </p>
                       </div>
@@ -1156,7 +1112,7 @@
                       <span id="radio-dot-book" class="w-5 h-5 rounded-full border border-slate-300 bg-white flex items-center justify-center flex-shrink-0 mt-0.5 text-white text-xs font-bold"></span>
                       <div class="min-w-0">
                         <span class="text-xs sm:text-sm font-bold text-slate-900 block">Spoken Arabic Digital Reader (Digital Reader)</span>
-                        <p class="text-[11px] sm:text-xs text-slate-600 mt-0.5 leading-relaxed">
+                        <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
                           40 story lessons with 950 native Emirati audio clips and grammar glosses. Lifetime digital access on <code>arabic.peregrineacademy.in</code>.
                         </p>
                       </div>
@@ -1178,9 +1134,9 @@
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 flex-wrap">
                       <strong class="font-bold text-slate-900">AI Speaking Partner (Rashid &amp; Maryam)</strong>
-                      <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Preview Available</span>
+                      <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Preview Available</span>
                       </div>
-                    <p class="text-[11px] text-slate-600 mt-1">
+                    <p class="text-xs text-slate-600 mt-1">
                       Limited conversational Emirati practice preview grounded in the Reader curriculum. This optional preview is not part of the paid package.
                     </p>
                   </div>
@@ -1197,7 +1153,7 @@
               <div class="flex items-baseline justify-between gap-2">
                 <div>
                   <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700">Total Payable</span>
-                  <div id="package-breakdown-display" class="text-[11px] text-slate-500 mt-0.5">
+                  <div id="package-breakdown-display" class="text-xs text-slate-500 mt-0.5">
                     (₹1,499 Course + ₹499 Book • One-time Payment)
                   </div>
                 </div>
@@ -1233,7 +1189,7 @@
               <div>
                 <label for="cust-email" class="block text-xs font-bold text-slate-700 mb-1">
                   Email Address <span class="text-red-500" aria-hidden="true">*</span> 
-                  <span class="text-slate-400 font-normal text-[11px]">(Used for your order and LMS invitation)</span>
+                  <span class="text-slate-400 font-normal text-xs">(Used for your order and LMS invitation)</span>
                 </label>
                 <input 
                   type="email" 
@@ -1248,7 +1204,7 @@
               <div>
                 <label for="cust-phone" class="block text-xs font-bold text-slate-700 mb-1">
                   Mobile / WhatsApp 
-                  <span class="text-slate-400 font-normal text-[11px]">(Optional)</span>
+                  <span class="text-slate-400 font-normal text-xs">(Optional)</span>
                 </label>
                 <input 
                   type="tel" 
@@ -1280,7 +1236,7 @@
                   <span class="inline-flex items-center gap-1 font-medium">✨ Instant Digital Delivery</span>
                 </div>
 
-                <p class="text-[11px] text-slate-500 text-center mt-3 leading-relaxed">
+                <p class="text-xs text-slate-500 text-center mt-3 leading-relaxed">
                   By proceeding with payment, you agree to our 
                   <a href="/terms-and-conditions" target="_blank" class="text-peregrine-900 underline hover:text-black font-medium">Terms &amp; Conditions</a>, 
                   <a href="/privacy-policy" target="_blank" class="text-peregrine-900 underline hover:text-black font-medium">Privacy Policy</a>, and 
@@ -1400,7 +1356,7 @@
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
                     <h3 class="text-sm sm:text-base font-bold text-slate-900">AI Speaking Partner</h3>
-                    <span class="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">FREE 1st Month</span>
+                    <span class="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">FREE 1st Month</span>
                   </div>
                   <p class="text-xs text-slate-600 mt-1 leading-relaxed">
                     Conversational practice with Rashid &amp; Maryam, grounded in the 40 textbook lessons with real-time pronunciation feedback.
@@ -1691,9 +1647,9 @@
             <div class="p-3 bg-white rounded-xl border border-slate-200 shadow-xs">
               <div class="flex items-center justify-between mb-1">
                 <span class="text-xs font-bold text-slate-900">🎓 ${item.name}</span>
-                <span class="text-[10px] font-extrabold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">${item.provisioningStatus}</span>
+                <span class="text-[11px] font-extrabold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">${item.provisioningStatus}</span>
               </div>
-              <p class="text-[11px] text-slate-500">Course ID: 23c9297a-a4c2-4237-baa7-244646de1662 (1 Year Access)</p>
+              <p class="text-xs text-slate-500">Course ID: 23c9297a-a4c2-4237-baa7-244646de1662 (1 Year Access)</p>
               <a href="${item.claimUrl || 'https://learn.peregrineacademy.in'}" target="_blank" class="mt-2 min-h-[44px] inline-flex items-center text-xs font-bold text-emerald-800 hover:underline">
                 Open LMS Dashboard &rarr;
               </a>
@@ -1704,9 +1660,9 @@
             <div class="p-3 bg-white rounded-xl border border-slate-200 shadow-xs">
               <div class="flex items-center justify-between mb-1">
                 <span class="text-xs font-bold text-slate-900">📖 ${item.name}</span>
-                <span class="text-[10px] font-extrabold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">${item.provisioningStatus}</span>
+                <span class="text-[11px] font-extrabold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">${item.provisioningStatus}</span>
               </div>
-              <p class="text-[11px] text-slate-500">Single-use token: ${item.claimToken ? item.claimToken.slice(0, 16) + '...' : 'Generated'}</p>
+              <p class="text-xs text-slate-500">Single-use token: ${item.claimToken ? item.claimToken.slice(0, 16) + '...' : 'Generated'}</p>
               <a href="${item.claimUrl}" target="_blank" class="mt-2 min-h-[44px] inline-flex items-center text-xs font-bold text-amber-700 hover:underline">
                 Claim & Open Digital Reader &rarr;
               </a>
@@ -1718,9 +1674,9 @@
             <div class="p-3 bg-emerald-50/60 rounded-xl border border-emerald-200 shadow-xs">
               <div class="flex items-center justify-between mb-1">
                 <span class="text-xs font-bold text-slate-900">🎙️ ${item.name}</span>
-                <span class="text-[10px] font-extrabold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">${item.provisioningStatus}</span>
+                <span class="text-[11px] font-extrabold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">${item.provisioningStatus}</span>
               </div>
-              <p class="text-[11px] text-emerald-800">
+              <p class="text-xs text-emerald-800">
                 Activation Code: <strong>${item.claimToken}</strong><br/>
                 Access Window: <strong>Valid until ${expiresDate}</strong> (Non-recurring; no auto-debit).
               </p>
@@ -1754,8 +1710,28 @@
       `;
     }
 
+    let checkoutInFlight = false;
+    function showSalesPaused(message) {
+      const notice = document.getElementById('sales-paused-notice');
+      const btn = document.getElementById('submit-pay-btn');
+      if (notice) {
+        notice.textContent = message || 'New purchases are paused for a short while. Existing learners keep full access.';
+        notice.classList.remove('hidden');
+      }
+      if (btn) {
+        btn.disabled = true;
+        btn.setAttribute('aria-disabled', 'true');
+      }
+    }
+    fetch('/api/storefront/status', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (status) { if (status && status.salesEnabled === false) showSalesPaused(status.message); })
+      .catch(function () {});
+
     async function handleCheckoutSubmit(e) {
       if (e && e.preventDefault) e.preventDefault();
+      // One checkout at a time: repeated clicks or Enter presses never create parallel orders.
+      if (checkoutInFlight) return;
       const errBox = document.getElementById('checkout-error');
       const submitBtn = document.getElementById('submit-pay-btn');
       errBox.classList.add('hidden');
@@ -1786,6 +1762,7 @@
       }
 
       const activeProduct = PRODUCTS[selectedSku] || PRODUCTS['SKU_BUNDLE_ALL_IN_ONE'];
+      checkoutInFlight = true;
       submitBtn.disabled = true;
       submitBtn.innerText = 'Initiating Secure Order...';
 
@@ -1809,6 +1786,25 @@
 
         const createData = await createRes.json();
         if (!createRes.ok || !createData.success) {
+          if (createData && createData.code === 'SALES_PAUSED') {
+            showSalesPaused(createData.error);
+            checkoutInFlight = false;
+            submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+            return;
+          }
+          if (createData && (createData.code === 'ALREADY_PURCHASED' || createData.code === 'DELIVERY_PENDING')) {
+            errBox.classList.remove('hidden');
+            errBox.textContent = createData.error;
+            const recoverLink = document.createElement('a');
+            recoverLink.href = '#recover-access';
+            recoverLink.className = 'block mt-2 underline font-semibold';
+            recoverLink.textContent = 'Email my access links';
+            errBox.appendChild(recoverLink);
+            checkoutInFlight = false;
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+            return;
+          }
           const createErr = new Error(createData.error || 'Failed to create order on server.');
           createErr.supportRef = createData.supportRef;
           throw createErr;
@@ -1844,7 +1840,9 @@
                     orderId: createData.order.id,
                     razorpayOrderId: response.razorpay_order_id,
                     razorpayPaymentId: response.razorpay_payment_id,
-                    razorpaySignature: response.razorpay_signature
+                    razorpaySignature: response.razorpay_signature,
+                    // Latest measurement consent at payment completion (server sends no ad data unless 'granted').
+                    consent: window.paConsentState ? window.paConsentState() : 'unset'
                   })
                 });
 
@@ -1873,12 +1871,14 @@
                 const refSuffix = verifyErr.supportRef ? ` (Ref: ${verifyErr.supportRef})` : '';
                 errBox.innerHTML = `<strong>Verification Notice:</strong> ${verifyErr.message || 'Payment verification failed.'}${refSuffix} Please contact <a href="mailto:hello@peregrinehub.com" class="underline font-semibold">hello@peregrinehub.com</a> for assistance.`;
               } finally {
+                checkoutInFlight = false;
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
               }
             },
             modal: {
               ondismiss: function () {
+                checkoutInFlight = false;
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
               }
@@ -1890,6 +1890,7 @@
             errBox.classList.remove('hidden');
             const desc = resp.error?.description || 'Transaction declined.';
             errBox.innerHTML = `<strong>Payment Failed:</strong> ${desc} If your account was debited, please contact <a href="mailto:hello@peregrinehub.com" class="underline font-semibold">hello@peregrinehub.com</a> with your payment reference so we can check the transaction.`;
+            checkoutInFlight = false;
             submitBtn.disabled = false;
             submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
           });
@@ -1898,6 +1899,7 @@
           // Fallback if Razorpay checkout.js could not be loaded from CDN (e.g. offline unit test environment)
           errBox.classList.remove('hidden');
           errBox.innerHTML = `<strong>Checkout Notice:</strong> Razorpay Checkout script could not be loaded from CDN. Internal Order <code>${createData.order.orderNumber}</code> created with Gateway Order ID <code>${createData.razorpayOrderId}</code>.`;
+          checkoutInFlight = false;
           submitBtn.disabled = false;
           submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
         }
@@ -1906,6 +1908,7 @@
         errBox.classList.remove('hidden');
         const refSuffix = err.supportRef ? ` (Ref: ${err.supportRef})` : '';
         errBox.innerHTML = `<strong>Checkout Notice:</strong> ${err.message || 'An error occurred during order processing.'}${refSuffix} If you need assistance, please contact our academic desk at <a href="mailto:hello@peregrinehub.com" class="underline font-semibold">hello@peregrinehub.com</a>.`;
+        checkoutInFlight = false;
         submitBtn.disabled = false;
         submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
       }
@@ -1921,6 +1924,14 @@
         toggle.setAttribute('aria-expanded', !isExpanded);
       }
     }
+    document.addEventListener('keydown', function (event) {
+      const menu = document.getElementById('mobile-nav-menu');
+      if (event.key === 'Escape' && menu && !menu.classList.contains('hidden')) {
+        toggleMobileMenu();
+        const toggle = document.getElementById('mobile-nav-toggle');
+        if (toggle) toggle.focus();
+      }
+    });
   </script>
 </body>
 </html>

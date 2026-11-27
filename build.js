@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkCompiledCss } from './scripts/check-compiled-css.mjs';
 
 const modulePath = fileURLToPath(import.meta.url);
 const moduleDir = path.dirname(modulePath);
@@ -167,4 +168,12 @@ console.log('✔ Optional product exploration section verified below checkout.')
 console.log('✔ All 9 Razorpay legal & compliance pages verified with direct files and aliases.');
 console.log('✔ Official Razorpay checkout.js integration validated.');
 console.log('✔ Optional ad measurement is consent-gated and Purchase follows verified payment.');
+// Compiled CSS must cover every class used by the pages (no Tailwind Play CDN in production).
+const cssProblems = checkCompiledCss(moduleDir);
+if (cssProblems.length) {
+  console.error('[build error] Compiled CSS is out of date:\n' + cssProblems.join('\n'));
+  process.exit(1);
+}
+console.log('✔ Compiled Tailwind CSS covers every class used by the pages (no runtime CDN).');
+
 console.log('=== Build check completed successfully ===');

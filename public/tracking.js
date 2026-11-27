@@ -226,6 +226,7 @@
   window.paTrack = track;
   window.paGetAttribution = readAttribution;
   window.paHasMeasurementConsent = function () { return consent === 'granted'; };
+  window.paConsentState = function () { return consent === 'granted' || consent === 'denied' ? consent : 'unset'; };
   window.paSetMeasurementConsent = function (granted) {
     consent = granted ? 'granted' : 'denied';
     try { localStorage.setItem(CONSENT_KEY, consent); } catch (_) {}

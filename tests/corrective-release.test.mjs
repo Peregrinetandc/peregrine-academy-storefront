@@ -322,6 +322,7 @@ describe('Environment isolation (fail closed)', () => {
     try {
       fs.cpSync(new URL('../public', import.meta.url), path.join(dir, 'public'), { recursive: true });
       fs.copyFileSync(new URL('../build.js', import.meta.url), path.join(dir, 'build.js'));
+      fs.cpSync(new URL('../scripts', import.meta.url), path.join(dir, 'scripts'), { recursive: true });
       const run = (context) => execFileSync(process.execPath, [path.join(dir, 'build.js')], { env: { ...process.env, CONTEXT: context, NEXT_PUBLIC_META_PIXEL_ID: '1234567890' }, encoding: 'utf8' });
       run('deploy-preview');
       assert.match(fs.readFileSync(path.join(dir, 'public', 'index.html'), 'utf8'), /<meta name="meta-pixel-id" content=""/);
