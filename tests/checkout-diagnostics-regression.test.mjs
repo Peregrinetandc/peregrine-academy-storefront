@@ -90,8 +90,9 @@ describe('Live Checkout Failure Diagnostics & Regression Invariants Suite', () =
     );
 
     assert.equal(res.success, false, 'Must fail closed when gateway returns error');
-    assert.match(res.error || '', /Payment gateway order creation failed/i);
-    assert.match(res.error || '', /Razorpay Order Creation Failed \(401\)/i);
+    assert.equal(res.code, 'CHECKOUT_UNAVAILABLE');
+    assert.match(res.error || '', /You have not been charged/);
+    assert.doesNotMatch(res.error || '', /401|Razorpay/i, 'gateway detail stays in operator logs');
     assert.equal(res.razorpayOrderId, '', 'Must not return order ID on gateway failure');
   });
 

@@ -147,6 +147,19 @@ export function resolveProvisioningOptions(config?: OrderApiConfig): Provisionin
  * Integrates with Razorpay Orders API server-to-server.
  * Enforces fail-closed commercial safety while the three-product bundle is paused.
  */
+export const CHECKOUT_UNAVAILABLE_MESSAGE =
+  'Checkout is temporarily unavailable. You have not been charged. Please try again in a few minutes.';
+
+/** Operator log with the network cause (e.g. ENOTFOUND for a paused database); never sent to customers. */
+function logCheckoutFailure(stage: string, orderNumber: string, err: any): void {
+  const cause = err?.cause?.code || err?.cause?.message || '';
+  console.error(`[Orders API] checkout failed at ${stage} order=${orderNumber} error=${err?.message || 'unknown'}${cause ? ` cause=${cause}` : ''}`);
+}
+
+function checkoutUnavailable() {
+  return { success: false as const, code: 'CHECKOUT_UNAVAILABLE' as const, error: CHECKOUT_UNAVAILABLE_MESSAGE, order: null as any, razorpayOrderId: '' };
+}
+
 export async function handleCreateOrder(
   req: CreateOrderRequest,
   config?: OrderApiConfig
@@ -160,7 +173,7 @@ export async function handleCreateOrder(
   testMode?: boolean;
   isPaused?: boolean;
   salesPaused?: boolean;
-  code?: 'SALES_PAUSED' | 'ALREADY_PURCHASED' | 'DELIVERY_PENDING';
+  code?: 'SALES_PAUSED' | 'ALREADY_PURCHASED' | 'DELIVERY_PENDING' | 'CHECKOUT_UNAVAILABLE';
   error?: string;
 }> {
   // Sales kill switch (STOREFRONT_SALES_ENABLED). Enforced here, so every hosting entry point
@@ -259,9 +272,18 @@ export async function handleCreateOrder(
 
   // Accidental repeat purchases: refuse to create a second payment when this email already owns
   // everything in the selection, or an earlier payment for the same product is still being delivered.
-  const repoForOwnership = getActiveOrderRepository();
-  if (typeof (repoForOwnership as any).findPaidOrdersByEmail === 'function') {
-    const existing: StorefrontOrder[] = await (repoForOwnership as any).findPaidOrdersByEmail(req.customerEmail.trim().toLowerCase());
+  let repo: IOrderRepository;
+  let existing: StorefrontOrder[] = [];
+  try {
+    repo = getActiveOrderRepository();
+    if (typeof (repo as any).findPaidOrdersByEmail === 'function') {
+      existing = await (repo as any).findPaidOrdersByEmail(req.customerEmail.trim().toLowerCase());
+    }
+  } catch (err: any) {
+    logCheckoutFailure('database-read', orderNumber, err);
+    return checkoutUnavailable();
+  }
+  {
     const conflict = findOwnershipConflict(existing, items.map((i) => i.targetPlatform), catalogItem.sku);
     if (conflict.kind === 'owned') {
       return { success: false, code: 'ALREADY_PURCHASED', error: conflict.message, order: null as any, razorpayOrderId: '' };
@@ -343,6 +365,48 @@ export async function handleCreateOrder(
     }
   }
 
+  // Fail closed in production if gateway credentials are missing
+  if (amountInSubunits > 0 && (!keyId || !keySecret) && isProductionEnvironment()) {
+    return {
+      success: false,
+      error: 'Razorpay payment gateway credentials are not configured in production.',
+      order: null as any,
+      razorpayOrderId: ''
+    };
+  }
+
+  const order: StorefrontOrder = {
+    id: orderId,
+    orderNumber,
+    customerEmail: req.customerEmail.trim().toLowerCase(),
+    customerName: req.customerName.trim(),
+    customerPhone: req.customerPhone?.trim(),
+    sku: catalogItem.sku,
+    items,
+    amountInr: catalogItem.priceInr,
+    currency: 'INR',
+    status: 'draft',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    metadata: {
+      // Client input is never trusted for internal flags: only known attribution keys are stored.
+      attribution: sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution),
+      allowPausedBundleForTesting: Boolean(config?.allowPausedBundleForTesting),
+      // Recorded so reports can exclude Razorpay test-mode orders and staging data.
+      paymentMode: isTestMode ? 'test' : 'live',
+      environment: deploymentTier()
+    }
+  };
+
+  // Write the order BEFORE touching the payment gateway. A paused, unreachable or read-only database
+  // stops checkout here, so no gateway order is ever created that we cannot record.
+  try {
+    await repo.save(order);
+  } catch (err: any) {
+    logCheckoutFailure('database-write', orderNumber, err);
+    return checkoutUnavailable();
+  }
+
   // Real server-to-server Razorpay order creation (only for positive amount charges)
   if (amountInSubunits > 0 && keyId && keySecret && !keyId.startsWith('rzp_test_placeholder')) {
     try {
@@ -361,57 +425,29 @@ export async function handleCreateOrder(
       });
       razorpayOrderId = rzpOrder.id;
     } catch (err: any) {
-      return {
-        success: false,
-        error: `Payment gateway order creation failed: ${err.message}`,
-        order: null as any,
-        razorpayOrderId: ''
-      };
+      // The draft row stays behind (no gateway id, never payable) as evidence of the attempt.
+      logCheckoutFailure('gateway-order', orderNumber, err);
+      return checkoutUnavailable();
     }
   } else if (amountInSubunits === 0) {
     // Zero-amount free activation
     razorpayOrderId = `order_free_${randomSuffix.toLowerCase()}_${Date.now().toString().slice(-6)}`;
   } else {
-    // Fail closed in production if gateway credentials are missing
-    if (isProductionEnvironment()) {
-      return {
-        success: false,
-        error: 'Razorpay payment gateway credentials are not configured in production.',
-        order: null as any,
-        razorpayOrderId: ''
-      };
-    }
     // Local development fallback
     isTestMode = true;
     razorpayOrderId = `order_test_${randomSuffix.toLowerCase()}_${Date.now().toString().slice(-6)}`;
   }
 
-  const order: StorefrontOrder = {
-    id: orderId,
-    orderNumber,
-    customerEmail: req.customerEmail.trim().toLowerCase(),
-    customerName: req.customerName.trim(),
-    customerPhone: req.customerPhone?.trim(),
-    sku: catalogItem.sku,
-    items,
-    amountInr: catalogItem.priceInr,
-    currency: 'INR',
-    status: 'pending_payment',
-    razorpayOrderId,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    metadata: {
-      // Client input is never trusted for internal flags: only known attribution keys are stored.
-      attribution: sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution),
-      allowPausedBundleForTesting: Boolean(config?.allowPausedBundleForTesting),
-      // Recorded so reports can exclude Razorpay test-mode orders and staging data.
-      paymentMode: isTestMode ? 'test' : 'live',
-      environment: deploymentTier()
-    }
-  };
-
-  // Persist order durably to active storage
-  await getActiveOrderRepository().save(order);
+  // Attach the gateway order. If this cannot be recorded, the gateway id is withheld from the browser,
+  // so the unrecorded gateway order can never be paid.
+  order.razorpayOrderId = razorpayOrderId;
+  order.status = 'pending_payment';
+  try {
+    await repo.save(order).catch(() => repo.save(order));
+  } catch (err: any) {
+    logCheckoutFailure(`gateway-attach razorpayOrderId=${razorpayOrderId}`, orderNumber, err);
+    return checkoutUnavailable();
+  }
 
   return {
     success: true,

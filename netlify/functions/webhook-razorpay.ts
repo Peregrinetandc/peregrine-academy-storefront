@@ -20,7 +20,7 @@ export default async function handler(req: any, _context?: any) {
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
       });
     } catch (err: any) {
-      return new Response(JSON.stringify({ success: false, error: err.message }), {
+      return new Response(JSON.stringify({ success: false, error: 'Internal error' }), {
         status: 500,
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
       });
@@ -51,7 +51,7 @@ export default async function handler(req: any, _context?: any) {
     return {
       statusCode: 500,
       headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ success: false, error: err.message })
+      body: JSON.stringify({ success: false, error: 'Internal error' })
     };
   }
 }

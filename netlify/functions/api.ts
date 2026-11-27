@@ -40,7 +40,7 @@ async function handleStandardRequest(req: Request): Promise<Response> {
       if (!result.success) {
         console.error(`[Storefront Diagnostic ${supportRef}] /api/order/create notice:`, result.error);
         return new Response(JSON.stringify({ ...result, supportRef }), {
-          status: 400,
+          status: result.code === 'CHECKOUT_UNAVAILABLE' ? 503 : 400,
           headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
         });
       }

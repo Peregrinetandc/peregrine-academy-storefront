@@ -1,6 +1,8 @@
 import { type StorefrontOrder, type OrderItem, type OrderStatus, canTransitionOrder } from '../order-state-machine.ts';
 import { type IOrderRepository, type TransitionResult, type SupabaseRepositoryConfig } from './types.ts';
 
+const DB_TIMEOUT_MS = 6000;
+
 /**
  * Server-Side Supabase Order Repository
  * 
@@ -42,7 +44,7 @@ export class SupabaseOrderRepository implements IOrderRepository {
     }
 
     this.supabaseUrl = config.supabaseUrl.replace(/\/+$/, '');
-    this.fetchFn = config.fetchFn || fetch;
+    this.fetchFn = config.fetchFn || ((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(DB_TIMEOUT_MS) }));
   }
 
   private getHeaders(): Record<string, string> {

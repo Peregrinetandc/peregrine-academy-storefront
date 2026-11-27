@@ -24,7 +24,7 @@ export default async function handler(req: any, _context?: any) {
       if (!result.success) {
         console.error(`[Storefront Diagnostic ${supportRef}] /api/order/create notice:`, result.error);
         return new Response(JSON.stringify({ ...result, supportRef }), {
-          status: 400,
+          status: result.code === 'CHECKOUT_UNAVAILABLE' ? 503 : 400,
           headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
         });
       }
@@ -34,7 +34,7 @@ export default async function handler(req: any, _context?: any) {
       });
     } catch (err: any) {
       console.error(`[Storefront Diagnostic ${supportRef}] /api/order/create exception:`, err.message);
-      return new Response(JSON.stringify({ success: false, error: err.message, supportRef }), {
+      return new Response(JSON.stringify({ success: false, error: 'Checkout is temporarily unavailable. You have not been charged. Please try again in a few minutes.', supportRef }), {
         status: 500,
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
       });
@@ -58,7 +58,7 @@ export default async function handler(req: any, _context?: any) {
     if (!result.success) {
       console.error(`[Storefront Diagnostic ${supportRef}] /api/order/create notice:`, result.error);
       return {
-        statusCode: 400,
+        statusCode: result.code === 'CHECKOUT_UNAVAILABLE' ? 503 : 400,
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...result, supportRef })
       };
@@ -73,7 +73,7 @@ export default async function handler(req: any, _context?: any) {
     return {
       statusCode: 500,
       headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ success: false, error: err.message, supportRef })
+      body: JSON.stringify({ success: false, error: 'Checkout is temporarily unavailable. You have not been charged. Please try again in a few minutes.', supportRef })
     };
   }
 }

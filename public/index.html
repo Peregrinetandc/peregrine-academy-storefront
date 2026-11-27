@@ -1801,7 +1801,7 @@
           })
         });
 
-        const createData = await createRes.json();
+        const createData = await createRes.json().catch(() => ({ error: 'Checkout is temporarily unavailable. You have not been charged. Please try again in a few minutes.' }));
         if (!createRes.ok || !createData.success) {
           if (createData && createData.code === 'SALES_PAUSED') {
             showSalesPaused(createData.error);

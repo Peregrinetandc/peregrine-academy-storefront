@@ -43,7 +43,7 @@ export default async function handler(req: any, _context?: any) {
       });
     } catch (err: any) {
       console.error(`[Storefront Diagnostic ${supportRef}] /api/order/verify exception:`, err.message);
-      return new Response(JSON.stringify({ success: false, error: err.message, supportRef }), {
+      return new Response(JSON.stringify({ success: false, error: 'We could not confirm your payment yet. If money was debited, do not pay again. Contact support with this reference.', supportRef }), {
         status: 500,
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
       });
@@ -91,7 +91,7 @@ export default async function handler(req: any, _context?: any) {
     return {
       statusCode: 500,
       headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ success: false, error: err.message, supportRef })
+      body: JSON.stringify({ success: false, error: 'We could not confirm your payment yet. If money was debited, do not pay again. Contact support with this reference.', supportRef })
     };
   }
 }
