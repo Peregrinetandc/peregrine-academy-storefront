@@ -36,7 +36,7 @@ test('full refund revokes both products with the identities used to grant them',
   assert.deepEqual(calls.map((c) => new URL(c.url).pathname), ['/api/bundles/revoke', '/api/bundle']);
   assert.equal(calls[0].headers.Authorization, `Bearer ${OPTIONS.lmsApiKey}`);
   const reader = calls[1];
-  const canonical = [reader.headers['x-bundle-timestamp'], 'revoke', state.order.id, 'storefront_11111111-222', 'buyer@example.test', 'khaliji-book'].join('\n');
+  const canonical = [reader.headers['x-bundle-timestamp'], 'revoke', state.order.id, state.order.id, 'buyer@example.test', 'khaliji-book'].join('\n');
   assert.equal(reader.headers['x-bundle-signature'], crypto.createHmac('sha256', OPTIONS.handoffSecret).update(canonical).digest('hex'));
   assert.deepEqual(state.order.items.map((i) => [i.provisioningStatus, i.claimUrl]), [['revoked', undefined], ['revoked', undefined]]);
 });
@@ -80,4 +80,16 @@ test('unrecorded storefront payment is not acknowledged; other apps\' payments a
   assert.equal((await handleRazorpayWebhook(...capture, gateway(undefined, 500))).success, false, 'cannot tell: retry');
   const foreign = await handleRazorpayWebhook(...capture, gateway('kh-abc'));
   assert.deepEqual([foreign.success, foreign.ignored], [true, true]);
+});
+
+test('the identity sent to the Reader is a uuid (its column type)', async () => {
+  const { provisionBookReader } = await import('../src/lib/provisioning/book-adapter.ts');
+  let sent;
+  const real = globalThis.fetch;
+  globalThis.fetch = async (_url, init) => { sent = JSON.parse(init.body); return Response.json({}); };
+  try {
+    await provisionBookReader({ orderId: crypto.randomUUID(), customerEmail: 'b@example.test', customerName: 'B' }, { readerApiUrl: OPTIONS.readerApiUrl, handoffSecret: OPTIONS.handoffSecret, simulate: false });
+  } finally { globalThis.fetch = real; }
+  assert.match(sent.lms_user_id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  assert.equal(sent.lms_user_id, sent.order_id);
 });

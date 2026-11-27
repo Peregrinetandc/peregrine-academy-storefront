@@ -37,7 +37,7 @@ async function revokeItem(order: StorefrontOrder, item: OrderItem, options: Prov
   const secret = options.handoffSecret || process.env.BUNDLE_HANDOFF_SECRET;
   if (!reader.ok || !secret || secret.length < 32) throw new Error('Reader revocation is not configured');
   // Same identity the grant used (book-adapter.ts).
-  const lmsUserId = `storefront_${order.id.slice(0, 12)}`;
+  const lmsUserId = order.id;
   const email = order.customerEmail.trim().toLowerCase();
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const signature = computeBundleRequestSignature({ timestamp, action: 'revoke', orderId: order.id, lmsUserId, email, productKey: KHALIJI_BOOK_PRODUCT_KEY, secret });

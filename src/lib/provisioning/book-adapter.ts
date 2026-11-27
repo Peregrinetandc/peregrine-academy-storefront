@@ -110,7 +110,8 @@ export async function provisionBookReader(
   const resolvedReader = resolveServiceUrl('reader', options?.readerApiUrl || process.env.READER_API_URL);
   const readerBaseUrl = resolvedReader.ok ? resolvedReader.url : 'https://arabic.peregrineacademy.in';
   const productKey = params.productKey || KHALIJI_BOOK_PRODUCT_KEY;
-  const lmsUserId = params.lmsUserId || `storefront_${params.orderId.slice(0, 12)}`;
+  // The Reader stores this in a uuid column; the order id is a unique uuid per purchase.
+  const lmsUserId = params.lmsUserId || params.orderId;
   const normalizedEmail = normalizeEmail(params.customerEmail);
 
   const simulate = canSimulateProvisioning(options?.simulate);
