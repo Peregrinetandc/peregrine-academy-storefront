@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { canSimulateProvisioning } from './runtime.ts';
+import { environmentHeaderValue, resolveServiceUrl } from '../environment.ts';
 
 /**
  * Reader & Digital Book Provisioning Adapter
@@ -106,12 +107,23 @@ export async function provisionBookReader(
   }
 ): Promise<BookProvisioningResult> {
   const secret = options?.handoffSecret || process.env.BUNDLE_HANDOFF_SECRET;
-  const readerBaseUrl = options?.readerApiUrl || process.env.READER_API_URL || 'https://arabic.peregrineacademy.in';
+  const resolvedReader = resolveServiceUrl('reader', options?.readerApiUrl || process.env.READER_API_URL);
+  const readerBaseUrl = resolvedReader.ok ? resolvedReader.url : 'https://arabic.peregrineacademy.in';
   const productKey = params.productKey || KHALIJI_BOOK_PRODUCT_KEY;
   const lmsUserId = params.lmsUserId || `storefront_${params.orderId.slice(0, 12)}`;
   const normalizedEmail = normalizeEmail(params.customerEmail);
 
   const simulate = canSimulateProvisioning(options?.simulate);
+  if (!simulate && !resolvedReader.ok) {
+    return {
+      success: false,
+      claimToken: '',
+      claimUrl: '',
+      readerUrl: '',
+      message: 'Reader provisioning is not configured for this environment.',
+      error: `${resolvedReader.error} Reader access was not granted.`
+    };
+  }
   if (!simulate && (!secret || secret.length < 32)) {
     return {
       success: false,
@@ -161,7 +173,8 @@ export async function provisionBookReader(
       headers: {
         'Content-Type': 'application/json',
         'x-bundle-timestamp': timestamp,
-        'x-bundle-signature': signature
+        'x-bundle-signature': signature,
+        'X-Peregrine-Environment': environmentHeaderValue()
       },
       body: JSON.stringify({
         order_id: params.orderId,

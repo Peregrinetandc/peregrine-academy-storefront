@@ -5,7 +5,7 @@
  */
 
 import crypto from 'node:crypto';
-import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, handleAdminRetry } from '../../src/api/orders.ts';
+import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, handleAdminRetry, handleAdminReconcilePending, storefrontStatus } from '../../src/api/orders.ts';
 import { isAllowedStorefrontOrigin, storefrontCorsHeaders } from '../../src/lib/cors.ts';
 
 function generateSupportRef(): string {
@@ -57,6 +57,17 @@ async function handleStandardRequest(req: Request): Promise<Response> {
     }
   }
 
+  // GET /api/storefront/status (public): lets the page show the sales-paused notice
+  if (req.method === 'GET' && pathname === '/api/storefront/status') {
+    return new Response(JSON.stringify(storefrontStatus()), { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  }
+
+  // POST /api/admin/reconcile-pending (support only; ADMIN_API_TOKEN)
+  if (req.method === 'POST' && pathname === '/api/admin/reconcile-pending') {
+    const r = await handleAdminReconcilePending(req.headers.get('authorization')).catch(() => ({ status: 500, body: { success: false, error: 'Internal error' } }));
+    return new Response(JSON.stringify(r.body), { status: r.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  }
+
   // POST /api/admin/retry (support only; ADMIN_API_TOKEN)
   if (req.method === 'POST' && pathname === '/api/admin/retry') {
     const body = await req.json().catch(() => ({}));
@@ -86,7 +97,8 @@ async function handleStandardRequest(req: Request): Promise<Response> {
           orderId: body.orderId,
           razorpayOrderId: body.razorpayOrderId,
           razorpayPaymentId: body.razorpayPaymentId,
-          razorpaySignature: body.razorpaySignature
+          razorpaySignature: body.razorpaySignature,
+          consent: typeof body.consent === "string" ? body.consent : undefined
         },
         {
           razorpayKeyId: process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
@@ -168,6 +180,10 @@ async function handleEventRequest(event: any, _context: any) {
     };
   }
 
+  if (event.httpMethod === 'GET' && pathname === '/api/storefront/status') {
+    return { statusCode: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(storefrontStatus()) };
+  }
+
   if (event.httpMethod === 'POST' && pathname === '/api/order/create') {
     const supportRef = generateSupportRef();
     try {
@@ -215,7 +231,8 @@ async function handleEventRequest(event: any, _context: any) {
           orderId: payload.orderId,
           razorpayOrderId: payload.razorpayOrderId,
           razorpayPaymentId: payload.razorpayPaymentId,
-          razorpaySignature: payload.razorpaySignature
+          razorpaySignature: payload.razorpaySignature,
+          consent: typeof payload.consent === "string" ? payload.consent : undefined
         },
         {
           razorpayKeyId: process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { StorefrontOrder } from './order-state-machine.ts';
+import { serverConversionsAllowed } from './environment.ts';
 
 /**
  * Server-side conversion reporting (Meta Conversions API).
@@ -8,7 +9,8 @@ import type { StorefrontOrder } from './order-state-machine.ts';
  * - event_id = <orderNumber>, identical to the browser Pixel eventID, so Meta deduplicates.
  * - Never throws and never blocks fulfilment: bounded by a timeout, errors are logged without PII.
  * - Disabled unless META_PIXEL_ID and META_CAPI_ACCESS_TOKEN are configured.
- * - Respects consent: if the buyer declined tracking on the storefront, nothing is sent.
+ * - Requires explicit consent ('granted'); unset, declined or withdrawn consent sends nothing.
+ * - Production only (non-production may send Meta Test Events when META_CAPI_TEST_EVENT_CODE is set).
  */
 
 const PAID_STATUSES = new Set(['paid', 'provisioning', 'partially_provisioned', 'fulfilled', 'failed']);
@@ -75,7 +77,11 @@ export async function reportVerifiedPurchase(
     if (!pixelId || !token) return { sent: false, reason: 'not_configured' };
     if (!PAID_STATUSES.has(order.status) || !order.razorpayPaymentId) return { sent: false, reason: 'not_verified' };
     if (order.amountInr <= 0) return { sent: false, reason: 'zero_value' };
-    if (((order.metadata as any)?.attribution || {}).consent === 'denied') return { sent: false, reason: 'consent_denied' };
+    // No purchase event and no customer data leave the server unless consent was explicitly granted.
+    const consent = ((order.metadata as any)?.attribution || {}).consent;
+    if (consent !== 'granted') return { sent: false, reason: consent === 'denied' ? 'consent_denied' : 'consent_not_granted' };
+    // Production only; a non-production deployment may send only Meta Test Events (test code set).
+    if (!serverConversionsAllowed()) return { sent: false, reason: 'not_production' };
 
     const fetchFn = options?.fetchFn || fetch;
     const version = process.env.META_GRAPH_API_VERSION || 'v25.0';

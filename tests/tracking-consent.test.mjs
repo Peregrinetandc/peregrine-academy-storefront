@@ -134,6 +134,9 @@ describe('Server-side Meta Conversions API', () => {
   test('Not sent when unconfigured, unpaid, or consent declined; never throws', async () => {
     const prev = { ...process.env };
     try {
+      // Server-side conversions run only in the live production context.
+      process.env.CONTEXT = 'production';
+      delete process.env.PEREGRINE_ENVIRONMENT;
       delete process.env.META_PIXEL_ID; delete process.env.NEXT_PUBLIC_META_PIXEL_ID; delete process.env.META_CAPI_ACCESS_TOKEN;
       assert.equal((await reportVerifiedPurchase(paid)).reason, 'not_configured');
       process.env.META_PIXEL_ID = '123'; process.env.META_CAPI_ACCESS_TOKEN = 'tok';
@@ -147,5 +150,56 @@ describe('Server-side Meta Conversions API', () => {
     } finally {
       process.env = prev;
     }
+  });
+
+  test('Consent must be explicitly granted: unset, declined and withdrawn send nothing', async () => {
+    const prev = { ...process.env };
+    try {
+      process.env.CONTEXT = 'production';
+      process.env.META_PIXEL_ID = '123'; process.env.META_CAPI_ACCESS_TOKEN = 'tok';
+      let calls = 0;
+      const fetchFn = async () => { calls++; return { ok: true }; };
+      const withConsent = (consent) => ({ ...paid, metadata: { attribution: consent === undefined ? {} : { fbp: 'fb.1.1.1', consent } } });
+      assert.equal((await reportVerifiedPurchase(withConsent(undefined), { fetchFn })).reason, 'consent_not_granted', 'no consent recorded');
+      assert.equal((await reportVerifiedPurchase(withConsent('unset'), { fetchFn })).reason, 'consent_not_granted', 'banner ignored');
+      assert.equal((await reportVerifiedPurchase(withConsent('denied'), { fetchFn })).reason, 'consent_denied');
+      // Withdrawn: granted at checkout, denied at payment verification (the verify handler stores the latest value).
+      const withdrawn = { ...paid, metadata: { attribution: { fbp: 'fb.1.1.1', consent: 'denied' }, consentAtVerification: 'denied' } };
+      assert.equal((await reportVerifiedPurchase(withdrawn, { fetchFn })).sent, false);
+      assert.equal(calls, 0, 'nothing reached Meta without explicit consent');
+      assert.equal((await reportVerifiedPurchase(withConsent('granted'), { fetchFn })).sent, true);
+      assert.equal(calls, 1);
+    } finally {
+      process.env = prev;
+    }
+  });
+
+  test('Staging and local deployments send no conversions unless Meta Test Events are explicitly enabled', async () => {
+    const prev = { ...process.env };
+    try {
+      process.env.META_PIXEL_ID = '123'; process.env.META_CAPI_ACCESS_TOKEN = 'tok';
+      delete process.env.META_CAPI_TEST_EVENT_CODE;
+      let body = '';
+      const fetchFn = async (_u, init) => { body = String(init?.body || ''); return { ok: true }; };
+      process.env.CONTEXT = 'branch-deploy';
+      assert.equal((await reportVerifiedPurchase(paid, { fetchFn })).reason, 'not_production');
+      delete process.env.CONTEXT; delete process.env.NODE_ENV;
+      assert.equal((await reportVerifiedPurchase(paid, { fetchFn })).reason, 'not_production', 'local');
+      process.env.CONTEXT = 'branch-deploy';
+      process.env.META_CAPI_TEST_EVENT_CODE = 'TEST123';
+      assert.equal((await reportVerifiedPurchase(paid, { fetchFn })).sent, true);
+      assert.match(body, /"test_event_code":"TEST123"/, 'staging events are Meta Test Events only');
+    } finally {
+      process.env = prev;
+    }
+  });
+
+  test('Browser and server purchase events share one deduplication id (the order number)', () => {
+    const ev = buildMetaPurchasePayload(paid).data[0];
+    assert.equal(ev.event_id, purchaseEventId(paid));
+    assert.equal(purchaseEventId(paid), paid.orderNumber);
+    const tracker = fs.readFileSync(new URL('../public/tracking.js', import.meta.url), 'utf8');
+    assert.match(tracker, /fbq\('track', 'Purchase', pixelPayload, \{ eventID: transactionId \}\)/);
+    assert.match(tracker, /const transactionId = order\?\.orderNumber/);
   });
 });

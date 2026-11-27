@@ -249,6 +249,36 @@ export class SupabaseOrderRepository implements IOrderRepository {
     return this.toDomain(data[0]);
   }
 
+  public async findByRazorpayPaymentId(paymentId: string): Promise<StorefrontOrder | null> {
+    const res = await this.fetchFn(
+      `${this.supabaseUrl}/rest/v1/storefront_orders?razorpay_payment_id=eq.${encodeURIComponent(paymentId)}&select=*,storefront_order_items(*)&limit=1`,
+      { method: 'GET', headers: this.getHeaders() }
+    );
+    if (!res.ok) {
+      throw new Error(`[SupabaseOrderRepository] Error looking up order by payment id: HTTP ${res.status}`);
+    }
+    const data: any = await res.json().catch(() => []);
+    return Array.isArray(data) && data.length > 0 ? this.toDomain(data[0]) : null;
+  }
+
+  public async findPendingPaymentOrders(createdBefore: Date, createdAfter: Date, limit: number): Promise<StorefrontOrder[]> {
+    const q = [
+      'status=eq.pending_payment',
+      `created_at=lt.${encodeURIComponent(createdBefore.toISOString())}`,
+      `created_at=gte.${encodeURIComponent(createdAfter.toISOString())}`,
+      'razorpay_order_id=not.is.null',
+      'select=*,storefront_order_items(*)',
+      'order=created_at.asc',
+      `limit=${Math.max(1, Math.min(100, Math.floor(limit)))}`
+    ].join('&');
+    const res = await this.fetchFn(`${this.supabaseUrl}/rest/v1/storefront_orders?${q}`, { method: 'GET', headers: this.getHeaders() });
+    if (!res.ok) {
+      throw new Error(`[SupabaseOrderRepository] Error listing pending orders: HTTP ${res.status}`);
+    }
+    const data: any = await res.json().catch(() => []);
+    return Array.isArray(data) ? data.map((row: any) => this.toDomain(row)) : [];
+  }
+
   public async findPaidOrdersByEmail(email: string): Promise<StorefrontOrder[]> {
     const res = await this.fetchFn(
       `${this.supabaseUrl}/rest/v1/storefront_orders?customer_email=eq.${encodeURIComponent(email.trim().toLowerCase())}&razorpay_payment_id=not.is.null&select=*,storefront_order_items(*)&order=created_at.desc&limit=10`,

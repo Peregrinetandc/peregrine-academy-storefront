@@ -40,7 +40,7 @@ for (const r of rows) {
   const s = (bySource[r.source] ||= { orders: 0, gross: 0, net: 0 });
   s.orders++; s.gross += Number(r.gross_inr); s.net += Number(r.net_collected_inr);
 }
-console.error(`\nOrders: ${rows.length}  Gross: ₹${sum('gross_inr')}  Gateway fees: ₹${sum('gateway_fee_incl_gst_inr').toFixed(2)}  Refunds: ₹${sum('refunded_inr')}  Net collected: ₹${sum('net_collected_inr').toFixed(2)}`);
+console.error(`\nOrders: ${rows.length}  Gross: ₹${sum('gross_inr')}  Gateway fees: ₹${sum('gateway_fee_incl_gst_inr').toFixed(2)}  Refunds: ₹${sum('refunded_inr')}  Duplicate payments awaiting refund: ₹${sum('duplicate_refund_due_inr')}  Net collected: ₹${sum('net_collected_inr').toFixed(2)}`);
 const unknownFees = rows.filter(r => r.gateway_fee_unknown).length;
 if (unknownFees) console.error(`Note: ${unknownFees} order(s) have no fee recorded; check Razorpay settlement report.`);
 for (const [src, s] of Object.entries(bySource)) {

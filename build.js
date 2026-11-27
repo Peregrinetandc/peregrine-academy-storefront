@@ -27,8 +27,16 @@ const trackingMetaConfig = [
   ['google-ads-conversion-label', 'NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_LABEL'],
   ['openai-ads-pixel-id', 'NEXT_PUBLIC_OPENAI_ADS_PIXEL_ID']
 ];
+// Advertising tags are written only into the live production build (Netlify CONTEXT=production).
+// Deploy previews, branch deploys and local builds never carry ad IDs, so ordinary staging
+// transactions can never send advertising events, even if the variables are shared by mistake.
+const buildContext = (process.env.CONTEXT || '').toLowerCase();
+const adTagsAllowed = buildContext === 'production';
+if (!adTagsAllowed && trackingMetaConfig.some(([, envName]) => process.env[envName]?.trim())) {
+  console.warn(`[build notice] Ad measurement IDs ignored for non-production build context "${buildContext || 'local'}".`);
+}
 for (const [metaName, envName] of trackingMetaConfig) {
-  const value = process.env[envName]?.trim();
+  const value = adTagsAllowed ? process.env[envName]?.trim() : '';
   if (!value) continue;
   if (!/^[A-Za-z0-9._-]{3,160}$/.test(value) || /^(your_|replace_|placeholder)/i.test(value)) {
     console.warn(`[build warning] Ignoring invalid placeholder for ${envName}.`);

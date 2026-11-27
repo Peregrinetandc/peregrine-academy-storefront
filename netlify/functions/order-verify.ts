@@ -22,7 +22,8 @@ export default async function handler(req: any, _context?: any) {
           orderId: body.orderId,
           razorpayOrderId: body.razorpayOrderId,
           razorpayPaymentId: body.razorpayPaymentId,
-          razorpaySignature: body.razorpaySignature
+          razorpaySignature: body.razorpaySignature,
+          consent: typeof body.consent === "string" ? body.consent : undefined
         },
         {
           razorpayKeyId: process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
@@ -64,7 +65,8 @@ export default async function handler(req: any, _context?: any) {
         orderId: payload.orderId,
         razorpayOrderId: payload.razorpayOrderId,
         razorpayPaymentId: payload.razorpayPaymentId,
-        razorpaySignature: payload.razorpaySignature
+        razorpaySignature: payload.razorpaySignature,
+        consent: typeof payload.consent === "string" ? payload.consent : undefined
       },
       {
         razorpayKeyId: process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,

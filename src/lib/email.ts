@@ -1,4 +1,5 @@
 import type { StorefrontOrder } from './order-state-machine.ts';
+import { deploymentTier, storefrontPublicUrl } from './environment.ts';
 
 /**
  * Transactional email (order confirmation + access recovery).
@@ -15,7 +16,7 @@ import type { StorefrontOrder } from './order-state-machine.ts';
 
 export type EmailResult = { sent: boolean; reason?: string; id?: string };
 
-const STOREFRONT_URL = () => (process.env.NEXT_PUBLIC_STOREFRONT_URL || 'https://www.peregrineacademy.in').replace(/\/+$/, '');
+const STOREFRONT_URL = () => storefrontPublicUrl();
 const SUPPORT_EMAIL = () => process.env.SUPPORT_EMAIL || 'hello@peregrinehub.com';
 
 function esc(s: string): string {
@@ -91,7 +92,7 @@ export async function sendEmail(
         from: process.env.EMAIL_FROM,
         to: [to],
         ...(process.env.EMAIL_REPLY_TO ? { reply_to: process.env.EMAIL_REPLY_TO } : {}),
-        subject: message.subject,
+        subject: deploymentTier() === 'staging' ? `[STAGING] ${message.subject}` : message.subject,
         text: message.text,
         html: message.html
       }),

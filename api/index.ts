@@ -3,7 +3,7 @@
  */
 
 import crypto from 'node:crypto';
-import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, handleAdminRetry } from '../src/api/orders.ts';
+import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, handleAdminRetry, handleAdminReconcilePending, storefrontStatus } from '../src/api/orders.ts';
 import { isAllowedStorefrontOrigin, storefrontCorsHeaders } from '../src/lib/cors.ts';
 
 function generateSupportRef(): string {
@@ -65,6 +65,24 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
+  // GET /api/storefront/status (public)
+  if (req.method === 'GET' && pathname === '/api/storefront/status') {
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(JSON.stringify(storefrontStatus()));
+    return;
+  }
+
+  // POST /api/admin/reconcile-pending (support only; ADMIN_API_TOKEN)
+  if (req.method === 'POST' && pathname === '/api/admin/reconcile-pending') {
+    const r = await handleAdminReconcilePending(req.headers?.authorization).catch(() => ({ status: 500, body: { success: false, error: 'Internal error' } }));
+    res.statusCode = r.status;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(r.body));
+    return;
+  }
+
   // POST /api/admin/retry (support only; ADMIN_API_TOKEN)
   if (req.method === 'POST' && pathname === '/api/admin/retry') {
     const r = await handleAdminRetry(req.headers?.authorization, payload || {}).catch(() => ({ status: 500, body: { success: false, error: 'Internal error' } }));
@@ -92,7 +110,8 @@ export default async function handler(req: any, res: any) {
           orderId: payload.orderId,
           razorpayOrderId: payload.razorpayOrderId,
           razorpayPaymentId: payload.razorpayPaymentId,
-          razorpaySignature: payload.razorpaySignature
+          razorpaySignature: payload.razorpaySignature,
+          consent: typeof payload.consent === "string" ? payload.consent : undefined
         },
         {
           razorpayKeyId: process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,

@@ -7,6 +7,7 @@ import {
   createRazorpayOrder,
   fetchRazorpayPayment,
   captureRazorpayPayment,
+  fetchRazorpayOrderPayments,
   type RazorpayOrderResponse
 } from '../lib/razorpay.ts';
 import {
@@ -18,7 +19,9 @@ import { orderRepository, LocalOrderRepository } from '../lib/storage/order-repo
 import { SupabaseOrderRepository } from '../lib/storage/supabase-order-repository.ts';
 import { type IOrderRepository } from '../lib/storage/types.ts';
 import { reportVerifiedPurchase } from '../lib/conversions.ts';
+import { checkEnvironmentIsolation, deploymentTier, isHostedEnvironment, isLiveEnvironment, resolveServiceUrl, salesEnabled, SALES_PAUSED_MESSAGE } from '../lib/environment.ts';
 import { notifyOrderOutcome, sendEmail, buildOrderEmail } from '../lib/email.ts';
+import { applyRefund, findOwnershipConflict, recordDuplicatePayment } from '../lib/payment-ledger.ts';
 
 // Live in-memory cache view backed durably by LocalOrderRepository / disk
 export const memoryOrderLedger = orderRepository.getLiveCache();
@@ -39,36 +42,26 @@ export function setVerifyConfigForTesting(config: Partial<OrderApiConfig> | null
 }
 
 export function isProductionEnvironment(): boolean {
-  return Boolean(
-    process.env.NODE_ENV === 'production' ||
-    process.env.CONTEXT === 'production' ||
-    process.env.CONTEXT === 'deploy-preview' ||
-    process.env.CONTEXT === 'branch-deploy' ||
-    process.env.NETLIFY === 'true' ||
-    process.env.LAMBDA_TASK_ROOT ||
-    process.env.AWS_LAMBDA_FUNCTION_NAME ||
-    process.env.AWS_EXECUTION_ENV ||
-    process.env.VERCEL === '1' ||
-    process.env.STOREFRONT_REQUIRE_PERSISTENT_STORAGE === 'true' ||
-    process.env.STOREFRONT_STORAGE_BACKEND === 'supabase'
-  );
+  return isHostedEnvironment();
 }
 
 /** True only for the live deployment context, not Netlify/Vercel previews. */
 export function isLivePaymentEnvironment(): boolean {
-  const netlifyContext = (process.env.CONTEXT || '').toLowerCase();
-  if (netlifyContext) return netlifyContext === 'production';
-
-  const vercelEnvironment = (process.env.VERCEL_ENV || '').toLowerCase();
-  if (vercelEnvironment) return vercelEnvironment === 'production';
-
-  return process.env.NODE_ENV === 'production';
+  return isLiveEnvironment();
 }
 
 export function getActiveOrderRepository(): IOrderRepository {
   if (activeRepoOverride) return activeRepoOverride;
   const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  // A preview/branch deploy that is not declared as isolated staging (or that points at a known
+  // production database) is production-connected: refuse all order reads and writes there.
+  if (deploymentTier() === 'staging') {
+    const isolation = checkEnvironmentIsolation(process.env, supabaseUrl);
+    if (!isolation.ok) {
+      throw new Error(`[Isolation] ${isolation.error}`);
+    }
+  }
   if (supabaseUrl && serviceRoleKey && !serviceRoleKey.startsWith('mock_')) {
     return new SupabaseOrderRepository({ supabaseUrl, serviceRoleKey });
   }
@@ -92,6 +85,8 @@ export interface CreateOrderRequest {
 }
 
 export interface VerifyPaymentRequest {
+  /** Visitor's measurement consent at payment completion ('granted' | 'denied' | 'unset'). */
+  consent?: string;
   orderId: string;
   razorpayOrderId: string;
   razorpayPaymentId: string;
@@ -164,8 +159,22 @@ export async function handleCreateOrder(
   currency?: string;
   testMode?: boolean;
   isPaused?: boolean;
+  salesPaused?: boolean;
+  code?: 'SALES_PAUSED' | 'ALREADY_PURCHASED' | 'DELIVERY_PENDING';
   error?: string;
 }> {
+  // Sales kill switch (STOREFRONT_SALES_ENABLED). Enforced here, so every hosting entry point
+  // (Netlify functions, Vercel API, local server, direct function URLs) is covered. Only new
+  // checkouts stop: verification, webhooks, reconciliation, recovery and admin retry continue.
+  if (!salesEnabled()) {
+    return { success: false, salesPaused: true, code: 'SALES_PAUSED', error: SALES_PAUSED_MESSAGE, order: null as any, razorpayOrderId: '' };
+  }
+  const isolation = checkEnvironmentIsolation(process.env, process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL);
+  if (!isolation.ok) {
+    console.error(`[Orders API] checkout refused: ${isolation.error}`);
+    return { success: false, error: 'Checkout is not available in this environment.', order: null as any, razorpayOrderId: '' };
+  }
+
   if (!req.customerEmail || !req.customerEmail.includes('@')) {
     return { success: false, error: 'Valid customer email is required', order: null as any, razorpayOrderId: '' };
   }
@@ -248,6 +257,20 @@ export async function handleCreateOrder(
     });
   }
 
+  // Accidental repeat purchases: refuse to create a second payment when this email already owns
+  // everything in the selection, or an earlier payment for the same product is still being delivered.
+  const repoForOwnership = getActiveOrderRepository();
+  if (typeof (repoForOwnership as any).findPaidOrdersByEmail === 'function') {
+    const existing: StorefrontOrder[] = await (repoForOwnership as any).findPaidOrdersByEmail(req.customerEmail.trim().toLowerCase());
+    const conflict = findOwnershipConflict(existing, items.map((i) => i.targetPlatform), catalogItem.sku);
+    if (conflict.kind === 'owned') {
+      return { success: false, code: 'ALREADY_PURCHASED', error: conflict.message, order: null as any, razorpayOrderId: '' };
+    }
+    if (conflict.kind === 'delivery_pending') {
+      return { success: false, code: 'DELIVERY_PENDING', error: conflict.message, order: null as any, razorpayOrderId: '' };
+    }
+  }
+
   const keyId = config?.razorpayKeyId || process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
   const keySecret = config?.razorpayKeySecret || process.env.RAZORPAY_KEY_SECRET;
   const amountInSubunits = catalogItem.priceInr * 100;
@@ -286,6 +309,21 @@ export async function handleCreateOrder(
         order: null as any,
         razorpayOrderId: ''
       };
+    }
+    // Never take money when delivery would cross environments (staging -> production services or
+    // production -> staging services). Misconfiguration stops checkout before any payment.
+    const lmsTarget = requiresLms ? resolveServiceUrl('lms', process.env.LMS_API_URL) : null;
+    const readerTarget = requiresReader ? resolveServiceUrl('reader', process.env.READER_API_URL) : null;
+    for (const target of [lmsTarget, readerTarget]) {
+      if (target && !target.ok) {
+        console.error(`[Orders API] checkout refused: ${target.error}`);
+        return {
+          success: false,
+          error: 'Checkout is not configured for this environment. Please try again later.',
+          order: null as any,
+          razorpayOrderId: ''
+        };
+      }
     }
     if (requiresReader && !provisioning.handoffSecret) {
       return {
@@ -365,7 +403,10 @@ export async function handleCreateOrder(
     metadata: {
       // Client input is never trusted for internal flags: only known attribution keys are stored.
       attribution: sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution),
-      allowPausedBundleForTesting: Boolean(config?.allowPausedBundleForTesting)
+      allowPausedBundleForTesting: Boolean(config?.allowPausedBundleForTesting),
+      // Recorded so reports can exclude Razorpay test-mode orders and staging data.
+      paymentMode: isTestMode ? 'test' : 'live',
+      environment: deploymentTier()
     }
   };
 
@@ -436,7 +477,7 @@ export async function handleVerifyPayment(
     }
     return {
       success: false,
-      error: 'Order has already been fulfilled with a different payment ID.'
+      error: 'Order has already been fulfilled with a different payment ID. If you were charged twice, the extra payment is refunded by our team; no action is needed.'
     };
   }
 
@@ -672,7 +713,7 @@ export async function handleVerifyPayment(
       if (current.razorpayPaymentId && current.razorpayPaymentId !== req.razorpayPaymentId) {
         return {
           success: false,
-          error: 'Order was already marked paid with a different payment ID.'
+          error: 'Order was already marked paid with a different payment ID. If you were charged twice, the extra payment is refunded by our team; no action is needed.'
         };
       }
       return {
@@ -688,6 +729,15 @@ export async function handleVerifyPayment(
 
   const paidOrder = atomicTransition.order;
   if (gatewayFinancials) paidOrder.metadata = { ...(paidOrder.metadata || {}), gateway: gatewayFinancials };
+  // The browser reports the visitor's consent at payment completion; it overrides the checkout-time
+  // value (covers consent granted or withdrawn during checkout). Server conversions need 'granted'.
+  const consentAtVerification = normalizeConsent(req.consent);
+  if (consentAtVerification) {
+    const md: Record<string, any> = { ...(paidOrder.metadata || {}) };
+    md.attribution = { ...(md.attribution || {}), consent: consentAtVerification };
+    md.consentAtVerification = consentAtVerification;
+    paidOrder.metadata = md;
+  }
 
   // Server-side ad conversion (bounded, never throws). Only the CAS winner reaches here.
   await reportVerifiedPurchase(paidOrder);
@@ -729,6 +779,8 @@ export async function handleRazorpayWebhook(
   event?: string;
   orderId?: string;
   isDuplicate?: boolean;
+  duplicatePayment?: boolean;
+  ignored?: boolean;
   error?: string;
 }> {
   const webhookSecret = config?.webhookSecret || process.env.RAZORPAY_WEBHOOK_SECRET;
@@ -762,10 +814,13 @@ export async function handleRazorpayWebhook(
     const rzpOrderId = payment.order_id;
     // Find matching order in durable repository by razorpayOrderId
     const repo = getActiveOrderRepository();
-    const matchedOrder = await repo.findByRazorpayOrderId(rzpOrderId);
+    const matchedOrder = rzpOrderId ? await repo.findByRazorpayOrderId(rzpOrderId) : null;
 
     if (!matchedOrder) {
-      return { success: false, error: `No internal order found for Razorpay order ID ${rzpOrderId}` };
+      // The Razorpay account may also serve the LMS/Reader directly. A signed event for an order this
+      // storefront never created is acknowledged (2xx) so Razorpay does not retry it or disable the webhook.
+      console.warn('[webhook] ignoring payment.captured for a non-storefront Razorpay order');
+      return { success: true, event: eventData.event, ignored: true, error: `No internal order found for Razorpay order ID ${rzpOrderId}` };
     }
 
     // Safety Gate: Reject webhook provisioning if order was marked paused
@@ -802,16 +857,27 @@ export async function handleRazorpayWebhook(
       };
     }
 
+    // A second captured payment on an already-paid order (customer paid twice): never re-fulfil;
+    // record it for refund, alert support, and acknowledge so Razorpay stops retrying.
+    if (matchedOrder.razorpayPaymentId && matchedOrder.razorpayPaymentId !== payment.id) {
+      await recordAndAlertDuplicatePayment(repo, matchedOrder, payment, 'webhook');
+      return {
+        success: true,
+        event: eventData.event,
+        orderId: matchedOrder.id,
+        isDuplicate: true,
+        duplicatePayment: true,
+        error: 'Duplicate webhook payment ID does not match the stored order payment; recorded for refund.'
+      };
+    }
+
     // A duplicate is valid only when it matches the stored payment ID.
     if (
       matchedOrder.status === 'fulfilled' ||
       matchedOrder.status === 'paid' ||
       matchedOrder.status === 'provisioning'
     ) {
-      if (
-        !matchedOrder.razorpayPaymentId ||
-        matchedOrder.razorpayPaymentId !== payment.id
-      ) {
+      if (!matchedOrder.razorpayPaymentId) {
         return {
           success: false,
           error: 'Duplicate webhook payment ID does not match the stored order payment.'
@@ -835,6 +901,13 @@ export async function handleRazorpayWebhook(
     );
 
     if (!atomicTransition.success || !atomicTransition.order) {
+      // Lost the race to the browser verification or a reconciliation. If that winner recorded a
+      // different payment, this one is a duplicate charge.
+      const current = await repo.get(matchedOrder.id);
+      if (current?.razorpayPaymentId && current.razorpayPaymentId !== payment.id) {
+        await recordAndAlertDuplicatePayment(repo, current, payment, 'webhook');
+        return { success: true, event: eventData.event, orderId: matchedOrder.id, isDuplicate: true, duplicatePayment: true };
+      }
       return { success: true, event: eventData.event, orderId: matchedOrder.id, isDuplicate: true };
     }
 
@@ -853,7 +926,63 @@ export async function handleRazorpayWebhook(
     };
   }
 
+  if (eventData.event === 'refund.processed') {
+    const refund = eventData.payload?.refund?.entity;
+    const refundedPayment = eventData.payload?.payment?.entity;
+    if (!refund?.id || !refund?.payment_id) {
+      return { success: false, error: 'Missing refund entity in webhook payload.' };
+    }
+    const repo = getActiveOrderRepository();
+    let order: StorefrontOrder | null = null;
+    if (refundedPayment?.order_id) order = await repo.findByRazorpayOrderId(refundedPayment.order_id);
+    if (!order && typeof (repo as any).findByRazorpayPaymentId === 'function') {
+      order = await (repo as any).findByRazorpayPaymentId(refund.payment_id);
+    }
+    if (!order) {
+      return { success: true, event: eventData.event, ignored: true };
+    }
+    const applied = applyRefund(order, { id: refund.id, payment_id: refund.payment_id, amount: refund.amount, status: refund.status });
+    if (applied.isNew) {
+      await repo.save(applied.order);
+      await alertSupport(`Refund recorded: ${order.orderNumber}`, [
+        `Order: ${order.orderNumber} (${order.sku})`,
+        `Refund ${refund.id} for payment ${refund.payment_id}: ${Number(refund.amount || 0) / 100} ${refund.currency || order.currency}`,
+        `Applied to: ${applied.target}${applied.fullyRefunded ? ' (fully refunded: remove access per the support SOP if appropriate)' : ''}`
+      ]);
+    }
+    return { success: true, event: eventData.event, orderId: order.id, isDuplicate: !applied.isNew };
+  }
+
   return { success: true, event: eventData.event };
+}
+
+async function alertSupport(subject: string, lines: string[]): Promise<void> {
+  const to = process.env.SUPPORT_ALERT_EMAIL || process.env.SUPPORT_EMAIL || 'hello@peregrinehub.com';
+  const text = [...lines, '', 'Automated storefront alert. No card details are included.'].join('\n');
+  const escapeHtml = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+  const html = `<div style="font-family:system-ui,sans-serif;line-height:1.5">${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join('')}</div>`;
+  try {
+    await sendEmail(to, { subject: `[Peregrine storefront] ${subject}`, text, html });
+  } catch {
+    // Alerts never affect payment handling.
+  }
+}
+
+async function recordAndAlertDuplicatePayment(
+  repo: IOrderRepository,
+  order: StorefrontOrder,
+  payment: { id: string; amount: number; currency: string },
+  source: 'webhook' | 'verify' | 'reconcile'
+): Promise<void> {
+  const recorded = recordDuplicatePayment(order, payment, source);
+  if (!recorded.isNew) return;
+  await repo.save(recorded.order);
+  console.warn(`[payments] duplicate captured payment recorded for ${order.orderNumber}; refund required`);
+  await alertSupport(`Duplicate payment, refund required: ${order.orderNumber}`, [
+    `Order ${order.orderNumber} (${order.sku}) is already paid with ${order.razorpayPaymentId}.`,
+    `A second captured payment ${payment.id} of ${Number(payment.amount || 0) / 100} ${payment.currency} was received (${source}).`,
+    'Refund the second payment in Razorpay > Payments. The refund is recorded automatically when Razorpay sends refund.processed.'
+  ]);
 }
 
 /**
@@ -934,6 +1063,57 @@ export async function reconcileOrderPayment(
   }
 
   try {
+    if (
+      !order.razorpayPaymentId &&
+      order.status === 'pending_payment' &&
+      !/^order_(test|free)_/.test(order.razorpayOrderId)
+    ) {
+      const expected = order.amountInr * 100;
+      const payments = await fetchRazorpayOrderPayments({
+        razorpayOrderId: order.razorpayOrderId,
+        keyId,
+        keySecret: secret,
+        fetchFn: config?.fetchFn
+      });
+      const eligible = payments.filter(
+        (p) => p.order_id === order.razorpayOrderId && p.amount === expected && p.currency === order.currency
+      );
+      let chosen = eligible.find((p) => p.status === 'captured') || eligible.find((p) => p.status === 'authorized');
+      if (chosen && chosen.status === 'authorized') {
+        try {
+          chosen = await captureRazorpayPayment({
+            paymentId: chosen.id,
+            amountInSubunits: expected,
+            currency: order.currency,
+            keyId,
+            keySecret: secret,
+            fetchFn: config?.fetchFn
+          });
+        } catch {
+          chosen = undefined;
+        }
+      }
+      if (!chosen || chosen.status !== 'captured') {
+        return { reconciled: true, order, status: order.status };
+      }
+      const transitioned = await repo.transitionStatusAtomic(order.id, 'pending_payment', 'paid', { razorpayPaymentId: chosen.id });
+      let latest: StorefrontOrder | null = transitioned.order || (await repo.get(order.id));
+      if (transitioned.success && transitioned.order) {
+        transitioned.order.metadata = { ...(transitioned.order.metadata || {}), gateway: extractGatewayFinancials(chosen), reconciledFromGateway: true };
+        await reportVerifiedPurchase(transitioned.order);
+        const orchestration = await executeOrderProvisioning(transitioned.order, resolveProvisioningOptions(config));
+        orchestration.order = await notifyOrderOutcome(orchestration.order);
+        await repo.save(orchestration.order);
+        latest = orchestration.order;
+      }
+      // Any other captured payment on the same Razorpay order is a duplicate charge.
+      for (const extra of eligible.filter((p) => p.status === 'captured' && p.id !== latest?.razorpayPaymentId)) {
+        const fresh = (await repo.get(order.id)) || latest;
+        if (fresh) await recordAndAlertDuplicatePayment(repo, fresh, extra, 'reconcile');
+      }
+      return { reconciled: true, order: latest, status: latest?.status || order.status, paymentId: latest?.razorpayPaymentId };
+    }
+
     if (order.razorpayPaymentId) {
       let payment = await fetchRazorpayPayment({
         paymentId: order.razorpayPaymentId,
@@ -1007,13 +1187,26 @@ export async function handleResendAccess(
 
   const repo = getActiveOrderRepository();
   if (typeof (repo as any).findPaidOrdersByEmail !== 'function') return generic;
-  const orders: StorefrontOrder[] = await (repo as any).findPaidOrdersByEmail(email);
+  const allOrders: StorefrontOrder[] = await (repo as any).findPaidOrdersByEmail(email);
+  // Refunded orders never receive access links again.
+  const orders = allOrders.filter((o) => o.status !== 'refunded' && o.status !== 'refund_pending');
   const now = options?.now || new Date();
-  for (const order of orders.slice(0, 5)) {
+  // Abuse limits per email address (across all its orders): at most one recovery send every
+  // 10 minutes and at most RECOVERY_DAILY_LIMIT per 24 hours. Responses stay generic.
+  const sends = new Set<string>();
+  for (const o of allOrders) {
+    for (const t of ((o.metadata as any)?.recoveryEmailLog || []) as string[]) sends.add(t);
+  }
+  const sendTimes = [...sends].map((t) => new Date(t).getTime()).filter((t) => Number.isFinite(t));
+  const lastSend = sendTimes.length ? Math.max(...sendTimes) : 0;
+  if (lastSend && now.getTime() - lastSend < RECOVERY_MIN_INTERVAL_MS) return generic;
+  if (sendTimes.filter((t) => now.getTime() - t < 24 * 60 * 60 * 1000).length >= RECOVERY_DAILY_LIMIT) return generic;
+  for (const order of orders.slice(0, 3)) {
     const last = (order.metadata as any)?.lastAccessEmailAt;
-    if (last && now.getTime() - new Date(last).getTime() < 10 * 60 * 1000) continue;
+    if (last && now.getTime() - new Date(last).getTime() < RECOVERY_MIN_INTERVAL_MS) continue;
     const result = await sendEmail(order.customerEmail, buildOrderEmail(order, 'recovery'), { fetchFn: options?.fetchFn });
-    await repo.save({ ...order, metadata: { ...(order.metadata || {}), lastAccessEmailAt: now.toISOString(), lastAccessEmailResult: result.sent ? 'sent' : result.reason } });
+    const log = [...(((order.metadata as any)?.recoveryEmailLog || []) as string[]), now.toISOString()].slice(-10);
+    await repo.save({ ...order, metadata: { ...(order.metadata || {}), lastAccessEmailAt: now.toISOString(), lastAccessEmailResult: result.sent ? 'sent' : result.reason, recoveryEmailLog: log } });
   }
   return generic;
 }
@@ -1024,15 +1217,60 @@ export async function handleResendAccess(
  * Protected by ADMIN_API_TOKEN (>=32 chars, bearer, timing-safe). Never charges the customer:
  * it only re-runs entitlement grants for an order that already has verified payment evidence.
  */
+function isAdminAuthorized(authHeader: string | null | undefined): boolean {
+  const expected = process.env.ADMIN_API_TOKEN || '';
+  const token = typeof authHeader === 'string' && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  return expected.length >= 32 && token.length === expected.length &&
+    crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected));
+}
+
+/**
+ * Reconciliation sweep: pending_payment orders older than olderThanMinutes (default 15) and newer
+ * than maxAgeHours (default 72) are checked against Razorpay; captured payments are fulfilled
+ * exactly once (atomic transition), duplicates are recorded for refund. Never creates charges.
+ */
+export async function handleReconcilePendingOrders(options?: {
+  now?: Date;
+  olderThanMinutes?: number;
+  maxAgeHours?: number;
+  limit?: number;
+  config?: OrderApiConfig;
+}): Promise<{ checked: number; progressed: number; stillPending: number; errors: number }> {
+  const repo = getActiveOrderRepository();
+  const summary = { checked: 0, progressed: 0, stillPending: 0, errors: 0 };
+  if (typeof (repo as any).findPendingPaymentOrders !== 'function') return summary;
+  const now = options?.now || new Date();
+  const before = new Date(now.getTime() - (options?.olderThanMinutes ?? 15) * 60 * 1000);
+  const after = new Date(now.getTime() - (options?.maxAgeHours ?? 72) * 60 * 60 * 1000);
+  const pending: StorefrontOrder[] = await (repo as any).findPendingPaymentOrders(before, after, options?.limit ?? 25);
+  for (const order of pending) {
+    summary.checked++;
+    try {
+      const r = await reconcileOrderPayment(order.id, options?.config);
+      if (!r.reconciled) summary.errors++;
+      else if (r.status !== 'pending_payment') summary.progressed++;
+      else summary.stillPending++;
+    } catch {
+      summary.errors++;
+    }
+  }
+  return summary;
+}
+
+/** Support/admin: run the reconciliation sweep now. Protected by ADMIN_API_TOKEN. */
+export async function handleAdminReconcilePending(
+  authHeader: string | null | undefined
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  if (!isAdminAuthorized(authHeader)) return { status: 401, body: { success: false, error: 'Unauthorized' } };
+  const summary = await handleReconcilePendingOrders();
+  return { status: 200, body: { success: true, ...summary } };
+}
+
 export async function handleAdminRetry(
   authHeader: string | null | undefined,
   body: { orderNumber?: string }
 ): Promise<{ status: number; body: Record<string, unknown> }> {
-  const expected = process.env.ADMIN_API_TOKEN || '';
-  const token = typeof authHeader === 'string' && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  const ok = expected.length >= 32 && token.length === expected.length &&
-    crypto.timingSafeEqual(Buffer.from(token), Buffer.from(expected));
-  if (!ok) return { status: 401, body: { success: false, error: 'Unauthorized' } };
+  if (!isAdminAuthorized(authHeader)) return { status: 401, body: { success: false, error: 'Unauthorized' } };
 
   const orderNumber = typeof body?.orderNumber === 'string' ? body.orderNumber.trim() : '';
   if (!/^PRGN-\d{8}-[A-F0-9]{6}$/.test(orderNumber)) return { status: 400, body: { success: false, error: 'Invalid orderNumber' } };
@@ -1061,4 +1299,19 @@ export async function handleAdminRetry(
       items: (r.order?.items || []).map(i => ({ sku: i.sku, status: i.provisioningStatus, lastError: i.lastError }))
     }
   };
+}
+
+/** Public storefront status for the page (no secrets, no environment details). */
+export function storefrontStatus(): { salesEnabled: boolean; message: string | null } {
+  const enabled = salesEnabled();
+  return { salesEnabled: enabled, message: enabled ? null : SALES_PAUSED_MESSAGE };
+}
+
+const RECOVERY_MIN_INTERVAL_MS = 10 * 60 * 1000;
+const RECOVERY_DAILY_LIMIT = 5;
+
+function normalizeConsent(value: unknown): 'granted' | 'denied' | 'unset' | null {
+  if (typeof value !== 'string') return null;
+  const v = value.trim().toLowerCase();
+  return v === 'granted' || v === 'denied' || v === 'unset' ? v : null;
 }

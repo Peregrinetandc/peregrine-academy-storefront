@@ -7,7 +7,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess } from './src/api/orders.ts';
+import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, storefrontStatus } from './src/api/orders.ts';
 
 const modulePath = fileURLToPath(import.meta.url);
 const moduleDir = path.dirname(modulePath);
@@ -42,6 +42,13 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
     res.end();
+    return;
+  }
+
+  // API Route: public storefront status (sales paused notice)
+  if (req.method === 'GET' && url.pathname === '/api/storefront/status') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(storefrontStatus()));
     return;
   }
 
@@ -94,7 +101,8 @@ const server = http.createServer(async (req, res) => {
             orderId: payload.orderId,
             razorpayOrderId: payload.razorpayOrderId,
             razorpayPaymentId: payload.razorpayPaymentId,
-            razorpaySignature: payload.razorpaySignature
+            razorpaySignature: payload.razorpaySignature,
+            consent: typeof payload.consent === "string" ? payload.consent : undefined
           },
           {
             razorpayKeyId: process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,

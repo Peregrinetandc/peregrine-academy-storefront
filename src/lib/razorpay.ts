@@ -181,6 +181,33 @@ export async function fetchRazorpayPayment(params: {
   return data as RazorpayPaymentResponse;
 }
 
+/**
+ * Lists the payments made against a Razorpay order (used to reconcile orders whose browser
+ * verification and webhook were both missed). Read-only.
+ */
+export async function fetchRazorpayOrderPayments(params: {
+  razorpayOrderId: string;
+  keyId: string;
+  keySecret: string;
+  fetchFn?: typeof fetch;
+}): Promise<RazorpayPaymentResponse[]> {
+  const { razorpayOrderId, keyId, keySecret, fetchFn } = params;
+  if (!razorpayOrderId) throw new Error('Razorpay order ID is required');
+  if (!keyId || !keySecret) throw new Error('Razorpay credentials required to list order payments');
+  const authHeader = `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`;
+  const doFetch = fetchFn || fetch;
+  const res = await doFetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(razorpayOrderId)}/payments`, {
+    method: 'GET',
+    headers: { 'Authorization': authHeader }
+  });
+  const data: any = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errorDesc = data?.error?.description || res.statusText || 'Unknown Razorpay error';
+    throw new Error(`Razorpay Order Payments Fetch Failed (${res.status}): ${errorDesc}`);
+  }
+  return Array.isArray(data?.items) ? (data.items as RazorpayPaymentResponse[]) : [];
+}
+
 export interface CaptureRazorpayPaymentParams {
   paymentId: string;
   amountInSubunits: number;

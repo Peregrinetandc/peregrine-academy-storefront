@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { resolveServiceUrl } from '../environment.ts';
 import { canSimulateProvisioning } from './runtime.ts';
 
 /**
@@ -46,7 +47,8 @@ export async function provisionAiasTutor(
     now?: Date;
   }
 ): Promise<AiasProvisioningResult> {
-  const tutorUrl = 'https://arabic.peregrineacademy.in/?tutor=open';
+  const resolvedReader = resolveServiceUrl('reader', process.env.READER_API_URL);
+  const tutorUrl = `${resolvedReader.ok ? resolvedReader.url : 'https://arabic.peregrineacademy.in'}/?tutor=open`;
   const durationDays = params.durationDays || 30;
   
   const now = options?.now || new Date();

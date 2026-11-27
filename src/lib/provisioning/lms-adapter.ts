@@ -1,4 +1,5 @@
 import { canSimulateProvisioning } from './runtime.ts';
+import { environmentHeaderValue, resolveServiceUrl } from '../environment.ts';
 
 /**
  * LMS Provisioning Adapter
@@ -41,8 +42,11 @@ export async function provisionLmsCourse(
   }
 ): Promise<LmsProvisioningResult> {
   const courseId = params.courseId || SPOKEN_EMIRATI_COURSE_ID;
-  const courseUrl = `https://learn.peregrineacademy.in/courses/${courseId}`;
-  const lmsApiUrl = options?.lmsApiUrl || process.env.LMS_API_URL || 'https://learn.peregrineacademy.in';
+  // Environment-checked base URL: production -> production LMS only; staging -> configured
+  // non-production LMS only (fails closed). Customer course links use the same base.
+  const resolvedLms = resolveServiceUrl('lms', options?.lmsApiUrl || process.env.LMS_API_URL);
+  const lmsApiUrl = resolvedLms.ok ? resolvedLms.url : '';
+  const courseUrl = `${lmsApiUrl || 'https://learn.peregrineacademy.in'}/courses/${courseId}`;
   // Dedicated shared secret only. A Supabase service-role key is never forwarded to another service.
   const lmsApiKey = options?.lmsApiKey || process.env.LMS_API_KEY;
 
@@ -54,6 +58,15 @@ export async function provisionLmsCourse(
       enrollmentId: mockEnrollmentId,
       courseUrl,
       message: `Enrolled ${params.customerEmail} in LMS Course (${courseId}) [Simulated]`
+    };
+  }
+
+  if (!resolvedLms.ok) {
+    return {
+      success: false,
+      courseUrl,
+      message: 'LMS enrollment is not configured for this environment.',
+      error: `${resolvedLms.error} Enrollment was not attempted.`
     };
   }
 
@@ -71,7 +84,8 @@ export async function provisionLmsCourse(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${lmsApiKey}`
+        'Authorization': `Bearer ${lmsApiKey}`,
+        'X-Peregrine-Environment': environmentHeaderValue()
       },
       body: JSON.stringify({
         order_id: params.orderId,

@@ -438,7 +438,7 @@ describe('Real Razorpay Checkout Integration & Security Rules', () => {
     assert.equal(stored?.status, 'pending_payment');
   });
 
-  test('handleRazorpayWebhook: Conflicting duplicate webhook payment ID is rejected', async () => {
+  test('handleRazorpayWebhook: Conflicting duplicate payment is never fulfilled again and is recorded for refund', async () => {
     const createRes = await handleCreateOrder({
       sku: 'SKU_BOOK_KHALIJI_STORIES',
       customerEmail: 'webhook.conflict@peregrineacademy.in',
@@ -495,8 +495,23 @@ describe('Real Razorpay Checkout Integration & Security Rules', () => {
     const conflictDelivery = await handleRazorpayWebhook(conflictPayload, conflictSig, {
       webhookSecret: testWebhookSecret
     });
-    assert.equal(conflictDelivery.success, false);
+    // Intentional behaviour (corrective release): the second captured payment is not attached to the
+    // order and triggers no second fulfilment; it is recorded for refund and acknowledged (2xx) so
+    // Razorpay stops retrying instead of eventually disabling the webhook.
+    assert.equal(conflictDelivery.success, true);
+    assert.equal(conflictDelivery.duplicatePayment, true);
     assert.match(conflictDelivery.error || '', /Duplicate webhook payment ID does not match/);
+    const afterConflict = memoryOrderLedger.get(createRes.order.id);
+    assert.equal(afterConflict?.status, 'fulfilled');
+    assert.equal(afterConflict?.razorpayPaymentId, originalPaymentId);
+    assert.equal(afterConflict?.metadata?.duplicatePayments?.length, 1);
+    assert.equal(afterConflict?.metadata?.duplicatePayments?.[0]?.paymentId, conflictingPaymentId);
+    assert.equal(afterConflict?.metadata?.duplicatePayments?.[0]?.status, 'refund_required');
+
+    // Replaying the same duplicate event records nothing new.
+    const replay = await handleRazorpayWebhook(conflictPayload, conflictSig, { webhookSecret: testWebhookSecret });
+    assert.equal(replay.success, true);
+    assert.equal(memoryOrderLedger.get(createRes.order.id)?.metadata?.duplicatePayments?.length, 1);
   });
 
   test('handleVerifyPayment: Explicit non-production skipGatewayFetch bypass succeeds as intended', async () => {
