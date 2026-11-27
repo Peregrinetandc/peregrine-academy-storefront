@@ -36,7 +36,8 @@
   <meta name="openai-ads-pixel-id" content="" />
 
   <!-- Official Razorpay Checkout Library -->
-  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <!-- Deferred: checkout only runs after a click, so the script no longer blocks first paint -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 
   <!-- Google Fonts: Editorial Serif, Modern Sans, and Authentic Arabic Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -141,7 +142,7 @@
   <aside class="w-full bg-peregrine-navy text-slate-300 border-b border-peregrine-navyMuted text-xs py-2 px-4 relative z-50" aria-label="Academic Announcement">
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2 text-center sm:text-left">
       <div class="flex items-center justify-center sm:justify-start gap-2 text-[11px] sm:text-xs flex-wrap">
-        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-peregrine-900 text-peregrine-gold border border-peregrine-gold/30 tracking-wide uppercase">
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-peregrine-900 text-peregrine-goldLight border border-peregrine-gold/30 tracking-wide uppercase">
           Academic Direction
         </span>
         <span class="text-slate-300">
@@ -165,8 +166,8 @@
       
       <!-- Brand & Academic Identity -->
       <a href="/" class="flex items-center gap-3.5 group focus:outline-none focus:ring-2 focus:ring-peregrine-800 rounded-xl p-1" aria-label="Peregrine Academy Home">
-        <img 
-          src="/images/peregrine-logo.png" 
+        <img decoding="async" height="174" width="240" 
+          src="/images/peregrine-logo-240.webp" 
           alt="Peregrine Academy Logo" 
           class="h-10 sm:h-12 w-auto object-contain flex-shrink-0 transition-transform group-hover:scale-102"
         />
@@ -323,7 +324,7 @@
                 <!-- Top Badge in Card -->
                 <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
                   <div class="flex items-center gap-2">
-                    <img src="/images/khaliji-stories-seal.jpeg" alt="Academic Seal" class="w-8 h-8 object-cover rounded-full border border-peregrine-gold/50 shadow-xs" />
+                    <img decoding="async" height="96" width="96" src="/images/khaliji-stories-seal-96.webp" alt="Academic Seal" class="w-8 h-8 object-cover rounded-full border border-peregrine-gold/50 shadow-xs" />
                     <div>
                       <span class="block text-xs font-extrabold uppercase text-peregrine-navy tracking-wider">Peregrine Academic Edition</span>
                       <span class="block text-[11px] text-slate-500">Official Dialectal Publication</span>
@@ -337,8 +338,8 @@
                 <!-- Realistic Book Visual with 3D Depth -->
                 <div class="relative mx-auto my-3 flex justify-center group">
                   <div class="relative transform group-hover:-translate-y-1 transition duration-300">
-                    <img 
-                      src="/images/khaliji-front-cover.jpeg" 
+                    <img fetchpriority="high" sizes="(min-width: 640px) 256px, 224px" decoding="async" height="600" width="400" 
+                      src="/images/khaliji-front-cover-400.webp" srcset="/images/khaliji-front-cover-400.webp 400w, /images/khaliji-front-cover-800.webp 800w" 
                       alt="Spoken Arabic Digital Reader Cover: Emirati Stories with 950 Audio Recordings"
                       class="w-56 sm:w-64 h-auto rounded-lg shadow-2xl book-spine-effect border border-slate-300/80 object-cover"
                     />
@@ -430,7 +431,7 @@
 
             <div class="pt-4 border-t border-slate-200/80 flex items-center justify-between">
               <div>
-                <span class="text-[11px] uppercase font-bold text-slate-500 block">Standalone Price</span>
+                <span class="text-[11px] uppercase font-bold text-slate-600 block">Standalone Price</span>
                 <span class="text-sm font-black text-slate-900 font-mono">₹499</span>
               </div>
               <a href="#digital-book" class="text-xs font-bold text-peregrine-900 hover:underline">
@@ -475,7 +476,7 @@
 
             <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
               <div>
-                <span class="text-[11px] uppercase font-bold text-slate-500 block">Standalone Price</span>
+                <span class="text-[11px] uppercase font-bold text-slate-600 block">Standalone Price</span>
                 <span class="text-sm font-black text-slate-900 font-mono">₹1,499</span>
               </div>
               <a href="#lms-curriculum" class="text-xs font-bold text-peregrine-900 hover:underline">
@@ -490,7 +491,7 @@
               <div class="w-12 h-12 rounded-2xl bg-peregrine-tealDark text-white flex items-center justify-center text-xl font-bold mb-5 shadow-xs">
                 🎙️
               </div>
-              <span class="text-[11px] font-black uppercase tracking-widest text-peregrine-teal block mb-1">Pillar III • Real-Time Dialectal Practice</span>
+              <span class="text-[11px] font-black uppercase tracking-widest text-peregrine-tealDark block mb-1">Pillar III • Real-Time Dialectal Practice</span>
               <h3 class="text-lg sm:text-xl font-extrabold text-slate-950 mb-2">
                 AI Speaking Partner (Rashid &amp; Maryam)
               </h3>
@@ -516,7 +517,7 @@
 
             <div class="pt-4 border-t border-slate-200/80 flex items-center justify-between">
               <div>
-                <span class="text-[11px] uppercase font-bold text-slate-500 block">Package Inclusion</span>
+                <span class="text-[11px] uppercase font-bold text-slate-600 block">Package Inclusion</span>
                 <span class="text-xs font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">Optional preview</span>
               </div>
               <a href="#ai-partner" class="text-xs font-bold text-peregrine-900 hover:underline">
@@ -542,8 +543,8 @@
             <div class="relative w-full max-w-sm">
               <!-- Book Display -->
               <div class="relative mx-auto flex justify-center mb-6">
-                <img 
-                  src="/images/khaliji-front-cover.jpeg" 
+                <img loading="lazy" sizes="(min-width: 640px) 288px, 240px" decoding="async" height="600" width="400" 
+                  src="/images/khaliji-front-cover-400.webp" srcset="/images/khaliji-front-cover-400.webp 400w, /images/khaliji-front-cover-800.webp 800w" 
                   alt="Spoken Arabic Digital Reader Cover: Emirati Stories"
                   class="w-60 sm:w-72 h-auto rounded-xl shadow-book book-spine-effect border border-slate-200 object-cover"
                 />
@@ -556,7 +557,7 @@
                     <span class="w-2.5 h-2.5 rounded-full bg-peregrine-900"></span>
                     <span class="text-xs font-extrabold uppercase text-slate-800 tracking-wide">Sample Chapter Excerpt</span>
                   </div>
-                  <span class="text-[11px] font-mono text-slate-400">Chapter 14 • Audio #014</span>
+                  <span class="text-[11px] font-mono text-slate-500">Chapter 14 • Audio #014</span>
                 </div>
 
                 <!-- Arabic Audio Clip Sample -->
@@ -934,7 +935,7 @@
               </div>
 
               <div class="pt-3 border-t border-slate-100 text-center">
-                <span class="text-xs text-slate-400">Illustrative design. Live interactive dialogue runs directly on arabic.peregrineacademy.in/#ai-tutor</span>
+                <span class="text-xs text-slate-500">Illustrative design. Live interactive dialogue runs directly on arabic.peregrineacademy.in/#ai-tutor</span>
               </div>
 
             </div>
@@ -1153,7 +1154,7 @@
               <div class="flex items-baseline justify-between gap-2">
                 <div>
                   <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700">Total Payable</span>
-                  <div id="package-breakdown-display" class="text-xs text-slate-500 mt-0.5">
+                  <div id="package-breakdown-display" class="text-xs text-slate-600 mt-0.5">
                     (₹1,499 Course + ₹499 Book • One-time Payment)
                   </div>
                 </div>
@@ -1189,7 +1190,7 @@
               <div>
                 <label for="cust-email" class="block text-xs font-bold text-slate-700 mb-1">
                   Email Address <span class="text-red-500" aria-hidden="true">*</span> 
-                  <span class="text-slate-400 font-normal text-xs">(Used for your order and LMS invitation)</span>
+                  <span class="text-slate-500 font-normal text-xs">(Used for your order and LMS invitation)</span>
                 </label>
                 <input 
                   type="email" 
@@ -1204,7 +1205,7 @@
               <div>
                 <label for="cust-phone" class="block text-xs font-bold text-slate-700 mb-1">
                   Mobile / WhatsApp 
-                  <span class="text-slate-400 font-normal text-xs">(Optional)</span>
+                  <span class="text-slate-500 font-normal text-xs">(Optional)</span>
                 </label>
                 <input 
                   type="tel" 
@@ -1326,8 +1327,8 @@
           <article class="p-4 sm:p-5 rounded-2xl bg-peregrine-warmIvory border border-slate-200 shadow-2xs hover:border-slate-300 transition">
             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div class="flex items-start gap-3 min-w-0">
-                <img 
-                  src="/images/khaliji-front-cover.jpeg" 
+                <img loading="lazy" sizes="40px" decoding="async" height="600" width="400" 
+                  src="/images/khaliji-front-cover-400.webp" srcset="/images/khaliji-front-cover-400.webp 400w, /images/khaliji-front-cover-800.webp 800w" 
                   alt="Khaliji Arabic Book Cover" 
                   class="w-10 h-14 object-cover rounded-lg shadow-xs border border-slate-300 flex-shrink-0 mt-0.5"
                 />
@@ -1475,7 +1476,7 @@
         <!-- Col 1: Identity & Direction -->
         <div class="md:col-span-2 space-y-3">
           <div class="flex items-center gap-3">
-            <img src="/images/peregrine-logo.png" alt="Peregrine Logo" class="h-9 w-auto object-contain brightness-110" />
+            <img decoding="async" loading="lazy" height="174" width="240" src="/images/peregrine-logo-240.webp" alt="Peregrine Logo" class="h-9 w-auto object-contain brightness-110" />
             <div class="flex flex-col justify-center leading-tight">
               <span lang="en" class="block text-sm sm:text-base font-black tracking-widest uppercase text-white whitespace-nowrap">PEREGRINE ACADEMY</span>
               <span lang="ar" dir="rtl" class="block text-sm sm:text-base font-arabic font-bold text-peregrine-goldLight text-left whitespace-nowrap">أكاديمية بيريجرين</span>
@@ -1489,7 +1490,7 @@
           <div class="text-[11px] text-slate-400 space-y-1 pt-1">
             <p><strong>Email:</strong> <a href="mailto:hello@peregrinehub.com" class="text-emerald-400 underline">hello@peregrinehub.com</a></p>
             <p><strong>Phone:</strong> <a href="tel:+917012756374" class="text-slate-300 hover:text-white">+91 7012756374</a></p>
-            <p class="text-slate-500">Edappatta, Melattur, Malappuram, Kerala - 679326, India</p>
+            <p class="text-slate-400">Edappatta, Melattur, Malappuram, Kerala - 679326, India</p>
           </div>
         </div>
 
@@ -1523,7 +1524,7 @@
       </div>
 
       <!-- Bottom Bar -->
-      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-400">
         <p>&copy; 2026 Peregrine Academy (Peregrine Training &amp; Consulting). All rights reserved.</p>
         <p class="text-slate-400">United Arab Emirates • India</p>
       </div>
@@ -1711,6 +1712,19 @@
     }
 
     let checkoutInFlight = false;
+    // checkout.js is deferred; on a slow connection wait briefly for it before creating any order.
+    function waitForRazorpay(ms) {
+      return new Promise(function (resolve) {
+        if (typeof window.Razorpay === 'function') return resolve(true);
+        const started = Date.now();
+        const timer = setInterval(function () {
+          if (typeof window.Razorpay === 'function' || Date.now() - started > ms) {
+            clearInterval(timer);
+            resolve(typeof window.Razorpay === 'function');
+          }
+        }, 100);
+      });
+    }
     function showSalesPaused(message) {
       const notice = document.getElementById('sales-paused-notice');
       const btn = document.getElementById('submit-pay-btn');
@@ -1767,6 +1781,9 @@
       submitBtn.innerText = 'Initiating Secure Order...';
 
       try {
+        if (!(await waitForRazorpay(8000))) {
+          throw new Error('The secure payment window could not load. Please check your connection and try again. You have not been charged.');
+        }
         window.paTrack?.('begin_checkout', activeProduct);
 
         // Step 1: Create real server-side order with authoritative catalog price
