@@ -10,6 +10,8 @@
  * production services, and staging may never talk to production services or charge real money.
  */
 
+import { BUILD_CONTEXT } from './build-context.ts';
+
 export type DeploymentTier = 'production' | 'staging' | 'local';
 
 type Env = Record<string, string | undefined>;
@@ -50,7 +52,8 @@ export function isHostedEnvironment(env: Env = process.env): boolean {
 
 /** True only for the live deployment context, not Netlify/Vercel previews. */
 export function isLiveEnvironment(env: Env = process.env): boolean {
-  const netlifyContext = (env.CONTEXT || '').toLowerCase();
+  // The recorded build context applies only to the real runtime environment, not to injected test objects.
+  const netlifyContext = (env.CONTEXT || (env === process.env ? BUILD_CONTEXT : '')).toLowerCase();
   if (netlifyContext) return netlifyContext === 'production';
   const vercelEnvironment = (env.VERCEL_ENV || '').toLowerCase();
   if (vercelEnvironment) return vercelEnvironment === 'production';

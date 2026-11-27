@@ -13,6 +13,16 @@ const moduleDir = path.dirname(modulePath);
 
 console.log('=== Building Peregrine Academy Storefront Artifacts ===');
 
+// Record the deploy context for the functions (see src/lib/build-context.ts).
+const deployContext = (process.env.CONTEXT || '').toLowerCase();
+if (deployContext) {
+  if (!/^[a-z-]+$/.test(deployContext)) throw new Error('Unexpected CONTEXT value');
+  const contextFile = path.join(moduleDir, 'src/lib/build-context.ts');
+  fs.mkdirSync(path.dirname(contextFile), { recursive: true });
+  fs.writeFileSync(contextFile, `// Written by build.js for this deploy.\nexport const BUILD_CONTEXT: string = '${deployContext}';\n`);
+  console.log(`✔ Deploy context recorded for functions: ${deployContext}`);
+}
+
 // 1. Verify index.html exists and is complete
 const indexPath = path.join(moduleDir, 'public', 'index.html');
 if (!fs.existsSync(indexPath)) {

@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { type StorefrontOrder, type OrderStatus, transitionOrder } from '../order-state-machine.ts';
 import { type IOrderRepository, type TransitionResult } from './types.ts';
 
-const modulePath = fileURLToPath(import.meta.url);
+// Netlify bundles the `api` function as CommonJS, where import.meta.url is empty.
+const modulePath = fileURLToPath(import.meta.url || pathToFileURL(path.join(process.cwd(), 'order-repository.js')).href);
 const moduleDir = path.dirname(modulePath);
 
 // Root directory for local durable storage
