@@ -130,7 +130,7 @@ export function salesEnabled(env: Env = process.env): boolean {
 }
 
 export const SALES_PAUSED_MESSAGE =
-  'New purchases are paused for a short while. Existing learners keep full access, and you can still use "Email my access links". Please check back soon.';
+  'New purchases are paused for a short while. Existing learners keep full access. For help with an earlier order, write to hello@peregrinehub.com. Please check back soon.';
 
 /**
  * Server-side advertising conversions run only in production. A non-production deployment may send

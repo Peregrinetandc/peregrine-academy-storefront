@@ -3,7 +3,7 @@
  */
 
 import crypto from 'node:crypto';
-import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, handleAdminRetry, handleAdminReconcilePending, storefrontStatus } from '../src/api/orders.ts';
+import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, RECOVERY_UNAVAILABLE_MESSAGE, handleAdminRetry, handleAdminReconcilePending, storefrontStatus } from '../src/api/orders.ts';
 import { isAllowedStorefrontOrigin, storefrontCorsHeaders } from '../src/lib/cors.ts';
 
 function generateSupportRef(): string {
@@ -94,8 +94,8 @@ export default async function handler(req: any, res: any) {
 
   // POST /api/order/resend-access (generic response)
   if (req.method === 'POST' && pathname === '/api/order/resend-access') {
-    const result = await handleResendAccess({ email: payload?.email }).catch(() => ({ success: true, message: 'If we find paid orders for this email address, we have sent the access links to it.' }));
-    res.statusCode = 200;
+    const result = await handleResendAccess({ email: payload?.email }).catch(() => ({ success: false, code: 'RECOVERY_UNAVAILABLE', message: RECOVERY_UNAVAILABLE_MESSAGE }));
+    res.statusCode = result.success ? 200 : 503;
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify(result));
     return;

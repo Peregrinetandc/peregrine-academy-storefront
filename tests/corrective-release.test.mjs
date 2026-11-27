@@ -82,7 +82,7 @@ describe('Sales switch (STOREFRONT_SALES_ENABLED)', () => {
     assert.equal(w.success, true);
     assert.equal(memoryOrderLedger.get(b.order.id).status, 'fulfilled');
     const rec = await handleResendAccess({ email: 'inflight-a@example.com' });
-    assert.equal(rec.success, true);
+    assert.equal(rec.code, 'RECOVERY_UNAVAILABLE', 'no email provider: never claim a send');
     assert.equal((await handleAdminReconcilePending(null)).status, 401, 'admin endpoint reachable, still protected');
   });
 });

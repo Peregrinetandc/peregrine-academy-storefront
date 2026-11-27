@@ -7,7 +7,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, storefrontStatus } from './src/api/orders.ts';
+import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, RECOVERY_UNAVAILABLE_MESSAGE, storefrontStatus } from './src/api/orders.ts';
 
 const modulePath = fileURLToPath(import.meta.url);
 const moduleDir = path.dirname(modulePath);
@@ -80,8 +80,8 @@ const server = http.createServer(async (req, res) => {
     req.on('end', async () => {
       let email;
       try { email = JSON.parse(body || '{}').email; } catch { email = undefined; }
-      const result = await handleResendAccess({ email }).catch(() => ({ success: true, message: 'If we find paid orders for this email address, we have sent the access links to it.' }));
-      res.writeHead(200, { 'Content-Type': 'application/json' });
+      const result = await handleResendAccess({ email }).catch(() => ({ success: false, code: 'RECOVERY_UNAVAILABLE', message: RECOVERY_UNAVAILABLE_MESSAGE }));
+      res.writeHead(result.success ? 200 : 503, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(result));
     });
     return;

@@ -20,7 +20,7 @@ import { SupabaseOrderRepository } from '../lib/storage/supabase-order-repositor
 import { type IOrderRepository } from '../lib/storage/types.ts';
 import { reportVerifiedPurchase } from '../lib/conversions.ts';
 import { checkEnvironmentIsolation, deploymentTier, isHostedEnvironment, isLiveEnvironment, resolveServiceUrl, salesEnabled, SALES_PAUSED_MESSAGE } from '../lib/environment.ts';
-import { notifyOrderOutcome, sendEmail, buildOrderEmail } from '../lib/email.ts';
+import { notifyOrderOutcome, sendEmail, buildOrderEmail, isEmailConfigured } from '../lib/email.ts';
 import { applyRefund, findOwnershipConflict, recordDuplicatePayment } from '../lib/payment-ledger.ts';
 
 // Live in-memory cache view backed durably by LocalOrderRepository / disk
@@ -1213,11 +1213,16 @@ export async function reconcileOrderPayment(
  * Always returns the same generic response (no account/order enumeration). Sends only to the
  * address on file, at most once per order every 10 minutes.
  */
+export const RECOVERY_UNAVAILABLE_MESSAGE =
+  'We cannot send email right now, so no access links have been sent. Please write to hello@peregrinehub.com with your order or payment ID.';
+
 export async function handleResendAccess(
   req: { email?: string },
   options?: { fetchFn?: typeof fetch; now?: Date }
-): Promise<{ success: true; message: string }> {
-  const generic = { success: true as const, message: 'If we find paid orders for this email address, we have sent the access links to it.' };
+): Promise<{ success: boolean; message: string; code?: 'RECOVERY_UNAVAILABLE' }> {
+  // Fail closed before any lookup, so the answer is the same for every address and never claims a send.
+  if (!isEmailConfigured()) return { success: false, code: 'RECOVERY_UNAVAILABLE', message: RECOVERY_UNAVAILABLE_MESSAGE };
+  const generic = { success: true as const, message: 'If we find paid orders for this email address, we will email the access links to it. If nothing arrives within 15 minutes, write to hello@peregrinehub.com.' };
   const email = typeof req?.email === 'string' ? req.email.trim().toLowerCase() : '';
   if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return generic;
 

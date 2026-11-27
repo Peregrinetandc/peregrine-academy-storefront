@@ -5,7 +5,7 @@
  */
 
 import crypto from 'node:crypto';
-import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, handleAdminRetry, handleAdminReconcilePending, storefrontStatus } from '../../src/api/orders.ts';
+import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, RECOVERY_UNAVAILABLE_MESSAGE, handleAdminRetry, handleAdminReconcilePending, storefrontStatus } from '../../src/api/orders.ts';
 import { isAllowedStorefrontOrigin, storefrontCorsHeaders } from '../../src/lib/cors.ts';
 
 function generateSupportRef(): string {
@@ -80,10 +80,10 @@ async function handleStandardRequest(req: Request): Promise<Response> {
     try {
       const body = await req.json().catch(() => ({}));
       const result = await handleResendAccess({ email: body?.email });
-      return new Response(JSON.stringify(result), { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify(result), { status: result.success ? 200 : 503, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
     } catch (err: any) {
       console.error('[Storefront Diagnostic] /api/order/resend-access exception:', err?.name || 'Error');
-      return new Response(JSON.stringify({ success: true, message: 'If we find paid orders for this email address, we have sent the access links to it.' }), { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify({ success: false, code: 'RECOVERY_UNAVAILABLE', message: RECOVERY_UNAVAILABLE_MESSAGE }), { status: 503, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
     }
   }
 
@@ -215,11 +215,21 @@ async function handleEventRequest(event: any, _context: any) {
     }
   }
 
+  // Support routes (ADMIN_API_TOKEN). Production runs this handler, so they must exist here too.
+  if (event.httpMethod === 'POST' && (pathname === '/api/admin/reconcile-pending' || pathname === '/api/admin/retry')) {
+    const auth = event.headers?.authorization || event.headers?.Authorization || null;
+    let body: any = {};
+    try { body = JSON.parse(event.body || '{}'); } catch { body = {}; }
+    const r = await (pathname === '/api/admin/retry' ? handleAdminRetry(auth, body) : handleAdminReconcilePending(auth))
+      .catch(() => ({ status: 500, body: { success: false, error: 'Internal error' } }));
+    return { statusCode: r.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(r.body) };
+  }
+
   if (event.httpMethod === 'POST' && pathname === '/api/order/resend-access') {
     let email: string | undefined;
     try { email = JSON.parse(event.body || '{}')?.email; } catch { email = undefined; }
-    const result = await handleResendAccess({ email }).catch(() => ({ success: true, message: 'If we find paid orders for this email address, we have sent the access links to it.' }));
-    return { statusCode: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }, body: JSON.stringify(result) };
+    const result = await handleResendAccess({ email }).catch(() => ({ success: false, code: 'RECOVERY_UNAVAILABLE', message: RECOVERY_UNAVAILABLE_MESSAGE }));
+    return { statusCode: result.success ? 200 : 503, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }, body: JSON.stringify(result) };
   }
 
   if (event.httpMethod === 'POST' && pathname === '/api/order/verify') {
