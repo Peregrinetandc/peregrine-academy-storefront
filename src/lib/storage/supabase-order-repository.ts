@@ -74,6 +74,7 @@ export class SupabaseOrderRepository implements IOrderRepository {
       razorpay_payment_id: order.razorpayPaymentId || null,
       razorpay_signature: order.razorpaySignature || null,
       metadata: order.metadata || {},
+      ...(order.provisionedAt ? { provisioned_at: order.provisionedAt } : {}),
       created_at: order.createdAt || new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
@@ -117,6 +118,8 @@ export class SupabaseOrderRepository implements IOrderRepository {
       razorpayOrderId: row.razorpay_order_id || undefined,
       razorpayPaymentId: row.razorpay_payment_id || undefined,
       razorpaySignature: row.razorpay_signature || undefined,
+      paymentVerifiedAt: row.payment_verified_at || undefined,
+      provisionedAt: row.provisioned_at || undefined,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       metadata: row.metadata || {}
