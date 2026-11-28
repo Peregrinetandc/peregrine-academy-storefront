@@ -73,3 +73,18 @@ describe('Admin retry endpoint', () => {
     }
   });
 });
+
+test('support can recover a verified paid order after interruption before fulfillment', async t => {
+  t.mock.method(Date,'now', () => new Date('2026-11-28T12:20:00Z').getTime());
+  const previous = process.env.ADMIN_API_TOKEN;
+  process.env.ADMIN_API_TOKEN = TOKEN;
+  const order = {...failedPaidOrder(), status:'paid', updatedAt:'2026-11-28T12:00:00Z'};
+  setOrderRepositoryForTesting(memoryRepo([order]));
+  try {
+    const r = await handleAdminRetry(`Bearer ${TOKEN}`, {orderNumber:order.orderNumber});
+    assert.equal(r.body.status,'fulfilled');
+  } finally {
+    setOrderRepositoryForTesting(null);
+    if (previous === undefined) delete process.env.ADMIN_API_TOKEN; else process.env.ADMIN_API_TOKEN=previous;
+  }
+});

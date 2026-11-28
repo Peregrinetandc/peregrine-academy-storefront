@@ -55,8 +55,8 @@ export function buildOrderEmail(order: StorefrontOrder, kind: 'confirmation' | '
     if (item.targetPlatform === 'LMS') {
       if (item.provisioningStatus === 'granted') {
         const url = item.claimUrl || 'https://learn.peregrineacademy.in';
-        lines.push('Spoken Arabic LMS Course (1 year access):', `You are enrolled. learn.peregrineacademy.in has sent a separate one-time sign-in email. You can also sign in at ${url} with ${order.customerEmail} and use "Forgot password" to set a password.`, '');
-        html.push(`<h3>Spoken Arabic LMS Course — 1 year access</h3><p>You are enrolled. <strong>learn.peregrineacademy.in</strong> has sent a separate one-time sign-in email. You can also <a href="${esc(url)}">sign in here</a> with <strong>${esc(order.customerEmail)}</strong> and use “Forgot password” to set a password.</p>`);
+        lines.push('Spoken Arabic LMS Course (1 year access):', `You are enrolled. New learners receive an invitation to choose a password. Sign in at ${url} with ${order.customerEmail} and use "Forgot password" to set a password.`, '');
+        html.push(`<h3>Spoken Arabic LMS Course — 1 year access</h3><p>You are enrolled. New learners receive an invitation to choose a password. You can <a href="${esc(url)}">sign in here</a> with <strong>${esc(order.customerEmail)}</strong> and use “Forgot password” to set a password.</p>`);
       } else {
         lines.push('Spoken Arabic LMS Course: your enrollment is being set up. We will email you as soon as it is ready.', '');
         html.push(`<h3>Spoken Arabic LMS Course</h3><p>Your enrollment is being set up. We will email you as soon as it is ready.</p>`);

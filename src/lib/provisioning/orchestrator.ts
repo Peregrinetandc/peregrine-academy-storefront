@@ -205,12 +205,18 @@ export async function executeOrderProvisioning(
 /**
  * Retries provisioning for orders in 'partially_provisioned' or 'failed' status.
  */
+export function isInterruptedPaidOrder(order: StorefrontOrder): boolean {
+  // Allow an interrupted, verified payment to be recovered after the active request has timed out.
+  return order.status === 'paid' && Boolean(order.razorpayPaymentId) &&
+    Date.now() - Date.parse(order.updatedAt) >= 10 * 60 * 1000;
+}
+
 export async function retryOrderProvisioning(
   order: StorefrontOrder,
   options?: ProvisioningOptions
 ): Promise<OrchestrationResult> {
-  if (order.status !== 'partially_provisioned' && order.status !== 'failed') {
-    throw new Error(`Cannot retry order in status '${order.status}'. Only partially_provisioned or failed orders can be retried.`);
+  if (order.status !== 'partially_provisioned' && order.status !== 'failed' && !isInterruptedPaidOrder(order)) {
+    throw new Error(`Cannot retry order in status '${order.status}'. Only failed, partially provisioned or interrupted paid orders can be retried.`);
   }
 
   return executeOrderProvisioning(order, options);

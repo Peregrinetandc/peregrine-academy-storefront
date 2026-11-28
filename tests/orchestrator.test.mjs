@@ -93,7 +93,7 @@ describe('Provisioning Orchestrator & Multi-Product Fulfillment', () => {
         return {
           ok: true,
           status: 200,
-          json: async () => ({ success: true, claim_token: 'claim_reader_test' })
+          json: async () => ({ ok: true, entitlement_id: 'reader_fixture', status: 'pending' })
         };
       }
       return originalFetch(url);
@@ -132,7 +132,7 @@ describe('Provisioning Orchestrator & Multi-Product Fulfillment', () => {
     // Step 1: Initial failure on LMS
     globalThis.fetch = async (url) => {
       if (url.toString().includes('/api/bundle?action=grant')) {
-        return { ok: true, status: 200, json: async () => ({ success: true, claim_token: 'claim_reader_test' }) };
+        return { ok: true, status: 200, json: async () => ({ ok: true, entitlement_id: 'reader_fixture', status: 'pending' }) };
       }
       return { ok: false, status: 503, text: async () => 'Service Temporarily Unavailable' };
     };
@@ -168,7 +168,7 @@ describe('Provisioning Orchestrator & Multi-Product Fulfillment', () => {
         };
       }
       if (url.toString().includes('/api/bundle?action=grant')) {
-        return { ok: true, status: 200, json: async () => ({ success: true, claim_token: 'claim_reader_test' }) };
+        return { ok: true, status: 200, json: async () => ({ ok: true, entitlement_id: 'reader_fixture', status: 'pending' }) };
       }
       return originalFetch(url);
     };
@@ -218,7 +218,7 @@ describe('Provisioning Orchestrator & Multi-Product Fulfillment', () => {
         };
       }
       if (url.toString().includes('/api/bundle?action=grant')) {
-        return { ok: true, status: 200, json: async () => ({ success: true, claim_token: 'claim_reader_test' }) };
+        return { ok: true, status: 200, json: async () => ({ ok: true, entitlement_id: 'reader_fixture', status: 'pending' }) };
       }
       return originalFetch(url);
     };

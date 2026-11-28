@@ -13,7 +13,7 @@ import {
 } from '../lib/razorpay.ts';
 import {
   executeOrderProvisioning,
-  retryOrderProvisioning,
+  isInterruptedPaidOrder, retryOrderProvisioning,
   type ProvisioningOptions
 } from '../lib/provisioning/orchestrator.ts';
 import { orderRepository, LocalOrderRepository } from '../lib/storage/order-repository.ts';
@@ -815,7 +815,7 @@ async function isUnrecordedStorefrontPayment(
 ): Promise<'storefront' | 'foreign' | 'unknown'> {
   const keyId = config?.razorpayKeyId || process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
   const keySecret = config?.razorpayKeySecret || process.env.RAZORPAY_KEY_SECRET;
-  if (!rzpOrderId || !keyId || !keySecret) return 'foreign';
+  if (!rzpOrderId || !keyId || !keySecret) return 'unknown';
   try {
     const gatewayOrder = await fetchRazorpayOrder({ orderId: rzpOrderId, keyId, keySecret, fetchFn: config?.fetchFn });
     return gatewayOrder.receipt?.startsWith('PRGN-') || gatewayOrder.notes?.storefront_order_id ? 'storefront' : 'foreign';
@@ -974,7 +974,10 @@ export async function handleRazorpayWebhook(
         await recordAndAlertDuplicatePayment(repo, current, payment, 'webhook');
         return { success: true, event: eventData.event, orderId: matchedOrder.id, isDuplicate: true, duplicatePayment: true };
       }
-      return { success: true, event: eventData.event, orderId: matchedOrder.id, isDuplicate: true };
+      if (current?.razorpayPaymentId === payment.id && current.status !== 'pending_payment') {
+        return { success: true, event: eventData.event, orderId: matchedOrder.id, isDuplicate: true };
+      }
+      return { success: false, event: eventData.event, error: 'Captured payment has not been recorded; redeliver this event.' };
     }
 
     const paidOrder = atomicTransition.order;
@@ -1005,7 +1008,30 @@ export async function handleRazorpayWebhook(
       order = await (repo as any).findByRazorpayPaymentId(refund.payment_id);
     }
     if (!order) {
-      return { success: true, event: eventData.event, ignored: true };
+      let gatewayOrderId = refundedPayment?.order_id;
+      const keyId = config?.razorpayKeyId || process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+      const keySecret = config?.razorpayKeySecret || process.env.RAZORPAY_KEY_SECRET;
+      if (!gatewayOrderId && keyId && keySecret) {
+        try {
+          const payment = await fetchRazorpayPayment({ paymentId: refund.payment_id, keyId, keySecret, fetchFn: config?.fetchFn });
+          gatewayOrderId = payment.order_id;
+        } catch {
+          return { success: false, event: eventData.event, error: 'Refund payment lookup failed; retry.' };
+        }
+      }
+      const ownership = await isUnrecordedStorefrontPayment(gatewayOrderId, config);
+      if (ownership === 'foreign') return { success: true, event: eventData.event, ignored: true };
+      return { success: false, event: eventData.event, error: 'Refund does not yet match a recorded payment.' };
+    }
+    if ((refundedPayment?.id && refundedPayment.id !== refund.payment_id)
+        || !Number.isSafeInteger(refund.amount) || refund.amount <= 0
+        || (refund.currency && refund.currency !== order.currency)
+        || (refund.status && refund.status !== 'processed')) {
+      return { success: false, error: 'Invalid refund details.' };
+    }
+    if (refund.payment_id !== order.razorpayPaymentId &&
+        !order.metadata?.duplicatePayments?.some((payment: { paymentId: string }) => payment.paymentId === refund.payment_id)) {
+      return { success: false, event: eventData.event, orderId: order.id, error: 'Awaiting matching captured payment; retry refund.' };
     }
     const applied = applyRefund(order, { id: refund.id, payment_id: refund.payment_id, amount: refund.amount, status: refund.status });
     if (applied.isNew) {
@@ -1365,7 +1391,7 @@ export async function handleAdminRetry(
     const r = await reconcileOrderPayment(order.id);
     return { status: 200, body: { success: r.reconciled, action: 'reconciled', status: r.status, error: r.error } };
   }
-  if (order.status !== 'failed' && order.status !== 'partially_provisioned') {
+  if (!isInterruptedPaidOrder(order) && order.status !== 'failed' && order.status !== 'partially_provisioned') {
     return { status: 409, body: { success: false, error: `Order is '${order.status}'; nothing to retry.` } };
   }
   if (!order.razorpayPaymentId && !order.paymentVerifiedAt) {

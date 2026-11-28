@@ -131,6 +131,8 @@ describe('Accidental repeat purchases', () => {
   });
 });
 
+const foreignOrderGateway = { webhookSecret: WEBHOOK_SECRET, razorpayKeyId: 'fixture', razorpayKeySecret: 'fixture',
+  fetchFn: async () => Response.json({receipt: 'unrelated-app'}) };
 describe('Duplicate payments and refunds', () => {
   test('a duplicate captured payment is recorded once and never re-fulfils', () => {
     const o = { id: 'o', orderNumber: 'PRGN-1', razorpayPaymentId: 'pay_a', currency: 'INR', amountInr: 499, status: 'fulfilled', metadata: {} };
@@ -180,14 +182,14 @@ describe('Duplicate payments and refunds', () => {
       event: 'refund.processed',
       payload: { refund: { entity: { id: 'rfnd_x', payment_id: 'pay_unknown', amount: 100 } }, payment: { entity: { id: 'pay_unknown', order_id: 'order_unknown' } } }
     });
-    const u = await handleRazorpayWebhook(raw2, sig2, { webhookSecret: WEBHOOK_SECRET });
+    const u = await handleRazorpayWebhook(raw2, sig2, foreignOrderGateway);
     assert.equal(u.success, true);
     assert.equal(u.ignored, true);
   });
 
   test('payment.captured for an order this storefront never created is acknowledged, not retried forever', async () => {
     const [raw, sig] = signedWebhook({ event: 'payment.captured', payload: { payment: { entity: { id: 'pay_lms_direct', order_id: 'order_lms_direct', amount: 149900, currency: 'INR', status: 'captured' } } } });
-    const r = await handleRazorpayWebhook(raw, sig, { webhookSecret: WEBHOOK_SECRET });
+    const r = await handleRazorpayWebhook(raw, sig, foreignOrderGateway);
     assert.equal(r.success, true);
     assert.equal(r.ignored, true);
   });
@@ -300,7 +302,7 @@ describe('Environment isolation (fail closed)', () => {
   test('LMS adapter in staging refuses production or missing URLs without calling out, and tags calls as staging', async () => {
     const original = globalThis.fetch;
     const calls = [];
-    globalThis.fetch = async (url, init) => { calls.push({ url: String(url), headers: init?.headers || {} }); return { ok: true, json: async () => ({ enrollment_id: 'e1' }), text: async () => '' }; };
+    globalThis.fetch = async (url, init) => { calls.push({ url: String(url), headers: init?.headers || {} }); return { ok: true, json: async () => ({ success:true, enrollment_id: 'e1' }), text: async () => '' }; };
     try {
       process.env.CONTEXT = 'branch-deploy';
       const params = { orderId: 'ord-stg-1', customerEmail: 'stg@example.com', customerName: 'S' };

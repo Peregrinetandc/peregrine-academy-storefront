@@ -21,6 +21,7 @@ async function post(url: string, headers: Record<string, string>, body: unknown,
     signal: AbortSignal.timeout(CALL_TIMEOUT_MS)
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return await res.json();
 }
 
 async function revokeItem(order: StorefrontOrder, item: OrderItem, options: ProvisioningOptions, fetchFn: typeof fetch) {
@@ -30,7 +31,10 @@ async function revokeItem(order: StorefrontOrder, item: OrderItem, options: Prov
     const lms = resolveServiceUrl('lms', options.lmsApiUrl || process.env.LMS_API_URL);
     const key = options.lmsApiKey || process.env.LMS_API_KEY;
     if (!lms.ok || !key) throw new Error('LMS revocation is not configured');
-    await post(`${lms.url}/api/bundles/revoke`, { Authorization: `Bearer ${key}` }, { order_id: order.id }, fetchFn);
+    const result = await post(`${lms.url}/api/bundles/revoke`, { Authorization: `Bearer ${key}` }, { order_id: order.id }, fetchFn);
+    if (result?.success !== true || !['revoked', 'not_found'].includes(result.outcome)) {
+      throw new Error('LMS did not confirm revocation');
+    }
     return;
   }
   const reader = resolveServiceUrl('reader', options.readerApiUrl || process.env.READER_API_URL);
@@ -41,8 +45,9 @@ async function revokeItem(order: StorefrontOrder, item: OrderItem, options: Prov
   const email = order.customerEmail.trim().toLowerCase();
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const signature = computeBundleRequestSignature({ timestamp, action: 'revoke', orderId: order.id, lmsUserId, email, productKey: KHALIJI_BOOK_PRODUCT_KEY, secret });
-  await post(`${reader.url}/api/bundle?action=revoke`, { 'x-bundle-timestamp': timestamp, 'x-bundle-signature': signature },
+  const result = await post(`${reader.url}/api/bundle?action=revoke`, { 'x-bundle-timestamp': timestamp, 'x-bundle-signature': signature },
     { order_id: order.id, lms_user_id: lmsUserId, email, product_key: KHALIJI_BOOK_PRODUCT_KEY, reason: 'Order fully refunded.', request_id: crypto.randomUUID() }, fetchFn);
+  if (result?.ok !== true || result.revoked !== true) throw new Error('Reader did not confirm revocation');
 }
 
 /** Every LMS and Reader item not yet revoked is revoked, including ones whose grant never succeeded. */

@@ -177,6 +177,7 @@ export async function provisionBookReader(
         'x-bundle-signature': signature,
         'X-Peregrine-Environment': environmentHeaderValue()
       },
+      signal: AbortSignal.timeout(10000),
       body: JSON.stringify({
         order_id: params.orderId,
         lms_user_id: lmsUserId,
@@ -198,6 +199,9 @@ export async function provisionBookReader(
     }
 
     const data = await res.json();
+    if (data?.ok !== true || !data.entitlement_id || !['pending', 'granted'].includes(data.status)) {
+      throw new Error('Reader did not confirm an active or pending entitlement');
+    }
     return {
       success: true,
       claimToken: data.claim_token || token,

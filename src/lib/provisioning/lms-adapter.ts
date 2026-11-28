@@ -87,6 +87,7 @@ export async function provisionLmsCourse(
         'Authorization': `Bearer ${lmsApiKey}`,
         'X-Peregrine-Environment': environmentHeaderValue()
       },
+      signal: AbortSignal.timeout(10000),
       body: JSON.stringify({
         order_id: params.orderId,
         email: params.customerEmail,
@@ -106,9 +107,12 @@ export async function provisionLmsCourse(
     }
 
     const data = await response.json();
+    if (data?.success !== true || typeof data.enrollment_id !== 'string' || !data.enrollment_id) {
+      throw new Error('LMS did not confirm enrollment');
+    }
     return {
       success: true,
-      enrollmentId: data.enrollment_id || data.id,
+      enrollmentId: data.enrollment_id,
       courseUrl,
       message: 'Successfully enrolled in LMS course'
     };

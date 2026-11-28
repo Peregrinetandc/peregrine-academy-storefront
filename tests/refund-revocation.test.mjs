@@ -24,12 +24,13 @@ function store(order) {
   return state;
 }
 const signed = (body) => { const raw = JSON.stringify(body); return [raw, crypto.createHmac('sha256', 'wh').update(raw).digest('hex')]; };
+const revoked = url => url.includes('/bundles/') ? {success:true, outcome:'revoked'} : {ok:true, revoked:true};
 const refund = (id, amount) => signed({ event: 'refund.processed', payload: { refund: { entity: { id, payment_id: 'pay_1', amount, currency: 'INR', status: 'processed' } }, payment: { entity: { id: 'pay_1', order_id: 'order_1' } } } });
 
 test('full refund revokes both products with the identities used to grant them', async () => {
   const state = store(bundle());
   const calls = [];
-  const fetchFn = async (url, init) => { calls.push({ url, headers: init.headers, body: JSON.parse(init.body) }); return new Response('{}', { status: 200 }); };
+  const fetchFn = async (url, init) => { calls.push({ url, headers: init.headers, body: JSON.parse(init.body) }); return Response.json(revoked(url)); };
   const [raw, sig] = refund('rfnd_full', 199800);
   const r = await handleRazorpayWebhook(raw, sig, { webhookSecret: 'wh', provisioningOptions: OPTIONS, fetchFn });
   assert.equal(r.success, true, r.error);
@@ -54,7 +55,7 @@ test('a failed revocation asks for redelivery, which finishes only what is left'
   const state = store(bundle());
   let readerDown = true;
   const calls = [];
-  const fetchFn = async (url) => { calls.push(new URL(url).pathname); return new Response('{}', { status: readerDown && url.includes('action=revoke') ? 503 : 200 }); };
+  const fetchFn = async (url) => { calls.push(new URL(url).pathname); return Response.json(revoked(url), { status: readerDown && url.includes('action=revoke') ? 503 : 200 }); };
   const [raw, sig] = refund('rfnd_full', 199800);
   const first = await handleRazorpayWebhook(raw, sig, { webhookSecret: 'wh', provisioningOptions: OPTIONS, fetchFn });
   assert.equal(first.success, false);
@@ -92,4 +93,50 @@ test('the identity sent to the Reader is a uuid (its column type)', async () => 
   } finally { globalThis.fetch = real; }
   assert.match(sent.lms_user_id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
   assert.equal(sent.lms_user_id, sent.order_id);
+});
+
+test('refund arriving before capture requests redelivery and leaves the ledger open', async () => {
+  const state = store(bundle({status: 'pending_payment', razorpayPaymentId: undefined}));
+  const event = refund('rfnd_early', 199800);
+  const early = await handleRazorpayWebhook(...event, {webhookSecret: 'wh'});
+  assert.equal(early.success, false);
+  assert.equal(state.order.metadata.refunds, undefined);
+  state.order = bundle();
+  const later = await handleRazorpayWebhook(...event, {webhookSecret: 'wh', provisioningOptions: {simulate:true}});
+  assert.equal(later.success, true);
+  assert.equal(state.order.status, 'refunded');
+});
+
+test('an HTML fallback and a negative Reader response cannot confirm revocation', async () => {
+  const result = await revokeRefundedOrder(bundle(), OPTIONS, async url =>
+    url.includes('/bundles/') ? new Response('<html>Login</html>') : Response.json({ok:false}));
+  assert.equal(result.failures.length, 2);
+  assert.equal(result.changed, false);
+});
+
+test('unrecorded storefront refund requests redelivery during reconciliation', async () => {
+  store(null);
+  assert.equal((await handleRazorpayWebhook(...refund('rfnd_missing', 199800), gateway('PRGN-20261127-AAAAAA'))).success, false);
+});
+
+test('capture stays retryable when payment persistence failed with the order still pending', async () => {
+  const order = bundle({status:'pending_payment', razorpayOrderId:'order_9', razorpayPaymentId:undefined});
+  setOrderRepositoryForTesting({
+    findByRazorpayOrderId:async () => order,
+    transitionStatusAtomic:async () => ({success:false,error:'database unavailable'}),
+    get:async () => order
+  });
+  assert.equal((await handleRazorpayWebhook(...capture, {webhookSecret:'wh'})).success, false);
+});
+
+test('unconfirmed 200 responses never mark either product delivered', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({success:false,ok:false});
+  try {
+    const {executeOrderProvisioning} = await import('../src/lib/provisioning/orchestrator.ts');
+    const order = bundle({status:'paid'});
+    order.items.forEach(item => {item.provisioningStatus='pending';});
+    const result = await executeOrderProvisioning(order, OPTIONS);
+    assert.deepEqual(result.order.items.map(item => item.provisioningStatus), ['failed','failed']);
+  } finally { globalThis.fetch = originalFetch; }
 });
