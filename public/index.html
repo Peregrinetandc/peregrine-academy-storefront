@@ -1672,9 +1672,11 @@
         btn.setAttribute('aria-disabled', 'true');
       }
     }
+    // Owner acceptance test: a code saved by /owner-uat.html. The server alone decides whether it is valid.
+    function ownerUatCode() { try { return sessionStorage.getItem('peregrineOwnerUat') || ''; } catch (_) { return ''; } }
     fetch('/api/storefront/status', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (status) { if (status && status.salesEnabled === false) showSalesPaused(status.message); })
+      .then(function (status) { if (status && status.salesEnabled === false && !ownerUatCode()) showSalesPaused(status.message); })
       .catch(function () {});
 
     async function handleCheckoutSubmit(e) {
@@ -1724,7 +1726,7 @@
         // Step 1: Create real server-side order with authoritative catalog price
         const createRes = await fetch('/api/order/create', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: Object.assign({ 'Content-Type': 'application/json' }, ownerUatCode() ? { 'X-Peregrine-Owner-Uat': ownerUatCode() } : {}),
           body: JSON.stringify({
             sku: activeProduct.sku,
             customerEmail: email,

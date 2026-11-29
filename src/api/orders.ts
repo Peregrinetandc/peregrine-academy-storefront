@@ -22,6 +22,7 @@ import { type IOrderRepository } from '../lib/storage/types.ts';
 import { reportVerifiedPurchase } from '../lib/conversions.ts';
 import { checkEnvironmentIsolation, deploymentTier, isHostedEnvironment, isLiveEnvironment, resolveServiceUrl, salesEnabled, SALES_PAUSED_MESSAGE } from '../lib/environment.ts';
 import { notifyOrderOutcome, sendEmail, buildOrderEmail, isEmailConfigured } from '../lib/email.ts';
+import { ownerUatAllows } from '../lib/owner-uat.ts';
 import { applyRefund, findOwnershipConflict, recordDuplicatePayment } from '../lib/payment-ledger.ts';
 import { revokeRefundedOrder } from '../lib/provisioning/revocation.ts';
 
@@ -101,6 +102,8 @@ export interface OrderApiConfig {
   webhookSecret?: string;
   allowUnreadyForTesting?: boolean;
   allowPausedBundleForTesting?: boolean;
+  /** Request header value; checked against server settings in ownerUatAllows. */
+  ownerUatCode?: string | null;
   allowTestMockSignature?: boolean;
   skipGatewayFetch?: boolean;
   fetchFn?: typeof fetch;
@@ -181,7 +184,7 @@ export async function handleCreateOrder(
   // Sales kill switch (STOREFRONT_SALES_ENABLED). Enforced here, so every hosting entry point
   // (Netlify functions, Vercel API, local server, direct function URLs) is covered. Only new
   // checkouts stop: verification, webhooks, reconciliation, recovery and admin retry continue.
-  if (!salesEnabled()) {
+  if (!salesEnabled() && !ownerUatAllows({ code: config?.ownerUatCode, sku: req.sku, customerEmail: req.customerEmail })) {
     return { success: false, salesPaused: true, code: 'SALES_PAUSED', error: SALES_PAUSED_MESSAGE, order: null as any, razorpayOrderId: '' };
   }
   const isolation = checkEnvironmentIsolation(process.env, process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL);

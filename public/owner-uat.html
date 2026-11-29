@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Owner acceptance test | Peregrine Academy</title>
+<link rel="stylesheet" href="/assets/css/pages.css">
+</head>
+<body style="font-family:system-ui,sans-serif;max-width:28rem;margin:3rem auto;padding:0 1rem;line-height:1.5">
+<h1>Owner acceptance test</h1>
+<p>For the site owner only. Paste the test code; the server checks it when the order is created.</p>
+<form id="f">
+  <label for="c">Test code</label><br>
+  <input id="c" type="password" autocomplete="off" required minlength="32" style="width:100%;padding:.6rem">
+  <p><button type="submit" style="padding:.6rem 1rem">Continue to the bundle checkout</button></p>
+</form>
+<p><button type="button" id="x">Clear the code from this tab</button></p>
+<script>
+  document.getElementById('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    sessionStorage.setItem('peregrineOwnerUat', document.getElementById('c').value.trim());
+    location.assign('/?product=bundle#checkout');
+  });
+  document.getElementById('x').addEventListener('click', function () { sessionStorage.removeItem('peregrineOwnerUat'); });
+</script>
+</body>
+</html>

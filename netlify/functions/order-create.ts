@@ -18,6 +18,7 @@ export default async function handler(req: any, _context?: any) {
     try {
       const body = await req.json();
       const result = await handleCreateOrder(body, {
+        ownerUatCode: req.headers.get('x-peregrine-owner-uat'),
         razorpayKeyId: process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET
       });
@@ -52,6 +53,7 @@ export default async function handler(req: any, _context?: any) {
   try {
     const payload = JSON.parse(req.body || '{}');
     const result = await handleCreateOrder(payload, {
+      ownerUatCode: req.headers?.['x-peregrine-owner-uat'] || null,
       razorpayKeyId: process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
       razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET
     });
