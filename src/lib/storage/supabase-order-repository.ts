@@ -482,6 +482,22 @@ export class SupabaseOrderRepository implements IOrderRepository {
     return { success: false, order: await this.get(orderId) };
   }
 
+  /** Conditional UPDATE: Postgres re-checks the WHERE clause on concurrent updates, so one caller wins. */
+  public async leaseStaleDraft(orderId: string, staleBefore: string): Promise<StorefrontOrder | null> {
+    const url = `${this.supabaseUrl}/rest/v1/storefront_orders?id=eq.${encodeURIComponent(orderId)}&status=eq.draft&razorpay_order_id=is.null&updated_at=lt.${encodeURIComponent(staleBefore)}&select=*,storefront_order_items(*)`;
+    const res = await this.fetchFn(url, {
+      method: 'PATCH',
+      headers: { ...this.getHeaders(), 'Prefer': 'return=representation' },
+      body: JSON.stringify({ updated_at: new Date().toISOString() })
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`[SupabaseOrderRepository] leaseStaleDraft failed: HTTP ${res.status} ${errText}`);
+    }
+    const rows = await res.json().catch(() => null);
+    return Array.isArray(rows) && rows.length === 1 ? this.toDomain(rows[0]) : null;
+  }
+
   public async clearForTesting(): Promise<void> {
     // Only permit clearing in test/mock environments
     if (process.env.NODE_ENV === 'production') {

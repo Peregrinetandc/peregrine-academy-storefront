@@ -209,6 +209,17 @@ export class LocalOrderRepository implements IOrderRepository {
     return { success: true, order: updated };
   }
 
+  public async leaseStaleDraft(orderId: string, staleBefore: string): Promise<StorefrontOrder | null> {
+    this.ensureInitialized();
+    const current = this.cache.get(orderId);
+    const last = Date.parse(current?.updatedAt || current?.createdAt || '');
+    if (!current || current.status !== 'draft' || current.razorpayOrderId || !(last < Date.parse(staleBefore))) return null;
+    const leased = { ...current, updatedAt: new Date().toISOString() };
+    this.cache.set(orderId, leased);
+    this.persistToDisk();
+    return leased;
+  }
+
   public async clearForTesting(): Promise<void> {
     this.ensureInitialized();
     this.cache.clear();

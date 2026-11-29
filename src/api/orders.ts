@@ -5,6 +5,7 @@ import {
   verifyRazorpayPaymentSignature,
   verifyRazorpayWebhookSignature,
   createRazorpayOrder,
+  findRazorpayOrdersByReceipt,
   fetchRazorpayPayment,
   captureRazorpayPayment,
   fetchRazorpayOrderPayments,
@@ -196,7 +197,7 @@ function ownerReplay(prior: StorefrontOrder, keyId: string | undefined): any {
     };
   }
   if (prior.status === 'draft' && !prior.razorpayOrderId) {
-    const age = Date.now() - Date.parse(prior.createdAt || '');
+    const age = Date.now() - Date.parse(prior.updatedAt || prior.createdAt || '');
     return Number.isFinite(age) && age >= OWNER_DRAFT_RECOVERY_MS ? null : ownerPreparing();
   }
   return {
@@ -428,7 +429,7 @@ export async function handleCreateOrder(
   // order. Retries get that same order back; a used code is refused; an interrupted draft is recovered.
   let recoveredDraft: StorefrontOrder | null = null;
   if (ownerUatRedemption) {
-    if (typeof repo.insertIfAbsent !== 'function' || typeof repo.attachGatewayOrderAtomic !== 'function') {
+    if (typeof repo.insertIfAbsent !== 'function' || typeof repo.attachGatewayOrderAtomic !== 'function' || typeof repo.leaseStaleDraft !== 'function') {
       console.error('[Orders API] owner checkout refused: repository lacks atomic single-use support');
       return checkoutUnavailable();
     }
@@ -437,7 +438,14 @@ export async function handleCreateOrder(
     if (prior) {
       const outcome = ownerReplay(prior, keyId);
       if (outcome) return outcome;
-      recoveredDraft = prior; // stale draft without a gateway order: finish it below
+      // Stale draft without a gateway order. Lease it first, so only one concurrent recovery ever
+      // reaches the payment gateway; the others wait and then get the order the winner attached.
+      let leased: StorefrontOrder | null = null;
+      try {
+        leased = await repo.leaseStaleDraft!(orderId, new Date(Date.now() - OWNER_DRAFT_RECOVERY_MS).toISOString());
+      } catch (err: any) { logCheckoutFailure('owner-lease', orderNumber, err); return checkoutUnavailable(); }
+      if (!leased) return ownerPreparing();
+      recoveredDraft = leased;
     }
   }
 
@@ -491,7 +499,27 @@ export async function handleCreateOrder(
 
   // Real server-to-server Razorpay order creation (only for positive amount charges)
   if (amountInSubunits > 0 && keyId && keySecret && !keyId.startsWith('rzp_test_placeholder')) {
-    try {
+    // Recovering an interrupted owner draft: an earlier attempt may have created the gateway order and
+    // then lost the response or failed to attach it. Reuse that order; never create a second one.
+    let reusedGatewayOrderId = '';
+    if (recoveredDraft) {
+      try {
+        const found = await findRazorpayOrdersByReceipt({ receipt: order.orderNumber, keyId, keySecret, fetchFn: config?.fetchFn });
+        const matching = found.filter((o) => o.amount === amountInSubunits && o.currency === 'INR'
+          && String(o.notes?.storefront_order_id || '') === order.id);
+        if (found.length > 1 || found.length !== matching.length) {
+          logCheckoutFailure('owner-gateway-lookup ambiguous', orderNumber, new Error(`${found.length} gateway orders for receipt`));
+          return checkoutUnavailable();
+        }
+        if (matching.length === 1) reusedGatewayOrderId = matching[0].id;
+      } catch (err: any) {
+        logCheckoutFailure('owner-gateway-lookup', orderNumber, err);
+        return checkoutUnavailable();
+      }
+    }
+    if (reusedGatewayOrderId) {
+      razorpayOrderId = reusedGatewayOrderId;
+    } else try {
       const rzpOrder: RazorpayOrderResponse = await createRazorpayOrder({
         amountInSubunits,
         currency: 'INR',

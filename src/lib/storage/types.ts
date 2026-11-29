@@ -33,6 +33,12 @@ export interface IOrderRepository {
    * the current order so the caller can hand back the gateway order that was attached first.
    */
   attachGatewayOrderAtomic?(orderId: string, razorpayOrderId: string): Promise<{ success: boolean; order: StorefrontOrder | null }>;
+  /**
+   * Claim an interrupted draft for recovery: touch updated_at only if the order is still a draft without a
+   * gateway order and was last updated before staleBefore. Exactly one concurrent caller gets the order back;
+   * the others get null and must not create a gateway order.
+   */
+  leaseStaleDraft?(orderId: string, staleBefore: string): Promise<StorefrontOrder | null>;
   clearForTesting(): Promise<void>;
   getLiveCache?(): Map<string, StorefrontOrder>;
 }

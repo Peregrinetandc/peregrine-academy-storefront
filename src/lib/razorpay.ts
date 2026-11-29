@@ -53,6 +53,30 @@ export interface RazorpayPaymentResponse {
 }
 
 /**
+ * Lists gateway orders whose receipt equals `receipt` exactly (GET /v1/orders?receipt=...).
+ * Used before re-creating an order for an interrupted owner draft, so a gateway order created by an
+ * earlier attempt whose response was lost is reused instead of duplicated. Throws on any failure.
+ */
+export async function findRazorpayOrdersByReceipt(params: {
+  receipt: string; keyId: string; keySecret: string; fetchFn?: typeof fetch;
+}): Promise<RazorpayOrderResponse[]> {
+  const { receipt, keyId, keySecret, fetchFn } = params;
+  if (!receipt || !keyId || !keySecret) throw new Error('receipt and Razorpay credentials are required');
+  const authHeader = `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`;
+  const doFetch = fetchFn || fetch;
+  const res = await doFetch(`https://api.razorpay.com/v1/orders?receipt=${encodeURIComponent(receipt)}&count=100`, {
+    method: 'GET',
+    headers: { 'Authorization': authHeader }
+  });
+  const data: any = await res.json().catch(() => null);
+  if (!res.ok || !data || !Array.isArray(data.items)) {
+    throw new Error(`Razorpay order lookup failed: HTTP ${res.status}`);
+  }
+  if (typeof data.count === 'number' && data.count >= 100) throw new Error('Razorpay order lookup returned too many results');
+  return data.items.filter((o: any) => o && o.receipt === receipt);
+}
+
+/**
  * Creates an order on Razorpay using the official Orders API.
  * Never invoke this from client-side code; strictly server-side.
  */
