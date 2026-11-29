@@ -25,7 +25,7 @@ describe('Product Catalog & Authoritative Server-Side Pricing', () => {
     assert.equal(book.priceInr, 499);
     assert.equal(book.isBundle, false);
     assert.equal(book.isLaunchReady, true);
-    assert.ok(book.features.some(f => f.includes('950')), 'Should highlight the 950 available native audio files');
+    assert.ok(book.features.some(f => f.includes('950')), 'Should highlight the 950 Emirati-dialect audio clips');
   });
 
   test('AIAS is a non-purchasable optional preview, not a paid product entitlement', () => {

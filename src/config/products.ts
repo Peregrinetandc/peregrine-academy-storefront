@@ -64,15 +64,15 @@ export const PRODUCT_CATALOG: Record<string, ProductCatalogItem> = {
     name: 'Spoken Arabic Book (Digital Reader)',
     arabicName: 'العربية الخليجية عبر القصص',
     badge: '40 Narrative Chapters',
-    headline: '40 Story Lessons with 950 Available Native Audio Clips',
-    description: 'Immerse yourself in authentic Gulf Arabic storytelling. Click any sentence to hear crystal-clear native Emirati pronunciation with word-for-word glosses and grammar notes.',
+    headline: '40 Story Lessons with 950 Emirati-Dialect Audio Clips',
+    description: 'Immerse yourself in authentic Gulf Arabic storytelling. Click any sentence to hear its Emirati-dialect audio clip (AI neural voices) with word-for-word glosses and grammar notes.',
     priceInr: 499,
     isBundle: false,
     accessDurationMonths: 0, // Lifetime
     accessDestination: 'https://arabic.peregrineacademy.in',
     features: [
       '40 Comprehensive Story-Based Narrative Lessons',
-      '950 Available Native Audio Pronunciation Clips',
+      '950 Emirati-dialect audio clips using AI neural voices',
       'Interactive Flipbook & Reader Mode with Word-by-Word Breakdown',
       'Grammar Insights & Cultural Commentary for Gulf Life',
       'Lifetime Access across Desktop, Tablet, and Mobile'
@@ -116,7 +116,7 @@ export const PRODUCT_CATALOG: Record<string, ProductCatalogItem> = {
     arabicName: 'الباقة المتكاملة: الكتاب ودورة المحادثة',
     badge: 'Complete Package • ₹1,998',
     headline: 'Spoken Arabic LMS Course (₹1,499) + Spoken Arabic Digital Book (₹499)',
-    description: 'Complete learning package combining the Spoken Arabic LMS Course and the 40-Lesson Spoken Arabic Digital Reader with 950 available native audio clips. Multi-platform activation after verified payment.',
+    description: 'Complete learning package combining the Spoken Arabic LMS Course and the 40-Lesson Spoken Arabic Digital Reader with 950 Emirati-dialect audio clips using AI neural voices. Multi-platform activation after verified payment.',
     priceInr: 1998,
     isBundle: true,
     includedSkus: ['SKU_LMS_SPOKEN_ARABIC', 'SKU_BOOK_KHALIJI_STORIES'],
@@ -124,7 +124,7 @@ export const PRODUCT_CATALOG: Record<string, ProductCatalogItem> = {
     accessDestination: 'https://www.peregrineacademy.in',
     features: [
       'Full Spoken Arabic LMS Course (1 Year Access)',
-      '40-Lesson Spoken Arabic Reader with 950 available audio recordings (Lifetime Access)',
+      '40-Lesson Spoken Arabic Reader with 950 Emirati-dialect audio clips using AI neural voices (Lifetime Access)',
       'Digital access after verified payment: LMS enrollment and Reader claim link',
       'One-time payment: No subscription, no recurring billing, no hidden fees'
     ],
