@@ -445,6 +445,15 @@ export async function handleCreateOrder(
         leased = await repo.leaseStaleDraft!(orderId, new Date(Date.now() - OWNER_DRAFT_RECOVERY_MS).toISOString());
       } catch (err: any) { logCheckoutFailure('owner-lease', orderNumber, err); return checkoutUnavailable(); }
       if (!leased) return ownerPreparing();
+      // A draft interrupted between the order insert and the line-item write would be payable but
+      // deliver nothing. Recover only a draft that is complete for this product; otherwise fail closed
+      // (manual reconciliation), never charge for it.
+      const want = items.map((i) => i.sku).sort().join(',');
+      const have = (leased.items || []).map((i) => i.sku).sort().join(',');
+      if (!want || have !== want || leased.sku !== catalogItem.sku || leased.amountInr !== catalogItem.priceInr) {
+        logCheckoutFailure('owner-recovery incomplete draft', orderNumber, new Error(`items ${have || 'none'} expected ${want}`));
+        return checkoutUnavailable();
+      }
       recoveredDraft = leased;
     }
   }

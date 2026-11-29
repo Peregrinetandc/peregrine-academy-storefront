@@ -492,3 +492,33 @@ test('gateway calls are time-bounded well inside the 2-minute recovery lease (Co
   assert.ok(signals.length >= 2);
   for (const s of signals) assert.ok(s instanceof AbortSignal, 'every Razorpay call carries a timeout signal');
 });
+
+test('recovery refuses a draft whose line items were never written (peer review, 29 Nov)', async () => {
+  for (const damage of ['no items', 'one item missing', 'wrong amount']) {
+    const repo = racyRepo(); const gw = mockGateway({ rejectBeforeCreate: 1 });
+    await withOwnerEnv(repo, async () => {
+      await handleCreateOrder(request, { ownerUatCode: code, fetchFn: gw.fetchFn }); // leaves a draft, no gateway order
+      const [draft] = repo.orders.values();
+      const broken = damage === 'no items' ? { ...draft, items: [] }
+        : damage === 'one item missing' ? { ...draft, items: draft.items.slice(1) }
+        : { ...draft, amountInr: 1 };
+      repo.orders.set(draft.id, broken);
+      makeStale(repo, draft.id);
+      const r = await handleCreateOrder(request, { ownerUatCode: code, fetchFn: gw.fetchFn });
+      assert.equal(r.success, false, damage);
+      assert.equal(r.code, 'CHECKOUT_UNAVAILABLE', damage);
+      assert.equal(gw.created.length, 0, `${damage}: no gateway order for an incomplete draft`);
+    }, GW);
+  }
+  // A complete draft is still recovered normally.
+  const repo = racyRepo(); const gw = mockGateway({ rejectBeforeCreate: 1 });
+  await withOwnerEnv(repo, async () => {
+    await handleCreateOrder(request, { ownerUatCode: code, fetchFn: gw.fetchFn });
+    const [draft] = repo.orders.values();
+    assert.ok(draft.items.length >= 2, 'bundle draft carries its items');
+    makeStale(repo, draft.id);
+    const r = await handleCreateOrder(request, { ownerUatCode: code, fetchFn: gw.fetchFn });
+    assert.equal(r.success, true, r.error);
+    assert.equal(gw.created.length, 1);
+  }, GW);
+});
