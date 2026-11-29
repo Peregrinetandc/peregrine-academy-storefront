@@ -23,6 +23,16 @@ export interface IOrderRepository {
     targetStatus: OrderStatus,
     paymentProof?: { razorpayPaymentId?: string; razorpaySignature?: string }
   ): Promise<TransitionResult>;
+  /**
+   * Insert only when no order with this id exists (database primary key decides; concurrency-safe).
+   * Returns the stored order and whether this call created it. Used for single-use owner UAT codes.
+   */
+  insertIfAbsent?(order: StorefrontOrder): Promise<{ inserted: boolean; order: StorefrontOrder }>;
+  /**
+   * Attach a gateway order id only to a draft that has none yet (compare-and-set). On failure returns
+   * the current order so the caller can hand back the gateway order that was attached first.
+   */
+  attachGatewayOrderAtomic?(orderId: string, razorpayOrderId: string): Promise<{ success: boolean; order: StorefrontOrder | null }>;
   clearForTesting(): Promise<void>;
   getLiveCache?(): Map<string, StorefrontOrder>;
 }

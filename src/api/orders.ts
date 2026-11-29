@@ -165,6 +165,46 @@ function checkoutUnavailable() {
   return { success: false as const, code: 'CHECKOUT_UNAVAILABLE' as const, error: CHECKOUT_UNAVAILABLE_MESSAGE, order: null as any, razorpayOrderId: '' };
 }
 
+/** Order identity derived from the owner code (never stored or logged in clear): one code, one order. */
+function ownerUatOrderKey(code: string): { orderId: string; suffix: string } {
+  const h = crypto.createHash('sha256').update(`peregrine-owner-uat-order:${code.trim()}`).digest('hex');
+  const variant = ((parseInt(h[16], 16) & 0x3) | 0x8).toString(16);
+  const orderId = `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`;
+  return { orderId, suffix: h.slice(32, 40).toUpperCase() };
+}
+
+const OWNER_DRAFT_RECOVERY_MS = 2 * 60 * 1000;
+
+function ownerPreparing() {
+  return {
+    success: false, code: 'OWNER_ORDER_PREPARING' as const, order: null as any, razorpayOrderId: '',
+    error: 'Your owner test order is being prepared. Please wait a minute and press Proceed again.'
+  };
+}
+
+/**
+ * What to answer when the owner code's order already exists. Returns null only for a stale draft
+ * without a gateway order (interrupted checkout), which the caller then completes.
+ */
+function ownerReplay(prior: StorefrontOrder, keyId: string | undefined): any {
+  if (prior.status === 'pending_payment' && prior.razorpayOrderId) {
+    return {
+      success: true, replayed: true, order: prior, razorpayOrderId: prior.razorpayOrderId,
+      razorpayKeyId: keyId || (isProductionEnvironment() ? '' : 'rzp_test_placeholder'),
+      amountInSubunits: prior.amountInr * 100, currency: prior.currency || 'INR',
+      testMode: (prior.metadata as any)?.paymentMode === 'test'
+    };
+  }
+  if (prior.status === 'draft' && !prior.razorpayOrderId) {
+    const age = Date.now() - Date.parse(prior.createdAt || '');
+    return Number.isFinite(age) && age >= OWNER_DRAFT_RECOVERY_MS ? null : ownerPreparing();
+  }
+  return {
+    success: false, code: 'OWNER_CODE_USED' as const, order: null as any, razorpayOrderId: '',
+    error: 'This owner test code has already been used. Create a new code for another test.'
+  };
+}
+
 export async function handleCreateOrder(
   req: CreateOrderRequest,
   config?: OrderApiConfig
@@ -178,8 +218,9 @@ export async function handleCreateOrder(
   testMode?: boolean;
   isPaused?: boolean;
   salesPaused?: boolean;
-  code?: 'SALES_PAUSED' | 'ALREADY_PURCHASED' | 'DELIVERY_PENDING' | 'CHECKOUT_UNAVAILABLE';
+  code?: 'SALES_PAUSED' | 'ALREADY_PURCHASED' | 'DELIVERY_PENDING' | 'CHECKOUT_UNAVAILABLE' | 'OWNER_CODE_USED' | 'OWNER_ORDER_PREPARING';
   error?: string;
+  replayed?: boolean;
 }> {
   // Sales kill switch (STOREFRONT_SALES_ENABLED). Enforced here, so every hosting entry point
   // (Netlify functions, Vercel API, local server, direct function URLs) is covered. Only new
@@ -187,6 +228,8 @@ export async function handleCreateOrder(
   if (!salesEnabled() && !ownerUatAllows({ code: config?.ownerUatCode, sku: req.sku, customerEmail: req.customerEmail })) {
     return { success: false, salesPaused: true, code: 'SALES_PAUSED', error: SALES_PAUSED_MESSAGE, order: null as any, razorpayOrderId: '' };
   }
+  // Reaching here while sales are paused means ownerUatAllows() accepted the code: single-use owner path.
+  const ownerUatRedemption = !salesEnabled();
   const isolation = checkEnvironmentIsolation(process.env, process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL);
   if (!isolation.ok) {
     console.error(`[Orders API] checkout refused: ${isolation.error}`);
@@ -226,10 +269,11 @@ export async function handleCreateOrder(
     };
   }
 
-  const orderId = crypto.randomUUID();
+  const ownerKey = ownerUatRedemption ? ownerUatOrderKey(String(config?.ownerUatCode || '')) : null;
+  const orderId = ownerKey ? ownerKey.orderId : crypto.randomUUID();
   const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  const randomSuffix = crypto.randomBytes(3).toString('hex').toUpperCase();
-  const orderNumber = `PRGN-${dateStr}-${randomSuffix}`;
+  const randomSuffix = ownerKey ? ownerKey.suffix : crypto.randomBytes(3).toString('hex').toUpperCase();
+  const orderNumber = ownerKey ? `PRGN-UAT-${ownerKey.suffix}` : `PRGN-${dateStr}-${randomSuffix}`;
 
   // Build line items based on SKU
   const items: OrderItem[] = [];
@@ -380,7 +424,24 @@ export async function handleCreateOrder(
     };
   }
 
-  const order: StorefrontOrder = {
+  // Single-use owner code: the order id is derived from the code, so the code can create at most one
+  // order. Retries get that same order back; a used code is refused; an interrupted draft is recovered.
+  let recoveredDraft: StorefrontOrder | null = null;
+  if (ownerUatRedemption) {
+    if (typeof repo.insertIfAbsent !== 'function' || typeof repo.attachGatewayOrderAtomic !== 'function') {
+      console.error('[Orders API] owner checkout refused: repository lacks atomic single-use support');
+      return checkoutUnavailable();
+    }
+    let prior: StorefrontOrder | null = null;
+    try { prior = await repo.get(orderId); } catch (err: any) { logCheckoutFailure('owner-read', orderNumber, err); return checkoutUnavailable(); }
+    if (prior) {
+      const outcome = ownerReplay(prior, keyId);
+      if (outcome) return outcome;
+      recoveredDraft = prior; // stale draft without a gateway order: finish it below
+    }
+  }
+
+  const order: StorefrontOrder = recoveredDraft ? recoveredDraft : {
     id: orderId,
     orderNumber,
     customerEmail: req.customerEmail.trim().toLowerCase(),
@@ -399,17 +460,33 @@ export async function handleCreateOrder(
       allowPausedBundleForTesting: Boolean(config?.allowPausedBundleForTesting),
       // Recorded so reports can exclude Razorpay test-mode orders and staging data.
       paymentMode: isTestMode ? 'test' : 'live',
-      environment: deploymentTier()
+      environment: deploymentTier(),
+      ...(ownerUatRedemption ? { ownerUat: true } : {})
     }
   };
 
   // Write the order BEFORE touching the payment gateway. A paused, unreachable or read-only database
   // stops checkout here, so no gateway order is ever created that we cannot record.
-  try {
-    await repo.save(order);
-  } catch (err: any) {
-    logCheckoutFailure('database-write', orderNumber, err);
-    return checkoutUnavailable();
+  if (ownerUatRedemption && !recoveredDraft) {
+    try {
+      const claimed = await repo.insertIfAbsent!(order);
+      if (!claimed.inserted) {
+        // A concurrent request redeemed this code first: answer with that order, never a second one.
+        const outcome = ownerReplay(claimed.order, keyId);
+        if (outcome) return outcome;
+        return ownerPreparing();
+      }
+    } catch (err: any) {
+      logCheckoutFailure('owner-claim', orderNumber, err);
+      return checkoutUnavailable();
+    }
+  } else if (!recoveredDraft) {
+    try {
+      await repo.save(order);
+    } catch (err: any) {
+      logCheckoutFailure('database-write', orderNumber, err);
+      return checkoutUnavailable();
+    }
   }
 
   // Real server-to-server Razorpay order creation (only for positive amount charges)
@@ -445,13 +522,28 @@ export async function handleCreateOrder(
 
   // Attach the gateway order. If this cannot be recorded, the gateway id is withheld from the browser,
   // so the unrecorded gateway order can never be paid.
-  order.razorpayOrderId = razorpayOrderId;
-  order.status = 'pending_payment';
-  try {
-    await repo.save(order).catch(() => repo.save(order));
-  } catch (err: any) {
-    logCheckoutFailure(`gateway-attach razorpayOrderId=${razorpayOrderId}`, orderNumber, err);
-    return checkoutUnavailable();
+  if (ownerUatRedemption) {
+    try {
+      const attached = await repo.attachGatewayOrderAtomic!(order.id, razorpayOrderId);
+      if (!attached.success) {
+        // Another request attached its gateway order first. Ours is never shown, so it cannot be paid.
+        const outcome = attached.order ? ownerReplay(attached.order, keyId) : null;
+        return outcome || checkoutUnavailable();
+      }
+      Object.assign(order, attached.order || { razorpayOrderId, status: 'pending_payment' });
+    } catch (err: any) {
+      logCheckoutFailure(`owner-attach razorpayOrderId=${razorpayOrderId}`, orderNumber, err);
+      return checkoutUnavailable();
+    }
+  } else {
+    order.razorpayOrderId = razorpayOrderId;
+    order.status = 'pending_payment';
+    try {
+      await repo.save(order).catch(() => repo.save(order));
+    } catch (err: any) {
+      logCheckoutFailure(`gateway-attach razorpayOrderId=${razorpayOrderId}`, orderNumber, err);
+      return checkoutUnavailable();
+    }
   }
 
   return {

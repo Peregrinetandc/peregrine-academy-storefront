@@ -189,6 +189,26 @@ export class LocalOrderRepository implements IOrderRepository {
     }
   }
 
+  public async insertIfAbsent(order: StorefrontOrder): Promise<{ inserted: boolean; order: StorefrontOrder }> {
+    this.ensureInitialized();
+    const current = this.cache.get(order.id);
+    if (current) return { inserted: false, order: current };
+    const stored = { ...order, updatedAt: new Date().toISOString() };
+    this.cache.set(stored.id, stored);
+    this.persistToDisk();
+    return { inserted: true, order: stored };
+  }
+
+  public async attachGatewayOrderAtomic(orderId: string, razorpayOrderId: string): Promise<{ success: boolean; order: StorefrontOrder | null }> {
+    this.ensureInitialized();
+    const current = this.cache.get(orderId);
+    if (!current || current.status !== 'draft' || current.razorpayOrderId) return { success: false, order: current || null };
+    const updated = { ...current, razorpayOrderId, status: 'pending_payment' as OrderStatus, updatedAt: new Date().toISOString() };
+    this.cache.set(orderId, updated);
+    this.persistToDisk();
+    return { success: true, order: updated };
+  }
+
   public async clearForTesting(): Promise<void> {
     this.ensureInitialized();
     this.cache.clear();

@@ -439,6 +439,49 @@ export class SupabaseOrderRepository implements IOrderRepository {
     };
   }
 
+  /**
+   * INSERT ... ON CONFLICT (id) DO NOTHING via PostgREST (resolution=ignore-duplicates). The primary key
+   * makes this safe under concurrency: exactly one caller gets the row back; the others see an empty
+   * result and load the order that won.
+   */
+  public async insertIfAbsent(order: StorefrontOrder): Promise<{ inserted: boolean; order: StorefrontOrder }> {
+    const res = await this.fetchFn(`${this.supabaseUrl}/rest/v1/storefront_orders`, {
+      method: 'POST',
+      headers: { ...this.getHeaders(), 'Prefer': 'resolution=ignore-duplicates,return=representation' },
+      body: JSON.stringify(this.toDbRow(order))
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`[SupabaseOrderRepository] insertIfAbsent failed: HTTP ${res.status} ${errText}`);
+    }
+    const rows = await res.json().catch(() => null);
+    if (Array.isArray(rows) && rows.length > 0) {
+      // This call created the header; now write the line items (same upsert path as save()).
+      const saved = await this.save(order);
+      return { inserted: true, order: saved };
+    }
+    const existing = await this.get(order.id);
+    if (!existing) throw new Error('[SupabaseOrderRepository] insertIfAbsent: conflict but no existing order found');
+    return { inserted: false, order: existing };
+  }
+
+  /** PATCH only a draft without a gateway order (compare-and-set on status and razorpay_order_id). */
+  public async attachGatewayOrderAtomic(orderId: string, razorpayOrderId: string): Promise<{ success: boolean; order: StorefrontOrder | null }> {
+    const url = `${this.supabaseUrl}/rest/v1/storefront_orders?id=eq.${encodeURIComponent(orderId)}&status=eq.draft&razorpay_order_id=is.null&select=*,storefront_order_items(*)`;
+    const res = await this.fetchFn(url, {
+      method: 'PATCH',
+      headers: { ...this.getHeaders(), 'Prefer': 'return=representation' },
+      body: JSON.stringify({ razorpay_order_id: razorpayOrderId, status: 'pending_payment', updated_at: new Date().toISOString() })
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`[SupabaseOrderRepository] attachGatewayOrderAtomic failed: HTTP ${res.status} ${errText}`);
+    }
+    const rows = await res.json().catch(() => null);
+    if (Array.isArray(rows) && rows.length === 1) return { success: true, order: this.toDomain(rows[0]) };
+    return { success: false, order: await this.get(orderId) };
+  }
+
   public async clearForTesting(): Promise<void> {
     // Only permit clearing in test/mock environments
     if (process.env.NODE_ENV === 'production') {
