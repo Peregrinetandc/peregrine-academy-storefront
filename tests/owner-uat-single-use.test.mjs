@@ -140,7 +140,9 @@ test('an interrupted draft is recovered after the grace period, and a fresh one 
     assert.equal(repo.orders.size, 1);
     const stored = repo.orders.get(id);
     assert.equal(stored.status, 'pending_payment');
-    assert.equal(recovered.filter((r) => r.success).length, 1, 'exactly one recovery completes');
+    // One recovery attaches; requests arriving after that replay the same order.
+    assert.ok(recovered.some((r) => r.success), 'the recovery completes');
+    for (const r of recovered.filter((x) => x.success)) assert.equal(r.razorpayOrderId, stored.razorpayOrderId);
     for (const r of recovered.filter((x) => !x.success)) assert.equal(r.code, 'OWNER_ORDER_PREPARING');
     const retry = await handleCreateOrder(request, { ownerUatCode: code });
     assert.equal(retry.success, true, retry.error);
@@ -148,26 +150,56 @@ test('an interrupted draft is recovered after the grace period, and a fresh one 
   });
 });
 
-test('concurrent stale-draft recovery creates exactly one Razorpay order (Codex P1, 29 Nov)', async () => {
+test('scenario A: first attempt never reached Razorpay -> 12 concurrent recoveries create exactly ONE gateway order', async () => {
   const repo = racyRepo();
-  const gw = mockGateway();
-  const fetchFn = gw.fetchFn;
+  const gw = mockGateway({ rejectBeforeCreate: 1 }); // gateway refuses the first POST; nothing is created there
   await withOwnerEnv(repo, async () => {
-    const first = await handleCreateOrder(request, { ownerUatCode: code, fetchFn });
-    assert.equal(first.success, true, first.error);
-    assert.equal(gw.created.length, 1);
-    makeStale(repo, first.order.id);
-    gw.created.length = 0; // the earlier gateway order is gone (expired), so recovery must create exactly one
-    const results = await Promise.all(Array.from({ length: 12 }, () => handleCreateOrder(request, { ownerUatCode: code, fetchFn })));
-    assert.equal(gw.created.length, 1, 'twelve simultaneous recoveries make one gateway order, not twelve');
-    const ids = new Set(results.filter((r) => r.success).map((r) => r.razorpayOrderId));
-    assert.equal(ids.size, 1);
-    assert.equal([...ids][0], repo.orders.get(first.order.id).razorpayOrderId);
-    const later = await Promise.all(Array.from({ length: 5 }, () => handleCreateOrder(request, { ownerUatCode: code, fetchFn })));
-    assert.equal(gw.created.length, 1, 'retries after recovery reuse the attached gateway order');
-    for (const r of later) assert.equal(r.razorpayOrderId, [...ids][0]);
+    const first = await handleCreateOrder(request, { ownerUatCode: code, fetchFn: gw.fetchFn });
+    assert.equal(first.code, 'CHECKOUT_UNAVAILABLE');
+    assert.equal(gw.created.length, 0, 'precondition: no order exists at Razorpay');
+    const [draft] = repo.orders.values();
+    assert.equal(draft.status, 'draft');
+    assert.equal(draft.razorpayOrderId, undefined, 'precondition: no gateway id recorded');
+    makeStale(repo, draft.id);
+    const results = await Promise.all(Array.from({ length: 12 }, () => handleCreateOrder(request, { ownerUatCode: code, fetchFn: gw.fetchFn })));
+    assert.equal(gw.created.length, 1, 'exactly one gateway order is created by recovery');
+    assert.equal(gw.lookups > 0, true, 'recovery looked at Razorpay before creating');
+    // Successes are the recovery winner plus requests that arrived after it attached (replays): all one order.
+    const won = results.filter((r) => r.success);
+    assert.ok(won.length >= 1);
+    for (const r of won) assert.equal(r.razorpayOrderId, gw.created[0].id);
+    for (const r of results.filter((x) => !x.success)) assert.equal(r.code, 'OWNER_ORDER_PREPARING');
+    assert.equal(repo.orders.get(draft.id).razorpayOrderId, gw.created[0].id);
+    const later = await Promise.all(Array.from({ length: 5 }, () => handleCreateOrder(request, { ownerUatCode: code, fetchFn: gw.fetchFn })));
+    assert.equal(gw.created.length, 1, 'retries after recovery reuse it');
+    for (const r of later) assert.equal(r.razorpayOrderId, gw.created[0].id);
   }, GW);
 });
+
+for (const failure of ['response lost after Razorpay created the order', 'database attach failed after Razorpay created the order']) {
+  test(`scenario B: ${failure} -> 12 concurrent recoveries create NO new gateway order`, async () => {
+    const repo = racyRepo();
+    const gw = mockGateway({ loseCreateResponses: failure.startsWith('response') ? 1 : 0 });
+    const realAttach = repo.attachGatewayOrderAtomic;
+    if (failure.startsWith('database')) repo.attachGatewayOrderAtomic = async () => { throw new Error('database timeout'); };
+    await withOwnerEnv(repo, async () => {
+      const first = await handleCreateOrder(request, { ownerUatCode: code, fetchFn: gw.fetchFn });
+      assert.equal(first.code, 'CHECKOUT_UNAVAILABLE', 'the unrecorded gateway order is never shown to the browser');
+      assert.equal(gw.created.length, 1, 'precondition: Razorpay holds one order');
+      const [draft] = repo.orders.values();
+      assert.equal(draft.razorpayOrderId, undefined, 'precondition: our database did not record it');
+      repo.attachGatewayOrderAtomic = realAttach;
+      makeStale(repo, draft.id);
+      const results = await Promise.all(Array.from({ length: 12 }, () => handleCreateOrder(request, { ownerUatCode: code, fetchFn: gw.fetchFn })));
+      assert.equal(gw.created.length, 1, 'recovery reconciles with the existing Razorpay order instead of creating another');
+      const won = results.filter((r) => r.success);
+      assert.ok(won.length >= 1);
+      for (const r of won) assert.equal(r.razorpayOrderId, gw.created[0].id, 'every success names the original Razorpay order');
+      for (const r of results.filter((x) => !x.success)) assert.equal(r.code, 'OWNER_ORDER_PREPARING');
+      assert.equal(repo.orders.get(draft.id).razorpayOrderId, gw.created[0].id);
+    }, GW);
+  });
+}
 
 test('a code whose order was paid, refunded or failed is refused', async () => {
   for (const status of ['paid', 'provisioning', 'fulfilled', 'refunded', 'failed', 'cancelled']) {
@@ -333,27 +365,31 @@ test('Local file repository: insertIfAbsent and attach are single-winner', async
 });
 
 /** Mock Razorpay Orders API: records every POST /v1/orders and answers GET /v1/orders?receipt=. */
-function mockGateway({ delayMs = 0, loseCreateResponses = 0, lookupFails = false } = {}) {
+function mockGateway({ delayMs = 0, loseCreateResponses = 0, lookupFails = false, rejectBeforeCreate = 0 } = {}) {
   const created = [];
   let lose = loseCreateResponses;
+  let reject = rejectBeforeCreate;
+  const stats = { lookups: 0 };
   const fetchFn = async (url, init = {}) => {
     await tick();
     const u = new URL(String(url));
     if (!u.hostname.endsWith('razorpay.com')) throw new Error('unexpected host ' + u.hostname);
     if ((init.method || 'GET') === 'POST') {
       if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+      if (reject > 0) { reject--; return new Response('{"error":{"code":"SERVER_ERROR"}}', { status: 503 }); }
       const body = JSON.parse(init.body);
       const o = { id: `order_rzp_${created.length + 1}`, entity: 'order', amount: body.amount, currency: body.currency, receipt: body.receipt, notes: body.notes, status: 'created' };
       created.push(o);
       if (lose > 0) { lose--; throw new Error('socket hang up after the gateway created the order'); }
       return new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } });
     }
+    stats.lookups++;
     if (lookupFails) return new Response('{"error":{}}', { status: 502 });
     const receipt = u.searchParams.get('receipt');
     const items = created.filter((o) => o.receipt.includes(receipt)); // docs: "contains"; client checks exact
     return new Response(JSON.stringify({ entity: 'collection', count: items.length, items }), { status: 200, headers: { 'content-type': 'application/json' } });
   };
-  return { created, fetchFn };
+  return { created, fetchFn, get lookups() { return stats.lookups; } };
 }
 const GW = { RAZORPAY_KEY_ID: 'rzp_test_gatewaymock', RAZORPAY_KEY_SECRET: 'gateway_mock_secret' };
 const makeStale = (repo, id) => {
