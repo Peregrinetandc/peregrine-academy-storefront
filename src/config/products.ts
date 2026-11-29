@@ -39,16 +39,16 @@ export const PRODUCT_CATALOG: Record<string, ProductCatalogItem> = {
     arabicName: 'دورة المحادثة باللهجة الإماراتية',
     badge: 'Video Course',
     headline: 'Structured Guided Video & Exercise Curriculum',
-    description: 'Study spoken Emirati Arabic with structured video lessons.',
+    description: 'Spoken Emirati Arabic, taught in Malayalam: an 8-week curriculum of video lessons, quizzes and assignments.',
     priceInr: 1499,
     isBundle: false,
     accessDurationMonths: 12,
     accessDestination: 'https://learn.peregrineacademy.in',
     features: [
-      'High-Definition Video Lessons',
-      'Structured Arabic Course Syllabus',
-      'Interactive Dialogue Labs & Speaking Assessments',
-      'Cultural Nuances & Etiquette for Professional Contexts in the UAE',
+      '8 modules, 26 learning activities',
+      '10 video lessons, 8 quizzes and 8 assignments',
+      'Taught in Malayalam',
+      '8-week structured curriculum',
       'Personal LMS Dashboard with one-year course access'
     ],
     specs: [
