@@ -442,3 +442,17 @@ test('gateway: a receipt that merely contains ours is ignored (exact match only)
     assert.equal(r.razorpayOrderId, 'order_rzp_2');
   }, GW);
 });
+
+test('gateway calls are time-bounded well inside the 2-minute recovery lease (Codex review)', async () => {
+  const { RAZORPAY_ORDER_TIMEOUT_MS } = await import('../src/lib/razorpay.ts');
+  assert.ok(2 * RAZORPAY_ORDER_TIMEOUT_MS <= 60_000, 'lookup + create must fit in half the lease');
+  const repo = racyRepo(); const gw = mockGateway(); const signals = [];
+  const fetchFn = (url, init = {}) => { signals.push(init.signal); return gw.fetchFn(url, init); };
+  await withOwnerEnv(repo, async () => {
+    const first = await handleCreateOrder(request, { ownerUatCode: code, fetchFn });
+    makeStale(repo, first.order.id);
+    await handleCreateOrder(request, { ownerUatCode: code, fetchFn });
+  }, GW);
+  assert.ok(signals.length >= 2);
+  for (const s of signals) assert.ok(s instanceof AbortSignal, 'every Razorpay call carries a timeout signal');
+});

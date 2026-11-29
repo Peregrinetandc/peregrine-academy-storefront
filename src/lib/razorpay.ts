@@ -53,6 +53,12 @@ export interface RazorpayPaymentResponse {
 }
 
 /**
+ * Upper bound for one Orders API call. Owner draft recovery leases a draft for 2 minutes, so lookup +
+ * create (2 x 20 s) always finish or fail inside the lease and a second recovery cannot overlap.
+ */
+export const RAZORPAY_ORDER_TIMEOUT_MS = 20_000;
+
+/**
  * Lists gateway orders whose receipt equals `receipt` exactly (GET /v1/orders?receipt=...).
  * Used before re-creating an order for an interrupted owner draft, so a gateway order created by an
  * earlier attempt whose response was lost is reused instead of duplicated. Throws on any failure.
@@ -66,6 +72,7 @@ export async function findRazorpayOrdersByReceipt(params: {
   const doFetch = fetchFn || fetch;
   const res = await doFetch(`https://api.razorpay.com/v1/orders?receipt=${encodeURIComponent(receipt)}&count=100`, {
     method: 'GET',
+    signal: AbortSignal.timeout(RAZORPAY_ORDER_TIMEOUT_MS),
     headers: { 'Authorization': authHeader }
   });
   const data: any = await res.json().catch(() => null);
@@ -117,6 +124,7 @@ export async function createRazorpayOrder(
 
   const res = await doFetch('https://api.razorpay.com/v1/orders', {
     method: 'POST',
+    signal: AbortSignal.timeout(RAZORPAY_ORDER_TIMEOUT_MS),
     headers: {
       'Authorization': authHeader,
       'Content-Type': 'application/json'
