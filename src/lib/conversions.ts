@@ -20,6 +20,11 @@ export function purchaseEventId(order: Pick<StorefrontOrder, 'orderNumber'>): st
   return order.orderNumber;
 }
 
+/** Owner acceptance-test orders: flagged at creation (metadata.ownerUat) and numbered PRGN-UAT-*. */
+export function isOwnerUatOrder(order: Pick<StorefrontOrder, 'orderNumber' | 'metadata'>): boolean {
+  return Boolean((order.metadata as any)?.ownerUat) || /^PRGN-UAT-/i.test(order.orderNumber || '');
+}
+
 function sha256(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
@@ -77,6 +82,8 @@ export async function reportVerifiedPurchase(
     if (!pixelId || !token) return { sent: false, reason: 'not_configured' };
     if (!PAID_STATUSES.has(order.status) || !order.razorpayPaymentId) return { sent: false, reason: 'not_verified' };
     if (order.amountInr <= 0) return { sent: false, reason: 'zero_value' };
+    // Owner acceptance-test purchases are never reported as advertising conversions.
+    if (isOwnerUatOrder(order)) return { sent: false, reason: 'owner_uat' };
     // No purchase event and no customer data leave the server unless consent was explicitly granted.
     const consent = ((order.metadata as any)?.attribution || {}).consent;
     if (consent !== 'granted') return { sent: false, reason: consent === 'denied' ? 'consent_denied' : 'consent_not_granted' };

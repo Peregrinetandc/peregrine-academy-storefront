@@ -203,3 +203,48 @@ describe('Server-side Meta Conversions API', () => {
     assert.match(tracker, /const transactionId = order\?\.orderNumber/);
   });
 });
+
+describe('Owner acceptance-test purchases are excluded from advertising measurement', () => {
+  test('Server: owner UAT orders (flag or PRGN-UAT- number) never reach Meta CAPI', async () => {
+    const prev = { ...process.env };
+    try {
+      process.env.CONTEXT = 'production';
+      delete process.env.PEREGRINE_ENVIRONMENT;
+      process.env.META_PIXEL_ID = '123'; process.env.META_CAPI_ACCESS_TOKEN = 'tok';
+      let calls = 0;
+      const fetchFn = async () => { calls++; return { ok: true }; };
+      const base = {
+        orderNumber: 'PRGN-20261130-ABC123', status: 'fulfilled', razorpayPaymentId: 'pay_x', amountInr: 1998, currency: 'INR',
+        sku: 'SKU_BUNDLE_ALL_IN_ONE', customerEmail: 'buyer@example.com', metadata: { attribution: { consent: 'granted' } }
+      };
+      assert.equal((await reportVerifiedPurchase({ ...base, orderNumber: 'PRGN-UAT-7D49B49C' }, { fetchFn })).reason, 'owner_uat');
+      assert.equal((await reportVerifiedPurchase({ ...base, metadata: { ...base.metadata, ownerUat: true } }, { fetchFn })).reason, 'owner_uat');
+      assert.equal(calls, 0, 'nothing sent for owner tests');
+      assert.equal((await reportVerifiedPurchase(base, { fetchFn })).sent, true, 'a normal customer purchase is still reported');
+      assert.equal(calls, 1);
+    } finally {
+      process.env = prev;
+    }
+  });
+
+  test('Browser: no checkout or purchase events for owner tests; normal purchases unchanged', () => {
+    const owner = sandbox({ metaIds: ALL_IDS, consent: 'granted' });
+    owner.record();
+    owner.window.paTrack('purchase', null, { ...ORDER, orderNumber: 'PRGN-UAT-7D49B49C' });
+    assert.equal(owner.calls.filter((c) => c[0] === 'fbq').length, 0, 'PRGN-UAT order not tracked');
+
+    owner.session.set('peregrineOwnerUat', 'code');
+    owner.window.paTrack('begin_checkout', { sku: 'SKU_BUNDLE_ALL_IN_ONE', name: 'Bundle', priceInr: 1998 });
+    owner.window.paTrack('purchase', null, ORDER);
+    assert.equal(owner.calls.length, 0, 'owner tab sends nothing to any vendor');
+
+    const buyer = sandbox({ metaIds: ALL_IDS, consent: 'granted' });
+    buyer.record();
+    buyer.window.paTrack('purchase', null, ORDER);
+    const p = buyer.calls.find((c) => c[0] === 'fbq' && c[2] === 'Purchase');
+    assert.ok(p, 'normal Purchase still sent');
+    assert.equal(p[3].value, 499);
+    assert.equal(p[3].currency, 'INR');
+    assert.equal(p[4].eventID, ORDER.orderNumber, 'browser eventID = order number (dedup with CAPI)');
+  });
+});

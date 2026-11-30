@@ -142,8 +142,15 @@
     return [{ item_id: product.sku, item_name: product.name, price: Number(product.priceInr) || 0, quantity: 1 }];
   }
 
+  // Owner acceptance tests (code saved by /owner-uat in this tab, or a PRGN-UAT- order) are never measured.
+  function isOwnerTest(order) {
+    if (/^PRGN-UAT-/i.test(order?.orderNumber || '')) return true;
+    try { return Boolean(sessionStorage.getItem('peregrineOwnerUat')); } catch (_) { return false; }
+  }
+
   function track(eventName, product, order, attributionOverride) {
     if (consent !== 'granted') return;
+    if (isOwnerTest(order)) return;
     const attribution = attributionOverride || readAttribution();
     const sku = product?.sku || order?.sku || '';
     const name = product?.name || order?.items?.[0]?.name || '';
