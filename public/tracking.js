@@ -134,8 +134,13 @@
       type: 'contents',
       contents: [{ id: window.location.pathname, name: document.title, content_type: 'page' }]
     });
-    window.paTrack('view_item', window.paCurrentProduct || null, null, attribution);
+    // ViewContent needs the product the page shows; the page script sets it after this file runs.
+    const viewCurrent = () => { if (window.paCurrentProduct) window.paTrack('view_item', window.paCurrentProduct, null, attribution); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', viewCurrent);
+    else viewCurrent();
   }
+
+  const viewedSkus = new Set(); // one ViewContent per product per page load
 
   function productItem(product) {
     if (!product) return [];
@@ -151,6 +156,10 @@
   function track(eventName, product, order, attributionOverride) {
     if (consent !== 'granted') return;
     if (isOwnerTest(order)) return;
+    if (eventName === 'view_item') {
+      if (!product || !product.sku || viewedSkus.has(product.sku)) return;
+      viewedSkus.add(product.sku);
+    }
     const attribution = attributionOverride || readAttribution();
     const sku = product?.sku || order?.sku || '';
     const name = product?.name || order?.items?.[0]?.name || '';

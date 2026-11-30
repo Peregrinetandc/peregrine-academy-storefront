@@ -248,3 +248,16 @@ describe('Owner acceptance-test purchases are excluded from advertising measurem
     assert.equal(p[4].eventID, ORDER.orderNumber, 'browser eventID = order number (dedup with CAPI)');
   });
 });
+
+test('ViewContent: never without a product, once per product per page load, with price and INR', () => {
+  const sb = sandbox({ metaIds: ALL_IDS, consent: 'granted' });
+  sb.record();
+  sb.window.paTrack('view_item', null);
+  const bundle = { sku: 'SKU_BUNDLE_ALL_IN_ONE', name: 'Complete Package', priceInr: 1998 };
+  sb.window.paTrack('view_item', bundle);
+  sb.window.paTrack('view_item', bundle);
+  const views = sb.calls.filter((c) => c[0] === 'fbq' && c[2] === 'ViewContent');
+  assert.equal(views.length, 1);
+  assert.equal(views[0][3].value, 1998);
+  assert.equal(views[0][3].currency, 'INR');
+});
