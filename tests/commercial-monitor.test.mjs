@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fetchMeta, fetchRazorpay, fetchOrders } from '../src/lib/commercial/sources.ts';
 import { classifyPayments, checkFulfilment, computeDay, detectAlerts, buildReport, istParts } from '../src/lib/commercial/analysis.ts';
-import { runCommercialMonitor } from '../src/lib/commercial/monitor.ts';
+import { runCommercialMonitor, readHealth } from '../src/lib/commercial/monitor.ts';
 
 const ad = (id, name, date, spend, extra = {}) => ({ ad_id: id, ad_name: name, date_start: date, spend: String(spend), impressions: '4000', reach: '3000', inline_link_clicks: '60', inline_link_click_ctr: '1.5', cost_per_inline_link_click: '2.5', actions: [{ action_type: 'landing_page_view', value: '40' }, { action_type: 'offsite_conversion.fb_pixel_initiate_checkout', value: '3' }, ...(extra.purchases ? [{ action_type: 'offsite_conversion.fb_pixel_purchase', value: String(extra.purchases) }] : [])], action_values: extra.purchases ? [{ action_type: 'offsite_conversion.fb_pixel_purchase', value: String(extra.value) }] : [] });
 const ORDERS = [
@@ -149,4 +149,16 @@ test('run: website down and Meta auth failure raise RED alerts', async () => {
   const w = world({ siteDown: true, metaAuthFail: true });
   const r = await runCommercialMonitor(ENV, new Date('2026-12-04T10:22:00Z'), w.fetchFn);
   assert.equal(r.status, 'RED'); assert.ok(r.alerts.some((a) => /Website check failed/.test(a))); assert.ok(r.alerts.some((a) => /authentication\/permission failure/.test(a)));
+});
+
+test('Razorpay key id falls back to NEXT_PUBLIC_RAZORPAY_KEY_ID (production naming)', async () => {
+  const w = world(); const env = { ...ENV, RAZORPAY_KEY_ID: undefined, NEXT_PUBLIC_RAZORPAY_KEY_ID: 'rzp_live_pub' };
+  const r = await fetchRazorpay(env, '2026-12-03T00:00:00Z', '2026-12-05T00:00:00Z', w.fetchFn);
+  assert.equal(r.available, true);
+  assert.ok(w.calls.some((c) => c.headers.Authorization === 'Basic ' + Buffer.from('rzp_live_pub:RZP_SECRET').toString('base64')));
+});
+
+test('health reports missing tables instead of throwing', async () => {
+  const h = await readHealth(ENV, new Date(), world({ noTables: true }).fetchFn);
+  assert.equal(h.ok, false); assert.equal(h.reason, 'history tables not installed');
 });
