@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Peregrine — Commercial Operations</title>
+<style>
+  :root{--bg:#f6f5f1;--card:#fff;--ink:#1d2321;--mute:#6b716e;--line:#e3e1da;--green:#1f7a4d;--amber:#b7791f;--red:#b42318;--a1:#2f5d8a;--a2:#c06a2b}
+  @media (prefers-color-scheme:dark){:root{--bg:#141716;--card:#1c201f;--ink:#e9ebe8;--mute:#9aa29e;--line:#2c3230}}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+  header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--line)}
+  h1{font-size:17px;margin:0;font-weight:600}h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 10px;font-weight:600}
+  main{padding:20px 24px;max-width:1200px;margin:0 auto;display:grid;gap:16px}
+  .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .kpi .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.kpi .l{color:var(--mute);font-size:12px}.kpi .s{color:var(--mute);font-size:12px;margin-top:2px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--mute);font-weight:500}
+  td.n,th.n{text-align:right}.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;color:#fff}
+  .GREEN{background:var(--green)}.AMBER{background:var(--amber)}.RED{background:var(--red)}.INFO{background:var(--mute)}
+  .two{display:grid;gap:16px;grid-template-columns:1fr 1fr}@media(max-width:800px){.two{grid-template-columns:1fr}}
+  .bar{height:10px;border-radius:3px;background:var(--a1)}.bar.b{background:var(--a2)}.mute{color:var(--mute)}
+  #login{max-width:420px;margin:80px auto}input,button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}button{cursor:pointer;font-weight:600}
+  svg text{fill:var(--mute);font-size:11px}
+</style>
+</head>
+<body>
+<header><h1>Peregrine Academy — Commercial Operations</h1><div><span id="stamp" class="mute"></span> <button id="refresh" hidden>Refresh</button> <button id="logout" hidden>Sign out</button></div></header>
+<div id="login" class="card">
+  <h2>Management access</h2>
+  <p class="mute">Enter the management token. It is kept only in this browser tab and sent only to this site.</p>
+  <form id="f"><input id="tok" type="password" autocomplete="off" style="width:100%" placeholder="Management token"><p><button>Open dashboard</button> <span id="err" style="color:var(--red)"></span></p></form>
+</div>
+<main id="app" hidden></main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const inr = (x) => x == null ? 'unavailable' : '₹' + Number(x).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+  const num = (x, d = 0) => x == null ? 'unavailable' : Number(x).toLocaleString('en-IN', { maximumFractionDigits: d });
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ist = (iso) => iso ? new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : '–';
+  let token = ''; try { token = sessionStorage.getItem('pcm') || ''; } catch {}
+  async function load() {
+    const r = await fetch('/api/commercial/summary', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
+    if (r.status === 401) { try { sessionStorage.removeItem('pcm'); } catch {} token = ''; $('#err').textContent = 'Token not accepted.'; show(false); return; }
+    if (!r.ok) { $('#app').innerHTML = '<div class="card">Dashboard data unavailable (HTTP ' + r.status + ').</div>'; show(true); return; }
+    render(await r.json()); show(true);
+  }
+  function show(on) { $('#login').hidden = on; $('#app').hidden = !on; $('#refresh').hidden = !on; $('#logout').hidden = !on; }
+  function kpi(l, v, s = '') { return `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`; }
+  function render(d) {
+    const n = d.now || (d.reports && d.reports[0] && d.reports[0].payload) || {};
+    $('#stamp').textContent = n.generatedAt ? 'Data as of ' + ist(n.generatedAt) : '';
+    const ads = n.perAd || []; const a1 = ads.find((a) => a.name.startsWith('A1')); const a2 = ads.find((a) => a.name.startsWith('A2'));
+    const reports = (d.reports || []).slice().reverse();
+    const days = {}; for (const r of d.ads || []) { (days[r.report_date] ||= { spend: 0 }).spend += Number(r.spend_inr); }
+    for (const r of reports) { (days[r.report_date] ||= { spend: 0 }); days[r.report_date].rev = r.payload?.netCum; }
+    const keys = Object.keys(days).sort(); let prev = 0; const trend = keys.map((k) => { const cum = days[k].rev; const today = cum == null ? null : cum - prev; if (cum != null) prev = cum; return { k, spend: days[k].spend, rev: today }; });
+    const max = Math.max(1, ...trend.map((t) => Math.max(t.spend, t.rev || 0)));
+    const W = 560, H = 160, bw = Math.max(6, Math.min(28, (W - 40) / Math.max(1, trend.length) / 2.4));
+    const svg = `<svg viewBox="0 0 ${W} ${H + 24}" width="100%" role="img" aria-label="Daily ad spend and net revenue">${trend.map((t, i) => { const x = 30 + i * ((W - 40) / Math.max(1, trend.length)); const hs = t.spend / max * H, hr = (t.rev || 0) / max * H; return `<rect x="${x}" y="${H - hs}" width="${bw}" height="${hs}" fill="var(--a1)"><title>${t.k} spend ₹${t.spend.toFixed(0)}</title></rect><rect x="${x + bw + 2}" y="${H - hr}" width="${bw}" height="${hr}" fill="var(--green)"><title>${t.k} net revenue ${t.rev == null ? 'unavailable' : '₹' + t.rev.toFixed(0)}</title></rect><text x="${x}" y="${H + 16}">${t.k.slice(5)}</text>`; }).join('')}</svg>`;
+    const fn = n.funnel || {}; const steps = [['Impressions', fn.impressions], ['Link clicks', fn.linkClicks], ['Landing-page views', fn.lpv], ['Checkouts started', fn.checkouts], ['Meta purchases', fn.metaPurchases], ['Genuine orders', fn.genuineOrders]];
+    const fmax = Math.max(1, ...steps.map((s) => s[1] || 0));
+    const adRow = (a, cls) => a ? `<tr><td>${esc(a.name)}</td><td>${esc(a.status)}</td><td class="n">${inr(a.cum.spend)}</td><td class="n">${num(a.cum.impressions)}</td><td class="n">${num(a.cum.linkClicks)}</td><td class="n">${a.cum.impressions ? (a.cum.linkClicks / a.cum.impressions * 100).toFixed(2) + '%' : '–'}</td><td class="n">${a.cum.linkClicks ? inr(a.cum.spend / a.cum.linkClicks) : '–'}</td><td class="n">${num(a.cum.lpv)}</td><td class="n">${num(a.cum.checkouts)}</td><td class="n">${num(a.cum.purchases)}</td><td class="n">${a.cum.spend ? (a.cum.purchaseValue / a.cum.spend).toFixed(2) + 'x' : '–'}</td></tr>` : '';
+    const labels = { SKU_BOOK_KHALIJI_STORIES: 'Digital Reader', SKU_LMS_COURSE: 'Spoken Arabic Course', SKU_BUNDLE_ALL_IN_ONE: 'Complete Learning Package' };
+    $('#app').innerHTML = `
+      <div class="card" style="display:flex;gap:12px;align-items:center"><span class="pill ${esc(n.status || 'INFO')}">${esc(n.status || 'NO DATA')}</span><span>Sources — Meta: ${n.sources?.meta ? 'connected' : 'unavailable'} · Razorpay: ${n.sources?.razorpay ? 'connected' : 'unavailable'} · Orders: ${n.sources?.orders ? 'connected' : 'unavailable'} · Website: ${n.sources?.website ? 'up' : n.sources?.website === false ? 'DOWN' : 'unknown'}</span></div>
+      <div class="grid">
+        ${kpi("Today's genuine orders", num(n.ordersToday), inr(n.netToday) + ' net today')}
+        ${kpi('Total genuine orders', num(n.ordersCum), inr(n.grossCum) + ' gross')}
+        ${kpi('Net collected revenue', inr(n.netCum), 'refunds ' + inr(n.refundedCum))}
+        ${kpi('Ad spend (media)', inr(n.spendCum), 'today ' + inr(n.spendToday) + ' · +18% GST')}
+        ${kpi('CPA', n.cpaMeta != null ? inr(n.cpaMeta) : n.spendCum != null ? 'no purchases yet' : 'unavailable', 'blended ' + (n.cpaBlended != null ? inr(n.cpaBlended) : '–'))}
+        ${kpi('ROAS (Meta-attributed)', n.roas != null ? n.roas.toFixed(2) + 'x' : 'unavailable', 'blended ' + (n.blended != null ? n.blended.toFixed(2) + 'x' : '–') + ' · target 3x')}
+        ${kpi('Est. contribution', inr(n.contribution), 'not net profit')}
+        ${kpi('Prepaid balance', n.balance ? inr(n.balance.inr) : 'unavailable', n.balance ? (n.balance.source === 'api' ? 'from Meta API' : 'estimate') + (n.runwayDays != null ? ' · ~' + n.runwayDays.toFixed(1) + ' days' : '') : '')}
+      </div>
+      <div class="card"><h2>A1 vs A2 (since launch)</h2><table><tr><th>Ad</th><th>Status</th><th class="n">Spend</th><th class="n">Impr.</th><th class="n">Link clicks</th><th class="n">CTR</th><th class="n">CPC</th><th class="n">LPV</th><th class="n">Checkouts</th><th class="n">Purchases</th><th class="n">ROAS</th></tr>${adRow(a1)}${adRow(a2)}</table></div>
+      <div class="two">
+        <div class="card"><h2>Daily spend vs net revenue</h2>${svg}<div class="mute"><span style="color:var(--a1)">■</span> media spend <span style="color:var(--green)">■</span> net revenue</div></div>
+        <div class="card"><h2>Conversion funnel</h2><table>${steps.map(([l, v]) => `<tr><td style="width:40%">${l}</td><td><div class="bar" style="width:${v == null ? 0 : Math.max(2, v / fmax * 100)}%"></div></td><td class="n" style="width:20%">${num(v)}</td></tr>`).join('')}</table></div>
+      </div>
+      <div class="two">
+        <div class="card"><h2>Product performance</h2><table><tr><th>Product</th><th class="n">Orders</th><th class="n">Revenue</th></tr>${Object.entries(n.bySku || {}).map(([k, v]) => `<tr><td>${esc(labels[k] || k)}</td><td class="n">${v.orders}</td><td class="n">${inr(v.revenue)}</td></tr>`).join('') || '<tr><td colspan="3" class="mute">' + (n.bySku ? 'No genuine sales yet' : 'unavailable') + '</td></tr>'}</table>
+          <h2 style="margin-top:16px">Fulfilment</h2><table><tr><th>Order</th><th>Product</th><th>Status</th></tr>${(d.fulfilment || []).map((f) => `<tr><td>${esc(f.order_number)}</td><td>${esc(labels[f.sku] || f.sku)}</td><td>${f.ok ? 'OK' : '<span class="pill RED">PROBLEM</span> ' + esc((f.issues || []).join('; '))}</td></tr>`).join('') || '<tr><td colspan="3" class="mute">No genuine paid orders yet</td></tr>'}</table></div>
+        <div class="card"><h2>Recent alerts</h2><table>${(d.alerts || []).slice(0, 12).map((a) => `<tr><td><span class="pill ${esc(a.severity || 'INFO')}">${esc(a.severity || '')}</span></td><td>${esc(a.detail)}</td><td class="mute">${ist(a.created_at)}</td></tr>`).join('') || '<tr><td class="mute">No alerts</td></tr>'}</table></div>
+      </div>
+      <div class="card"><h2>System health — recent runs</h2><table><tr><th>Run (UTC hour)</th><th>Started</th><th>Status</th><th>Sources</th><th class="n">Alerts</th><th>Report</th></tr>${(d.runs || []).slice(0, 12).map((r) => `<tr><td>${esc(r.run_slot)}</td><td>${ist(r.started_at)}</td><td><span class="pill ${r.status === 'ok' ? 'GREEN' : r.status === 'partial' ? 'AMBER' : r.status === 'failed' ? 'RED' : 'INFO'}">${esc(r.status)}</span></td><td>${r.sources ? Object.entries(r.sources).map(([k, v]) => k + (v ? ' ✓' : ' ✗')).join(' ') : '–'}</td><td class="n">${r.alerts_sent}</td><td>${r.report_sent ? 'emailed' : ''}</td></tr>`).join('')}</table></div>
+      <div class="card"><h2>Daily reports</h2><table><tr><th>Date</th><th>Status</th><th class="n">Spend (cum.)</th><th class="n">Orders (cum.)</th><th class="n">Net revenue (cum.)</th><th>Emailed</th></tr>${(d.reports || []).map((r) => `<tr><td>${esc(r.report_date)}${r.backfilled ? ' <span class="mute">(recovered)</span>' : ''}</td><td><span class="pill ${esc(r.status)}">${esc(r.status)}</span></td><td class="n">${inr(r.payload?.spendCum)}</td><td class="n">${num(r.payload?.ordersCum)}</td><td class="n">${inr(r.payload?.netCum)}</td><td>${r.emailed_at ? ist(r.emailed_at) : '–'}</td></tr>`).join('')}</table></div>`;
+  }
+  $('#f').addEventListener('submit', (e) => { e.preventDefault(); token = $('#tok').value.trim(); $('#tok').value = ''; $('#err').textContent = ''; try { sessionStorage.setItem('pcm', token); } catch {} load(); });
+  $('#refresh').addEventListener('click', load);
+  $('#logout').addEventListener('click', () => { try { sessionStorage.removeItem('pcm'); } catch {} token = ''; show(false); });
+  if (token) load();
+})();
+</script>
+</body>
+</html>
