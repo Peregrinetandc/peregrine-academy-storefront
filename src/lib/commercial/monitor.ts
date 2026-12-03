@@ -8,7 +8,7 @@
  * If the monitoring tables are missing, it still alerts and reports (Resend idempotency keys prevent duplicates).
  */
 import { sendEmail } from '../email.ts';
-import { checkWebsite, fetchMeta, fetchOrders, fetchRazorpay, LAUNCH_AT, LAUNCH_DATE, type Env, type Fetch } from './sources.ts';
+import { fetchMeta, fetchOrders, fetchRazorpay, LAUNCH_AT, LAUNCH_DATE, type Env, type Fetch } from './sources.ts';
 import { addDays, buildReport, computeDay, detectAlerts, istParts, istTime, type Alert, type Inputs } from './analysis.ts';
 
 export const REPORT_MINUTE_IST = 19 * 60 + 52;
@@ -69,12 +69,14 @@ export async function runCommercialMonitor(env: Env = process.env as Env, now = 
 
   try {
     // 2. Sources (parallel, read-only). Razorpay is read since launch so cumulative figures never depend on earlier runs.
-    const [meta, orders, rzp, website] = await Promise.all([
+    // Website availability is checked externally (GitHub watchdog): a Netlify function cannot reliably probe its own domain.
+    const [meta, orders, rzp] = await Promise.all([
       fetchMeta(env, today, fetchFn), fetchOrders(env, fetchFn),
-      fetchRazorpay(env, new Date(Date.parse(LAUNCH_AT) - 6 * 3_600_000).toISOString(), now.toISOString(), fetchFn), checkWebsite(fetchFn)
+      fetchRazorpay(env, new Date(Date.parse(LAUNCH_AT) - 6 * 3_600_000).toISOString(), now.toISOString(), fetchFn)
     ]);
+    const website = null;
     const inp: Inputs = { meta, rzp, orders, website };
-    out.sources = { meta: meta.available, razorpay: rzp.available, orders: orders.available, website: website.up };
+    out.sources = { meta: meta.available, razorpay: rzp.available, orders: orders.available };
     const day = computeDay(today, inp, env, now);
 
     // 3. History (idempotent upserts keyed by natural ids).
