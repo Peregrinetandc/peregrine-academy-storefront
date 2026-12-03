@@ -115,8 +115,23 @@ export async function fetchMeta(env: Env, until: string, fetchFn: Fetch = fetch)
       account: { status: acct ? n(acct.account_status) : null, disableReason: acct ? n(acct.disable_reason) : null, balanceText, balanceInr: m ? Number(m[1]) : null, amountSpentInr: acct?.amount_spent != null ? n(acct.amount_spent) / 100 : null }
     };
   } catch (e: any) {
-    return { available: false, reason: scrub(String(e?.message || 'Meta request failed')), authFailure: Boolean(e?.auth) };
+    let reason = scrub(String(e?.message || 'Meta request failed'));
+    if (e?.auth) reason += await describeToken(token, v, fetchFn); // scope names only, never the token
+    return { available: false, reason, authFailure: Boolean(e?.auth) };
   }
+}
+
+/** On a permission error: which identity and scopes the token carries (non-secret), to pinpoint the missing grant. */
+async function describeToken(token: string, v: string, fetchFn: Fetch): Promise<string> {
+  try {
+    const headers = { Authorization: `Bearer ${token}` };
+    const [me, perms] = await Promise.all([
+      getJson(`https://graph.facebook.com/${v}/me?fields=id,name`, headers, fetchFn, 'Meta', 0).catch(() => null),
+      getJson(`https://graph.facebook.com/${v}/me/permissions`, headers, fetchFn, 'Meta', 0).catch(() => null)
+    ]);
+    const scopes = Array.isArray(perms?.data) ? perms.data.map((p: any) => `${p.permission}${p.status === 'granted' ? '' : `(${p.status})`}`).join(',') : 'unknown';
+    return ` [token identity ${me?.id || 'unknown'}; scopes: ${scopes || 'none'}]`;
+  } catch { return ''; }
 }
 
 export type RzpPayment = { id: string; orderId: string | null; status: string; method: string | null; amountInr: number; feeInr: number | null; taxInr: number | null; createdAt: string; amountRefundedInr: number; errorReason: string | null };
