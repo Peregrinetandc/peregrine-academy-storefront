@@ -145,10 +145,23 @@ test('run: works without monitoring tables (alerts + report still sent, idempote
   assert.ok(w.emails.every((e) => !JSON.stringify(e).includes('SECRET')));
 });
 
-test('run: website down and Meta auth failure raise RED alerts', async () => {
-  const w = world({ siteDown: true, metaAuthFail: true });
+test('run: Meta auth failure raises a RED alert (no token in text) and the function does not probe its own site', async () => {
+  const w = world({ metaAuthFail: true });
   const r = await runCommercialMonitor(ENV, new Date('2026-12-04T10:22:00Z'), w.fetchFn);
-  assert.equal(r.status, 'RED'); assert.ok(r.alerts.some((a) => /Website check failed/.test(a))); assert.ok(r.alerts.some((a) => /authentication\/permission failure/.test(a)));
+  assert.equal(r.status, 'RED'); assert.ok(r.alerts.some((a) => /authentication\/permission failure/.test(a)));
+  assert.ok(!w.calls.some((c) => c.u.startsWith('https://peregrineacademy.in')));
+  assert.ok(r.alerts.every((a) => !a.includes('METATOKEN')));
+});
+
+test('Meta permission failure reports token identity and scopes', async () => {
+  const f = async (url) => {
+    const u = String(url);
+    if (u.includes('/me/permissions')) return Response.json({ data: [{ permission: 'ads_management', status: 'granted' }, { permission: 'ads_read', status: 'declined' }] });
+    if (u.includes('/me?')) return Response.json({ id: '61596979804313', name: 'Conversions API System User' });
+    return new Response(JSON.stringify({ error: { code: 10, message: '(#10) Permission Denied' } }), { status: 400 });
+  };
+  const m = await fetchMeta(ENV, '2026-12-04', f);
+  assert.equal(m.authFailure, true); assert.match(m.reason, /61596979804313/); assert.match(m.reason, /ads_management,ads_read\(declined\)/); assert.doesNotMatch(m.reason, /METATOKEN/);
 });
 
 test('Razorpay key id falls back to NEXT_PUBLIC_RAZORPAY_KEY_ID (production naming)', async () => {
