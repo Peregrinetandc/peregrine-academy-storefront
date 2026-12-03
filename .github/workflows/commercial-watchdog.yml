@@ -1,0 +1,25 @@
+# Independent watchdog for the Netlify commercial monitor (free on public repositories).
+# Fails — and GitHub emails the repository owner — if the website is down or the monitor has not
+# completed a successful run for 150 minutes. Reads only public, non-commercial health data; no secrets.
+name: commercial-watchdog
+on:
+  schedule:
+    - cron: '41 */2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Website and monitor health
+        run: |
+          set -u
+          fail=0
+          home=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 --retry 2 https://peregrineacademy.in/)
+          echo "homepage HTTP $home"; [ "$home" = "200" ] || fail=1
+          body=$(curl -s --max-time 20 --retry 2 https://peregrineacademy.in/api/commercial/health || true)
+          echo "monitor health: $body"
+          echo "$body" | grep -q '"ok":true' || fail=1
+          exit $fail
