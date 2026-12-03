@@ -125,7 +125,7 @@ export type RazorpayData = { available: true; payments: RzpPayment[]; refunds: R
 
 /** Razorpay Payments + Refunds listing (GET only). Razorpay keys are not scope-restricted, so this runs only server-side. */
 export async function fetchRazorpay(env: Env, fromIso: string, toIso: string, fetchFn: Fetch = fetch): Promise<RazorpayData> {
-  const id = env.RAZORPAY_KEY_ID; const secret = env.RAZORPAY_KEY_SECRET;
+  const id = env.RAZORPAY_KEY_ID || env.NEXT_PUBLIC_RAZORPAY_KEY_ID; const secret = env.RAZORPAY_KEY_SECRET;
   if (!id || !secret) return { available: false, reason: 'Razorpay keys not configured' };
   const headers = { Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString('base64')}` };
   const from = Math.floor(Date.parse(fromIso) / 1000); const to = Math.floor(Date.parse(toIso) / 1000);

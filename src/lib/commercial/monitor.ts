@@ -165,7 +165,9 @@ export async function readDashboard(env: Env = process.env as Env, fetchFn: Fetc
 
 export async function readHealth(env: Env = process.env as Env, now = new Date(), fetchFn: Fetch = fetch) {
   const store = new Store(env, fetchFn);
-  const runs: any[] = (await store.req('commercial_runs?select=started_at,status&status=in.(ok,partial)&order=started_at.desc&limit=1', { method: 'GET' })) || [];
+  let runs: any[] = [];
+  try { runs = (await store.req('commercial_runs?select=started_at,status&status=in.(ok,partial)&order=started_at.desc&limit=1', { method: 'GET' })) || []; }
+  catch (e) { if (isMissingTable(e)) return { ok: false, lastSuccessfulRunMinutesAgo: null, lastStatus: null, reason: 'history tables not installed' }; throw e; }
   const age = runs[0] ? Math.round((now.getTime() - Date.parse(runs[0].started_at)) / 60_000) : null;
   return { ok: age !== null && age <= 150, lastSuccessfulRunMinutesAgo: age, lastStatus: runs[0]?.status || null };
 }
