@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { PRODUCT_CATALOG } from '../config/products.ts';
+import { resolvePromotion, type PromotionResult } from '../config/promotions.ts';
 import { type StorefrontOrder, type OrderItem, transitionOrder } from '../lib/order-state-machine.ts';
 import {
   verifyRazorpayPaymentSignature,
@@ -85,6 +86,8 @@ export interface CreateOrderRequest {
   customerEmail: string;
   customerName: string;
   customerPhone?: string;
+  /** Optional offer code. The server alone decides the price; any client amount is ignored. */
+  promoCode?: string;
   metadata?: Record<string, any>;
 }
 
@@ -131,6 +134,10 @@ export function sanitizeAttribution(input: unknown): Record<string, string> {
     if (typeof v === 'string' && v.trim()) out[key] = v.trim().slice(0, 200);
   }
   return out;
+}
+
+function pickConsent(a: Record<string, string>): Record<string, string> {
+  return a.consent ? { consent: a.consent } : {};
 }
 
 export function resolveProvisioningOptions(config?: OrderApiConfig): ProvisioningOptions {
@@ -219,7 +226,8 @@ export async function handleCreateOrder(
   testMode?: boolean;
   isPaused?: boolean;
   salesPaused?: boolean;
-  code?: 'SALES_PAUSED' | 'ALREADY_PURCHASED' | 'DELIVERY_PENDING' | 'CHECKOUT_UNAVAILABLE' | 'OWNER_CODE_USED' | 'OWNER_ORDER_PREPARING';
+  code?: 'SALES_PAUSED' | 'ALREADY_PURCHASED' | 'DELIVERY_PENDING' | 'CHECKOUT_UNAVAILABLE' | 'OWNER_CODE_USED' | 'OWNER_ORDER_PREPARING'
+    | 'PROMO_INVALID' | 'PROMO_EXPIRED' | 'PROMO_NOT_STARTED' | 'PROMO_WRONG_PRODUCT' | 'PROMO_ALREADY_USED';
   error?: string;
   replayed?: boolean;
 }> {
@@ -270,6 +278,21 @@ export async function handleCreateOrder(
     };
   }
 
+  // Offer pricing is resolved on the server from the code alone. An invalid or expired code is refused
+  // outright: it never silently falls back to the regular price.
+  let promo: Extract<PromotionResult, { ok: true }> | null = null;
+  if (typeof req.promoCode === 'string' && req.promoCode.trim()) {
+    if (ownerUatRedemption) {
+      return { success: false, code: 'PROMO_INVALID', error: 'Offer codes cannot be combined with an owner test order.', order: null as any, razorpayOrderId: '' };
+    }
+    const resolved = resolvePromotion(req.promoCode, catalogItem.sku);
+    if (!resolved.ok) {
+      return { success: false, code: resolved.code, error: resolved.error, order: null as any, razorpayOrderId: '' };
+    }
+    promo = resolved;
+  }
+  const payableInr = promo ? promo.payableInr : catalogItem.priceInr;
+
   const ownerKey = ownerUatRedemption ? ownerUatOrderKey(String(config?.ownerUatCode || '')) : null;
   const orderId = ownerKey ? ownerKey.orderId : crypto.randomUUID();
   const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
@@ -313,7 +336,7 @@ export async function handleCreateOrder(
       sku: catalogItem.sku,
       name: catalogItem.name,
       targetPlatform: platform,
-      unitPriceInr: catalogItem.priceInr,
+      unitPriceInr: payableInr,
       quantity: 1,
       provisioningStatus: 'pending',
       retryCount: 0
@@ -341,11 +364,14 @@ export async function handleCreateOrder(
     if (conflict.kind === 'delivery_pending') {
       return { success: false, code: 'DELIVERY_PENDING', error: conflict.message, order: null as any, razorpayOrderId: '' };
     }
+    if (promo?.promotion.oncePerCustomer && existing.some((o) => (o.metadata as any)?.promotion?.code === promo!.promotion.code)) {
+      return { success: false, code: 'PROMO_ALREADY_USED', error: 'This student offer has already been used with this email address. You have not been charged.', order: null as any, razorpayOrderId: '' };
+    }
   }
 
   const keyId = config?.razorpayKeyId || process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
   const keySecret = config?.razorpayKeySecret || process.env.RAZORPAY_KEY_SECRET;
-  const amountInSubunits = catalogItem.priceInr * 100;
+  const amountInSubunits = payableInr * 100;
   let razorpayOrderId = '';
   let isTestMode = false;
 
@@ -466,14 +492,26 @@ export async function handleCreateOrder(
     customerPhone: req.customerPhone?.trim(),
     sku: catalogItem.sku,
     items,
-    amountInr: catalogItem.priceInr,
+    amountInr: payableInr,
     currency: 'INR',
     status: 'draft',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     metadata: {
       // Client input is never trusted for internal flags: only known attribution keys are stored.
-      attribution: sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution),
+      // Offer orders carry the offer's own attribution (consent kept), never client ad identifiers.
+      attribution: promo
+        ? { ...promo.promotion.attribution, ...pickConsent(sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution)) }
+        : sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution),
+      ...(promo ? {
+        promotion: {
+          campaign: promo.promotion.campaign,
+          code: promo.promotion.code,
+          originalPriceInr: promo.originalPriceInr,
+          discountInr: promo.discountInr,
+          payableInr: promo.payableInr
+        }
+      } : {}),
       allowPausedBundleForTesting: Boolean(config?.allowPausedBundleForTesting),
       // Recorded so reports can exclude Razorpay test-mode orders and staging data.
       paymentMode: isTestMode ? 'test' : 'live',
@@ -536,7 +574,8 @@ export async function handleCreateOrder(
         notes: {
           storefront_order_id: orderId,
           sku: catalogItem.sku,
-          customer_email: req.customerEmail.trim().toLowerCase()
+          customer_email: req.customerEmail.trim().toLowerCase(),
+          ...(promo ? { campaign: promo.promotion.campaign, promo_code: promo.promotion.code } : {})
         },
         keyId,
         keySecret,

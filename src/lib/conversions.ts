@@ -84,6 +84,8 @@ export async function reportVerifiedPurchase(
     if (order.amountInr <= 0) return { sent: false, reason: 'zero_value' };
     // Owner acceptance-test purchases are never reported as advertising conversions.
     if (isOwnerUatOrder(order)) return { sent: false, reason: 'owner_uat' };
+    // Privately shared offer sales (e.g. student offers) are not advertising conversions.
+    if ((order.metadata as any)?.promotion?.campaign) return { sent: false, reason: 'private_offer' };
     // No purchase event and no customer data leave the server unless consent was explicitly granted.
     const consent = ((order.metadata as any)?.attribution || {}).consent;
     if (consent !== 'granted') return { sent: false, reason: consent === 'denied' ? 'consent_denied' : 'consent_not_granted' };

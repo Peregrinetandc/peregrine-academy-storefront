@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#064e3b">
+<title>Student Offer: Spoken Arabic Digital Reader | Peregrine Academy</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="stylesheet" href="/assets/css/pages.css">
+<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f8fafc;color:#0f172a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+  header{background:#0f172a;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+  header img{height:30px;width:auto}
+  header strong{font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+  main{max-width:30rem;margin:0 auto;padding:16px}
+  section{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:18px;margin-bottom:14px}
+  #tag{display:inline-block;background:#fef3c7;color:#92400e;font-weight:700;font-size:12px;padding:3px 10px;border-radius:999px}
+  h1{font-size:22px;margin:10px 0 4px;line-height:1.25}
+  #sub{color:#475569;font-size:14px;margin:0 0 14px}
+  #prices{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  #price-now{font-size:34px;font-weight:800;color:#064e3b}
+  #price-was{font-size:17px;color:#64748b;text-decoration:line-through}
+  #save{background:#dcfce7;color:#166534;font-weight:700;font-size:13px;padding:2px 8px;border-radius:6px}
+  #deadline{margin:10px 0 0;font-size:14px;color:#9a3412;font-weight:600}
+  ul{list-style:disc;padding-left:20px;margin:8px 0 0;font-size:14px;color:#334155}
+  label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+  input{width:100%;min-height:48px;padding:10px 12px;font-size:16px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
+  input:focus{outline:2px solid #059669;border-color:#059669}
+  #hint{font-size:12px;color:#64748b;margin:6px 0 0}
+  #pay{margin-top:16px;width:100%;min-height:54px;border:0;border-radius:12px;background:#064e3b;color:#fff;font-size:18px;font-weight:800;cursor:pointer}
+  #pay:disabled{background:#94a3b8;cursor:not-allowed}
+  #err{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#fef2f2;color:#991b1b;font-size:14px}
+  #err a{color:#991b1b;font-weight:700}
+  #done{display:none}
+  #done h2{margin:0 0 6px;color:#064e3b}
+  #start{display:block;text-align:center;margin-top:14px;min-height:52px;line-height:52px;border-radius:12px;background:#064e3b;color:#fff;font-weight:800;text-decoration:none;font-size:17px}
+  #fine{font-size:12px;color:#64748b}
+  #fine a{color:#475569}
+</style>
+</head>
+<body>
+<header>
+  <img src="/images/peregrine-logo-240.webp" width="240" height="174" alt="Peregrine Academy">
+  <strong>Peregrine Academy</strong>
+</header>
+<main>
+  <section id="offer">
+    <span id="tag">Student offer</span>
+    <h1>Spoken Arabic Digital Reader</h1>
+    <p id="sub">Learn Gulf Arabic through 40 story lessons. Lifetime access.</p>
+    <div id="prices">
+      <span id="price-now">₹130</span>
+      <span id="price-was">₹499</span>
+      <span id="save">You save ₹369</span>
+    </div>
+    <p id="deadline">Offer ends 11 December 2026, 11:59 PM IST</p>
+    <ul>
+      <li>40 story-based lessons</li>
+      <li>950 Emirati-dialect audio clips using AI neural voices</li>
+      <li>Word-by-word breakdown, grammar and culture notes</li>
+      <li>Lifetime access on phone, tablet and computer</li>
+    </ul>
+  </section>
+
+  <section id="form-card">
+    <form id="f" novalidate>
+      <label for="name">Full name</label>
+      <input id="name" autocomplete="name" required>
+      <label for="email">Email</label>
+      <input id="email" type="email" inputmode="email" autocomplete="email" required>
+      <p id="hint">Already have a Peregrine Reader account? Use the same email and sign in with it when you open the Reader; no second account is needed.</p>
+      <label for="phone">Phone (optional)</label>
+      <input id="phone" type="tel" inputmode="tel" autocomplete="tel">
+      <button id="pay" type="submit">Buy Now — ₹130</button>
+      <div id="err" role="alert"></div>
+    </form>
+  </section>
+
+  <section id="done" aria-live="polite">
+    <h2>Payment verified</h2>
+    <p id="done-msg">Your Digital Reader access is ready. Open it below and sign in or create your Reader account with this email to activate lifetime access. We have also emailed you this link.</p>
+    <p id="done-ref" style="font-size:12px;color:#64748b"></p>
+    <a id="start" href="https://arabic.peregrineacademy.in" target="_blank" rel="noopener">Open the Digital Reader &rarr;</a>
+  </section>
+
+  <p id="fine">₹130 is the total payable, paid securely through Razorpay. One student-offer purchase per email address. This offer is shared privately with students and is not listed on our website; anyone with this link can use it until it ends. <a href="/terms-and-conditions">Terms</a> · <a href="/refund-cancellation-policy">Refunds</a> · <a href="mailto:hello@peregrinehub.com">hello@peregrinehub.com</a></p>
+</main>
+<script>
+(function () {
+  var PROMO_CODE = 'MESREADER130';
+  var SKU = 'SKU_BOOK_KHALIJI_STORIES';
+  var ENDS_AT = Date.parse('2026-12-11T23:59:59.999+05:30');
+  var LABEL = 'Buy Now — ₹130';
+  var form = document.getElementById('f');
+  var btn = document.getElementById('pay');
+  var err = document.getElementById('err');
+  var busy = false;
+
+  function showError(html) { err.innerHTML = html; err.style.display = 'block'; }
+  function reset() { busy = false; btn.disabled = false; btn.textContent = LABEL; }
+  function esc(s) { return String(s || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ended() {
+    btn.disabled = true; btn.textContent = 'Offer ended';
+    document.getElementById('deadline').textContent = 'This student offer ended on 11 December 2026.';
+  }
+  if (Date.now() > ENDS_AT) ended();
+
+  function waitForRazorpay(ms) {
+    return new Promise(function (resolve) {
+      var start = Date.now();
+      (function poll() {
+        if (typeof window.Razorpay === 'function') return resolve(true);
+        if (Date.now() - start > ms) return resolve(false);
+        setTimeout(poll, 100);
+      })();
+    });
+  }
+
+  function showDone(order, pending) {
+    document.getElementById('offer').style.display = 'none';
+    document.getElementById('form-card').style.display = 'none';
+    document.getElementById('done').style.display = 'block';
+    document.getElementById('done-ref').textContent = 'Order ' + order.orderNumber;
+    var item = (order.items || []).find(function (i) { return i.targetPlatform === 'BOOK_READER'; });
+    var url = (item && /^https:\/\//.test(item.claimUrl || '')) ? item.claimUrl : 'https://arabic.peregrineacademy.in';
+    document.getElementById('start').href = url;
+    if (pending) {
+      document.getElementById('done-msg').textContent = 'Your payment of ₹' + order.amountInr + ' is confirmed. Your Reader access link is being prepared and will be emailed to you shortly. If it has not arrived within an hour, contact hello@peregrinehub.com with your order number.';
+    }
+  }
+
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (busy) return;
+    err.style.display = 'none';
+    if (Date.now() > ENDS_AT) return ended();
+    var name = document.getElementById('name').value.trim();
+    var email = document.getElementById('email').value.trim();
+    var phone = document.getElementById('phone').value.trim();
+    if (!name) { showError('Please enter your full name.'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('Please enter a valid email address.'); return; }
+    if (phone && !/^\+?[0-9\s\-]{7,16}$/.test(phone)) { showError('Please enter a valid phone number or leave it blank.'); return; }
+
+    busy = true; btn.disabled = true; btn.textContent = 'Preparing secure payment…';
+    try {
+      if (!(await waitForRazorpay(8000))) throw new Error('The payment window could not load. Check your connection and try again. You have not been charged.');
+      var res = await fetch('/api/order/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sku: SKU, promoCode: PROMO_CODE, customerName: name, customerEmail: email, customerPhone: phone })
+      });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok || !data.success) {
+        if (data.code === 'PROMO_EXPIRED') { ended(); }
+        var msg = esc(data.error || 'Checkout is temporarily unavailable. You have not been charged.');
+        if (data.code === 'ALREADY_PURCHASED' || data.code === 'DELIVERY_PENDING') msg += ' <a href="/#recover-access">Email my access links</a>';
+        if (data.supportRef) msg += ' (Ref: ' + esc(data.supportRef) + ')';
+        showError(msg);
+        if (data.code !== 'PROMO_EXPIRED') reset();
+        return;
+      }
+      var rzp = new window.Razorpay({
+        key: data.razorpayKeyId,
+        amount: data.amountInSubunits,
+        currency: data.currency || 'INR',
+        name: 'Peregrine Academy',
+        description: 'Spoken Arabic Digital Reader (student offer)',
+        order_id: data.razorpayOrderId,
+        prefill: { name: name, email: email, contact: phone },
+        theme: { color: '#064e3b' },
+        handler: async function (r) {
+          btn.textContent = 'Verifying payment…';
+          try {
+            var vr = await fetch('/api/order/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ orderId: data.order.id, razorpayOrderId: r.razorpay_order_id, razorpayPaymentId: r.razorpay_payment_id, razorpaySignature: r.razorpay_signature, consent: 'denied' })
+            });
+            var vd = await vr.json().catch(function () { return {}; });
+            if (vd.paymentVerified === true && vd.order) {
+              showDone(vd.order, vd.fulfillmentStatus === 'provisioning' || vd.fulfillmentStatus === 'paid' || !vd.success);
+              return;
+            }
+            showError(esc(vd.error || 'We could not confirm the payment yet.') + (vd.supportRef ? ' (Ref: ' + esc(vd.supportRef) + ')' : '') + ' If money was debited, your access will be activated automatically; otherwise contact <a href="mailto:hello@peregrinehub.com">hello@peregrinehub.com</a>.');
+          } catch (_) {
+            showError('We could not reach the server to confirm your payment. If money was debited, your access will be activated automatically and emailed to you.');
+          }
+          reset();
+        },
+        modal: { ondismiss: reset }
+      });
+      rzp.on('payment.failed', function (resp) {
+        showError('<strong>Payment failed:</strong> ' + esc((resp.error && resp.error.description) || 'Transaction declined.') + ' You can try again.');
+        reset();
+      });
+      rzp.open();
+    } catch (ex) {
+      showError(esc(ex.message || 'Something went wrong. You have not been charged.'));
+      reset();
+    }
+  });
+})();
+</script>
+</body>
+</html>
