@@ -1,11 +1,12 @@
-// MES student offer: Digital Reader at ₹130 (13000 paise) via MESREADER130, until 18 Dec 2026 23:59:59 IST.
+// MES student offer: Digital Reader at ₹130 (13000 paise) via MESREADER130; open until explicitly closed via STUDENT_OFFER_ENABLED.
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, memoryOrderLedger } from '../src/api/orders.ts';
-import { resolvePromotion, PROMOTIONS } from '../src/config/promotions.ts';
+import { resolvePromotion, isPromotionEnabled, PROMOTIONS } from '../src/config/promotions.ts';
 import { PRODUCT_CATALOG } from '../src/config/products.ts';
+import { findOwnershipConflict } from '../src/lib/payment-ledger.ts';
 import { reportVerifiedPurchase } from '../src/lib/conversions.ts';
 
 const KEY_ID = 'rzp_test_student_offer';
@@ -108,37 +109,56 @@ describe('MES student Reader offer', () => {
     assert.deepEqual(bundle.order.items.map((i) => i.targetPlatform), ['LMS', 'BOOK_READER']);
   });
 
-  test('expiry: valid on 15 Dec and until 18 Dec 2026 23:59:59 IST (18:29:59Z); rejected afterwards', async () => {
-    assert.equal(new Date('2026-12-18T23:59:59+05:30').getTime(), new Date('2026-12-18T18:29:59Z').getTime());
-    assert.equal(resolvePromotion('MESREADER130', READER, new Date('2026-12-15T07:32:00+05:30')).ok, true);
-    assert.equal(resolvePromotion('MESREADER130', READER, new Date('2026-12-18T23:59:59+05:30')).ok, true);
-    assert.equal(resolvePromotion('MESREADER130', READER, new Date('2026-12-18T18:29:59Z')).ok, true);
-    assert.equal(resolvePromotion('MESREADER130', READER, new Date('2026-12-18T23:59:59.999+05:30')).ok, true);
-
-    const lateIst = resolvePromotion('MESREADER130', READER, new Date('2026-12-19T00:00:00+05:30'));
-    assert.equal(lateIst.ok, false);
-    assert.equal(lateIst.code, 'PROMO_EXPIRED');
-
-    const lateUtc = resolvePromotion('MESREADER130', READER, new Date('2026-12-18T18:30:00Z'));
-    assert.equal(lateUtc.ok, false);
-    assert.equal(lateUtc.code, 'PROMO_EXPIRED');
+  test('no automatic date expiry: valid on 15 Dec, 19 Dec, and future dates while enabled', async () => {
+    assert.equal(PROMOTIONS[0].endsAt, null);
+    for (const ts of ['2026-12-15T07:41:00+05:30', '2026-12-18T23:59:59+05:30', '2026-12-19T00:00:00+05:30', '2027-06-01T00:00:00+05:30', '2030-01-01T00:00:00Z']) {
+      const r = resolvePromotion('MESREADER130', READER, new Date(ts), {});
+      assert.equal(r.ok, true, ts);
+      assert.equal(r.payableInr, 130);
+    }
 
     const gw = gateway();
-    const beforeClose = await withNow(new Date('2026-12-18T23:59:59+05:30'), () => createOffer({}, { fetchFn: gw.fetchFn }));
-    assert.equal(beforeClose.success, true);
-    assert.equal(beforeClose.amountInSubunits, 13000);
+    const futureOrder = await withNow(new Date('2027-01-15T12:00:00+05:30'), () => createOffer({}, { fetchFn: gw.fetchFn }));
+    assert.equal(futureOrder.success, true);
+    assert.equal(futureOrder.amountInSubunits, 13000);
     assert.equal(gw.calls.length, 1);
+  });
 
-    const afterClose = await withNow(new Date('2026-12-19T00:00:00+05:30'), () => createOffer({}, { fetchFn: gw.fetchFn }));
-    assert.equal(afterClose.success, false);
-    assert.equal(afterClose.code, 'PROMO_EXPIRED');
-    assert.equal(gw.calls.length, 1, 'no gateway order after expiry');
+  test('server-side kill switch (STUDENT_OFFER_ENABLED): closes new discounted orders without falling back', async () => {
+    const offer = PROMOTIONS[0];
+    assert.equal(offer.enabledEnvVar, 'STUDENT_OFFER_ENABLED');
+    for (const v of [undefined, '', 'true', 'TRUE', '1', 'on', 'yes', 'enabled']) {
+      assert.equal(isPromotionEnabled(offer, v === undefined ? {} : { STUDENT_OFFER_ENABLED: v }), true, String(v));
+    }
+    for (const v of ['false', 'FALSE', '0', 'off', 'no', 'disabled', 'ture']) {
+      assert.equal(isPromotionEnabled(offer, { STUDENT_OFFER_ENABLED: v }), false, v);
+      const res = resolvePromotion('MESREADER130', READER, IN_WINDOW, { STUDENT_OFFER_ENABLED: v });
+      assert.equal(res.ok, false);
+      assert.equal(res.code, 'PROMO_DISABLED');
+    }
 
-    // Regular ₹499 Reader checkout continues unaffected after offer expiry.
-    const regularAfter = await withNow(new Date('2026-12-19T00:00:00+05:30'), () =>
-      handleCreateOrder({ sku: READER, customerEmail: email(), customerName: 'Regular After' }, { razorpayKeyId: KEY_ID, razorpayKeySecret: KEY_SECRET, fetchFn: gw.fetchFn }));
-    assert.equal(regularAfter.success, true);
-    assert.equal(regularAfter.order.amountInr, 499);
+    const prev = process.env.STUDENT_OFFER_ENABLED;
+    process.env.STUDENT_OFFER_ENABLED = 'false';
+    try {
+      const gw = gateway();
+      const closed = await withNow(IN_WINDOW, () => createOffer({}, { fetchFn: gw.fetchFn }));
+      assert.equal(closed.success, false);
+      assert.equal(closed.code, 'PROMO_DISABLED');
+      assert.equal(closed.order, null);
+      assert.equal(gw.calls.length, 0, 'no gateway order when disabled');
+
+      // Regular ₹499 Reader, ₹1,499 LMS, and ₹1,998 bundle remain unaffected.
+      const regularAfter = await withNow(IN_WINDOW, () =>
+        handleCreateOrder({ sku: READER, customerEmail: email(), customerName: 'Regular' }, { razorpayKeyId: KEY_ID, razorpayKeySecret: KEY_SECRET, fetchFn: gw.fetchFn }));
+      assert.equal(regularAfter.success, true);
+      assert.equal(regularAfter.order.amountInr, 499);
+      const lms = await handleCreateOrder({ sku: 'SKU_LMS_SPOKEN_ARABIC', customerEmail: email(), customerName: 'Regular' });
+      assert.equal(lms.order.amountInr, 1499);
+      const bundle = await handleCreateOrder({ sku: 'SKU_BUNDLE_ALL_IN_ONE', customerEmail: email(), customerName: 'Regular' });
+      assert.equal(bundle.order.amountInr, 1998);
+    } finally {
+      if (prev === undefined) delete process.env.STUDENT_OFFER_ENABLED; else process.env.STUDENT_OFFER_ENABLED = prev;
+    }
   });
 
   test('promotion fails closed if the Reader catalogue price changes', () => {
@@ -196,34 +216,51 @@ describe('MES student Reader offer', () => {
     assert.ok(['ALREADY_PURCHASED', 'PROMO_ALREADY_USED'].includes(again.code));
   });
 
-  test('delayed verification and webhook after expiry still fulfil valid ₹130 orders created in window', async () => {
-    const afterExpiry = new Date('2026-12-19T00:15:00+05:30');
-
-    // Case 1: delayed /api/order/verify after expiry
+  test('delayed verification and webhook still fulfil valid ₹130 orders even after offer is closed', async () => {
+    // Orders created while open
     const e1 = email();
-    const o1 = await withNow(new Date('2026-12-18T23:55:00+05:30'), () => createOffer({ customerEmail: e1 }, { fetchFn: gateway().fetchFn }));
-    const p1 = `pay_so_del1_${crypto.randomBytes(3).toString('hex')}`;
-    const sig1 = crypto.createHmac('sha256', KEY_SECRET).update(`${o1.razorpayOrderId}|${p1}`).digest('hex');
-    const payObj1 = { id: p1, order_id: o1.razorpayOrderId, amount: 13000, currency: 'INR', status: 'captured', email: e1 };
-    const verified = await withNow(afterExpiry, () => handleVerifyPayment(
-      { orderId: o1.order.id, razorpayOrderId: o1.razorpayOrderId, razorpayPaymentId: p1, razorpaySignature: sig1 },
-      { razorpayKeyId: KEY_ID, razorpayKeySecret: KEY_SECRET, fetchFn: async () => ({ ok: true, status: 200, json: async () => payObj1 }) }
-    ));
-    assert.equal(verified.success, true, verified.error);
-    assert.equal(verified.order.status, 'fulfilled');
-    assert.equal(verified.order.items[0].provisioningStatus, 'granted');
-
-    // Case 2: delayed payment.captured webhook after expiry
+    const o1 = await withNow(IN_WINDOW, () => createOffer({ customerEmail: e1 }, { fetchFn: gateway().fetchFn }));
     const e2 = email();
-    const o2 = await withNow(new Date('2026-12-18T23:55:00+05:30'), () => createOffer({ customerEmail: e2 }, { fetchFn: gateway().fetchFn }));
-    const p2 = `pay_so_del2_${crypto.randomBytes(3).toString('hex')}`;
-    const payObj2 = { id: p2, order_id: o2.razorpayOrderId, amount: 13000, currency: 'INR', status: 'captured', email: e2 };
-    const hookBody = JSON.stringify({ entity: 'event', event: 'payment.captured', contains: ['payment'], payload: { payment: { entity: payObj2 } }, created_at: 1766083500 });
-    const hookSig = crypto.createHmac('sha256', WEBHOOK_SECRET).update(hookBody).digest('hex');
-    const hook = await withNow(afterExpiry, () => handleRazorpayWebhook(hookBody, hookSig, { webhookSecret: WEBHOOK_SECRET }));
-    assert.equal(hook.success, true, hook.error);
-    assert.equal(memoryOrderLedger.get(o2.order.id).status, 'fulfilled');
-    assert.equal(memoryOrderLedger.get(o2.order.id).items[0].provisioningStatus, 'granted');
+    const o2 = await withNow(IN_WINDOW, () => createOffer({ customerEmail: e2 }, { fetchFn: gateway().fetchFn }));
+
+    // Close the offer afterwards; existing orders must still verify, capture and fulfil.
+    const prev = process.env.STUDENT_OFFER_ENABLED;
+    process.env.STUDENT_OFFER_ENABLED = 'false';
+    try {
+      const p1 = `pay_so_del1_${crypto.randomBytes(3).toString('hex')}`;
+      const sig1 = crypto.createHmac('sha256', KEY_SECRET).update(`${o1.razorpayOrderId}|${p1}`).digest('hex');
+      const payObj1 = { id: p1, order_id: o1.razorpayOrderId, amount: 13000, currency: 'INR', status: 'captured', email: e1 };
+      const verified = await handleVerifyPayment(
+        { orderId: o1.order.id, razorpayOrderId: o1.razorpayOrderId, razorpayPaymentId: p1, razorpaySignature: sig1 },
+        { razorpayKeyId: KEY_ID, razorpayKeySecret: KEY_SECRET, fetchFn: async () => ({ ok: true, status: 200, json: async () => payObj1 }) }
+      );
+      assert.equal(verified.success, true, verified.error);
+      assert.equal(verified.order.status, 'fulfilled');
+      assert.equal(verified.order.items[0].provisioningStatus, 'granted');
+
+      const p2 = `pay_so_del2_${crypto.randomBytes(3).toString('hex')}`;
+      const payObj2 = { id: p2, order_id: o2.razorpayOrderId, amount: 13000, currency: 'INR', status: 'captured', email: e2 };
+      const hookBody = JSON.stringify({ entity: 'event', event: 'payment.captured', contains: ['payment'], payload: { payment: { entity: payObj2 } }, created_at: 1766083500 });
+      const hookSig = crypto.createHmac('sha256', WEBHOOK_SECRET).update(hookBody).digest('hex');
+      const hook = await handleRazorpayWebhook(hookBody, hookSig, { webhookSecret: WEBHOOK_SECRET });
+      assert.equal(hook.success, true, hook.error);
+      assert.equal(memoryOrderLedger.get(o2.order.id).status, 'fulfilled');
+      assert.equal(memoryOrderLedger.get(o2.order.id).items[0].provisioningStatus, 'granted');
+    } finally {
+      if (prev === undefined) delete process.env.STUDENT_OFFER_ENABLED; else process.env.STUDENT_OFFER_ENABLED = prev;
+    }
+  });
+
+  test('previously granted lifetime Reader entitlements at ₹130, ₹149, ₹499 are preserved regardless of offer state', () => {
+    for (const amountInr of [130, 149, 499]) {
+      const conflict = findOwnershipConflict([{
+        id: `ord-${amountInr}`, orderNumber: `PRGN-OLD-${amountInr}`, customerEmail: 'reader@example.com', customerName: 'Reader',
+        sku: READER, amountInr, currency: 'INR', status: 'fulfilled',
+        createdAt: '2026-10-15T00:00:00Z', updatedAt: '2026-10-15T00:00:00Z',
+        items: [{ id: `item-${amountInr}`, sku: READER, name: 'Reader', targetPlatform: 'BOOK_READER', unitPriceInr: amountInr, quantity: 1, provisioningStatus: 'granted', retryCount: 0 }]
+      }], ['BOOK_READER'], READER, new Date('2030-01-01T00:00:00Z'));
+      assert.equal(conflict.kind, 'owned', `₹${amountInr} lifetime Reader entitlement must remain owned`);
+    }
   });
 
   test('verify rejects a payment for the regular ₹499 amount on a ₹130 order (and vice versa)', async () => {
@@ -267,10 +304,10 @@ describe('MES student Reader offer', () => {
     assert.match(html, /<meta name="robots" content="noindex/);
     assert.match(html, /Buy Now — ₹130/);
     assert.match(html, /₹499/);
-    assert.match(html, /18 December 2026, 11:59 PM IST/);
-    assert.match(html, /This student offer ended on 18 December 2026\./);
-    assert.equal(PROMOTIONS[0].endsAt, '2026-12-18T23:59:59.999+05:30');
-    assert.ok(html.includes(`Date.parse('${PROMOTIONS[0].endsAt}')`), 'frontend and backend must share the exact deadline');
+    assert.match(html, /Special student edition — ₹130 one-time for lifetime access/);
+    assert.doesNotMatch(html, /Offer ends|ENDS_AT|11 December 2026|18 December 2026/, 'no outdated deadline or countdown');
+    assert.match(html, /PROMO_DISABLED/);
+    assert.equal(PROMOTIONS[0].endsAt, null);
     assert.match(html, /'SKU_BOOK_KHALIJI_STORIES'/);
     assert.match(html, /'MESREADER130'/);
     assert.doesNotMatch(html, /SKU_LMS_SPOKEN_ARABIC|SKU_BUNDLE|tracking\.js|fbq\(|gtag\(/);

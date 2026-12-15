@@ -227,7 +227,7 @@ export async function handleCreateOrder(
   isPaused?: boolean;
   salesPaused?: boolean;
   code?: 'SALES_PAUSED' | 'ALREADY_PURCHASED' | 'DELIVERY_PENDING' | 'CHECKOUT_UNAVAILABLE' | 'OWNER_CODE_USED' | 'OWNER_ORDER_PREPARING'
-    | 'PROMO_INVALID' | 'PROMO_EXPIRED' | 'PROMO_NOT_STARTED' | 'PROMO_WRONG_PRODUCT' | 'PROMO_ALREADY_USED';
+    | 'PROMO_INVALID' | 'PROMO_DISABLED' | 'PROMO_EXPIRED' | 'PROMO_NOT_STARTED' | 'PROMO_WRONG_PRODUCT' | 'PROMO_ALREADY_USED';
   error?: string;
   replayed?: boolean;
 }> {

@@ -57,7 +57,7 @@
       <span id="price-was">₹499</span>
       <span id="save">You save ₹369</span>
     </div>
-    <p id="deadline">Offer ends 18 December 2026, 11:59 PM IST</p>
+    <p id="deadline">Special student edition — ₹130 one-time for lifetime access</p>
     <ul>
       <li>40 story-based lessons</li>
       <li>950 Emirati-dialect audio clips using AI neural voices</li>
@@ -87,13 +87,12 @@
     <a id="start" href="https://arabic.peregrineacademy.in" target="_blank" rel="noopener">Open the Digital Reader &rarr;</a>
   </section>
 
-  <p id="fine">₹130 is the total payable, paid securely through Razorpay. One student-offer purchase per email address. This offer is shared privately with students and is not listed on our website; anyone with this link can use it until it ends. <a href="/terms-and-conditions">Terms</a> · <a href="/refund-cancellation-policy">Refunds</a> · <a href="mailto:hello@peregrinehub.com">hello@peregrinehub.com</a></p>
+  <p id="fine">₹130 is the total payable, paid securely through Razorpay. One student-offer purchase per email address. This offer is shared privately with students and is not listed on our website; anyone with this link can use it while the offer is open. <a href="/terms-and-conditions">Terms</a> · <a href="/refund-cancellation-policy">Refunds</a> · <a href="mailto:hello@peregrinehub.com">hello@peregrinehub.com</a></p>
 </main>
 <script>
 (function () {
   var PROMO_CODE = 'MESREADER130';
   var SKU = 'SKU_BOOK_KHALIJI_STORIES';
-  var ENDS_AT = Date.parse('2026-12-18T23:59:59.999+05:30');
   var LABEL = 'Buy Now — ₹130';
   var form = document.getElementById('f');
   var btn = document.getElementById('pay');
@@ -103,11 +102,10 @@
   function showError(html) { err.innerHTML = html; err.style.display = 'block'; }
   function reset() { busy = false; btn.disabled = false; btn.textContent = LABEL; }
   function esc(s) { return String(s || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function ended() {
-    btn.disabled = true; btn.textContent = 'Offer ended';
-    document.getElementById('deadline').textContent = 'This student offer ended on 18 December 2026.';
+  function ended(message) {
+    btn.disabled = true; btn.textContent = 'Offer closed';
+    document.getElementById('deadline').textContent = message || 'This student offer is currently closed.';
   }
-  if (Date.now() > ENDS_AT) ended();
 
   function waitForRazorpay(ms) {
     return new Promise(function (resolve) {
@@ -137,7 +135,6 @@
     e.preventDefault();
     if (busy) return;
     err.style.display = 'none';
-    if (Date.now() > ENDS_AT) return ended();
     var name = document.getElementById('name').value.trim();
     var email = document.getElementById('email').value.trim();
     var phone = document.getElementById('phone').value.trim();
@@ -155,12 +152,13 @@
       });
       var data = await res.json().catch(function () { return {}; });
       if (!res.ok || !data.success) {
-        if (data.code === 'PROMO_EXPIRED') { ended(); }
+        var isClosed = data.code === 'PROMO_EXPIRED' || data.code === 'PROMO_DISABLED';
+        if (isClosed) { ended(data.error); }
         var msg = esc(data.error || 'Checkout is temporarily unavailable. You have not been charged.');
         if (data.code === 'ALREADY_PURCHASED' || data.code === 'DELIVERY_PENDING') msg += ' <a href="/#recover-access">Email my access links</a>';
         if (data.supportRef) msg += ' (Ref: ' + esc(data.supportRef) + ')';
         showError(msg);
-        if (data.code !== 'PROMO_EXPIRED') reset();
+        if (!isClosed) reset();
         return;
       }
       var rzp = new window.Razorpay({
