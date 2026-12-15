@@ -57,7 +57,7 @@
       <span id="price-was">₹499</span>
       <span id="save">You save ₹369</span>
     </div>
-    <p id="deadline">Offer ends 11 December 2026, 11:59 PM IST</p>
+    <p id="deadline">Offer ends 18 December 2026, 11:59 PM IST</p>
     <ul>
       <li>40 story-based lessons</li>
       <li>950 Emirati-dialect audio clips using AI neural voices</li>
@@ -93,7 +93,7 @@
 (function () {
   var PROMO_CODE = 'MESREADER130';
   var SKU = 'SKU_BOOK_KHALIJI_STORIES';
-  var ENDS_AT = Date.parse('2026-12-11T23:59:59.999+05:30');
+  var ENDS_AT = Date.parse('2026-12-18T23:59:59.999+05:30');
   var LABEL = 'Buy Now — ₹130';
   var form = document.getElementById('f');
   var btn = document.getElementById('pay');
@@ -105,7 +105,7 @@
   function esc(s) { return String(s || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ended() {
     btn.disabled = true; btn.textContent = 'Offer ended';
-    document.getElementById('deadline').textContent = 'This student offer ended on 11 December 2026.';
+    document.getElementById('deadline').textContent = 'This student offer ended on 18 December 2026.';
   }
   if (Date.now() > ENDS_AT) ended();
 

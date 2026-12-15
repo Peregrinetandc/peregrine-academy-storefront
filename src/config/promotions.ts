@@ -28,7 +28,7 @@ export const PROMOTIONS: Promotion[] = [
     originalPriceInr: 499,
     discountInr: 369,
     startsAt: '2026-12-07T00:00:00+05:30',
-    endsAt: '2026-12-11T23:59:59.999+05:30',
+    endsAt: '2026-12-18T23:59:59.999+05:30',
     oncePerCustomer: true,
     attribution: {
       utm_source: 'student_offer',
