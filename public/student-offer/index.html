@@ -8,7 +8,8 @@
 <meta name="theme-color" content="#064e3b">
 <title>Student Offer: Spoken Arabic Digital Reader | Peregrine Academy</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="stylesheet" href="/assets/css/pages.css">
+<link rel="preconnect" href="https://checkout.razorpay.com" crossorigin>
+<link rel="preconnect" href="https://api.razorpay.com" crossorigin>
 <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 <style>
   *{box-sizing:border-box}
@@ -31,7 +32,7 @@
   input{width:100%;min-height:48px;padding:10px 12px;font-size:16px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
   input:focus{outline:2px solid #059669;border-color:#059669}
   #hint{font-size:12px;color:#64748b;margin:6px 0 0}
-  #pay{margin-top:16px;width:100%;min-height:54px;border:0;border-radius:12px;background:#064e3b;color:#fff;font-size:18px;font-weight:800;cursor:pointer}
+  #pay{margin-top:16px;width:100%;min-height:54px;border:0;border-radius:12px;background:#064e3b;color:#fff;font-size:18px;font-weight:800;cursor:pointer;touch-action:manipulation}
   #pay:disabled{background:#94a3b8;cursor:not-allowed}
   #err{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#fef2f2;color:#991b1b;font-size:14px}
   #err a{color:#991b1b;font-weight:700}
@@ -98,6 +99,8 @@
   var btn = document.getElementById('pay');
   var err = document.getElementById('err');
   var busy = false;
+  var pendingOrder = null;
+  var REQUEST_TIMEOUT_MS = 25000;
 
   function showError(html) { err.innerHTML = html; err.style.display = 'block'; }
   function reset() { busy = false; btn.disabled = false; btn.textContent = LABEL; }
@@ -107,15 +110,42 @@
     document.getElementById('deadline').textContent = message || 'This student offer is currently closed.';
   }
 
+  ['name', 'email', 'phone'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', function () { pendingOrder = null; });
+  });
+
+  function loadRazorpayFallback() {
+    if (document.querySelector('script[data-rzp-retry]')) return;
+    var s = document.createElement('script');
+    s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    s.async = true;
+    s.setAttribute('data-rzp-retry', '1');
+    document.head.appendChild(s);
+  }
+
   function waitForRazorpay(ms) {
     return new Promise(function (resolve) {
+      if (typeof window.Razorpay === 'function') return resolve(true);
       var start = Date.now();
+      var retried = false;
       (function poll() {
         if (typeof window.Razorpay === 'function') return resolve(true);
-        if (Date.now() - start > ms) return resolve(false);
+        var elapsed = Date.now() - start;
+        if (!retried && elapsed > 2500) { retried = true; loadRazorpayFallback(); }
+        if (elapsed > ms) return resolve(false);
         setTimeout(poll, 100);
       })();
     });
+  }
+
+  async function fetchWithTimeout(url, options, ms) {
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms) : null;
+    try {
+      return await fetch(url, ctrl ? Object.assign({}, options, { signal: ctrl.signal }) : options);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   function showDone(order, pending) {
@@ -143,24 +173,33 @@
     if (phone && !/^\+?[0-9\s\-]{7,16}$/.test(phone)) { showError('Please enter a valid phone number or leave it blank.'); return; }
 
     busy = true; btn.disabled = true; btn.textContent = 'Preparing secure payment…';
+    var slowTimer = setTimeout(function () {
+      if (busy) btn.textContent = 'Still connecting… please wait';
+    }, 6000);
     try {
-      if (!(await waitForRazorpay(8000))) throw new Error('The payment window could not load. Check your connection and try again. You have not been charged.');
-      var res = await fetch('/api/order/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sku: SKU, promoCode: PROMO_CODE, customerName: name, customerEmail: email, customerPhone: phone })
-      });
-      var data = await res.json().catch(function () { return {}; });
-      if (!res.ok || !data.success) {
-        var isClosed = data.code === 'PROMO_EXPIRED' || data.code === 'PROMO_DISABLED';
-        if (isClosed) { ended(data.error); }
-        var msg = esc(data.error || 'Checkout is temporarily unavailable. You have not been charged.');
-        if (data.code === 'ALREADY_PURCHASED' || data.code === 'DELIVERY_PENDING') msg += ' <a href="/#recover-access">Email my access links</a>';
-        if (data.supportRef) msg += ' (Ref: ' + esc(data.supportRef) + ')';
-        showError(msg);
-        if (!isClosed) reset();
-        return;
+      if (!(await waitForRazorpay(10000))) throw new Error('The payment window could not load. Check your connection and try again. You have not been charged.');
+      var key = name + '|' + email.toLowerCase() + '|' + phone;
+      var data = (pendingOrder && pendingOrder.key === key) ? pendingOrder.data : null;
+      if (!data) {
+        var res = await fetchWithTimeout('/api/order/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sku: SKU, promoCode: PROMO_CODE, customerName: name, customerEmail: email, customerPhone: phone })
+        }, REQUEST_TIMEOUT_MS);
+        data = await res.json().catch(function () { return {}; });
+        if (!res.ok || !data.success) {
+          var isClosed = data.code === 'PROMO_EXPIRED' || data.code === 'PROMO_DISABLED';
+          if (isClosed) { ended(data.error); }
+          var msg = esc(data.error || 'Checkout is temporarily unavailable. You have not been charged.');
+          if (data.code === 'ALREADY_PURCHASED' || data.code === 'DELIVERY_PENDING') msg += ' <a href="/#recover-access">Email my access links</a>';
+          if (data.supportRef) msg += ' (Ref: ' + esc(data.supportRef) + ')';
+          showError(msg);
+          if (!isClosed) reset();
+          return;
+        }
+        pendingOrder = { key: key, data: data };
       }
+      clearTimeout(slowTimer);
       var rzp = new window.Razorpay({
         key: data.razorpayKeyId,
         amount: data.amountInSubunits,
@@ -173,13 +212,14 @@
         handler: async function (r) {
           btn.textContent = 'Verifying payment…';
           try {
-            var vr = await fetch('/api/order/verify', {
+            var vr = await fetchWithTimeout('/api/order/verify', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ orderId: data.order.id, razorpayOrderId: r.razorpay_order_id, razorpayPaymentId: r.razorpay_payment_id, razorpaySignature: r.razorpay_signature, consent: 'denied' })
-            });
+            }, REQUEST_TIMEOUT_MS);
             var vd = await vr.json().catch(function () { return {}; });
             if (vd.paymentVerified === true && vd.order) {
+              pendingOrder = null;
               showDone(vd.order, vd.fulfillmentStatus === 'provisioning' || vd.fulfillmentStatus === 'paid' || !vd.success);
               return;
             }
@@ -192,13 +232,19 @@
         modal: { ondismiss: reset }
       });
       rzp.on('payment.failed', function (resp) {
+        pendingOrder = null;
         showError('<strong>Payment failed:</strong> ' + esc((resp.error && resp.error.description) || 'Transaction declined.') + ' You can try again.');
         reset();
       });
       rzp.open();
     } catch (ex) {
-      showError(esc(ex.message || 'Something went wrong. You have not been charged.'));
+      var errMsg = (ex && ex.name === 'AbortError')
+        ? 'The payment server took too long to respond. You have not been charged — please tap Buy Now again.'
+        : (ex && ex.message) || 'Something went wrong. You have not been charged.';
+      showError(esc(errMsg));
       reset();
+    } finally {
+      clearTimeout(slowTimer);
     }
   });
 })();

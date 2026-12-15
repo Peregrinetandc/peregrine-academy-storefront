@@ -200,6 +200,29 @@ export class SupabaseOrderRepository implements IOrderRepository {
     return order;
   }
 
+  /**
+   * Attaches the Razorpay gateway order ID and transitions header status to pending_payment
+   * in a single round-trip when line items were already persisted on draft save.
+   */
+  public async attachOrderHeader(order: StorefrontOrder): Promise<StorefrontOrder> {
+    const res = await this.fetchFn(
+      `${this.supabaseUrl}/rest/v1/storefront_orders`,
+      {
+        method: 'POST',
+        headers: {
+          ...this.getHeaders(),
+          'Prefer': 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify(this.toDbRow(order))
+      }
+    );
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`[SupabaseOrderRepository] Failed to attach order header: HTTP ${res.status} ${errText}`);
+    }
+    return order;
+  }
+
   public async get(orderId: string): Promise<StorefrontOrder | null> {
     const res = await this.fetchFn(
       `${this.supabaseUrl}/rest/v1/storefront_orders?id=eq.${encodeURIComponent(orderId)}&select=*,storefront_order_items(*)`,

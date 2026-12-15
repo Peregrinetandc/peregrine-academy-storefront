@@ -70,6 +70,9 @@ export function checkCompiledCss(rootDir) {
     const html = fs.readFileSync(path.join(pub, rel), 'utf8');
     if (/cdn\.tailwindcss\.com/.test(html)) problems.push(`${rel}: still loads the Tailwind Play CDN`);
     const isHome = rel === 'index.html';
+    const tokens = extractClassTokens(html);
+    // Self-contained pages with inline <style> and zero utility classes do not need an external Tailwind stylesheet.
+    if (!isHome && tokens.size === 0) continue;
     const href = isHome ? '/assets/css/site.css' : '/assets/css/pages.css';
     if (!html.includes(`href="${href}"`)) problems.push(`${rel}: missing <link rel="stylesheet" href="${href}">`);
     const missing = missingClasses(html, isHome ? siteCss : pagesCss);

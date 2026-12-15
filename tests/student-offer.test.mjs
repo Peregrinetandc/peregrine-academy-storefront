@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, memoryOrderLedger } from '../src/api/orders.ts';
+import { SupabaseOrderRepository } from '../src/lib/storage/supabase-order-repository.ts';
 import { resolvePromotion, isPromotionEnabled, PROMOTIONS } from '../src/config/promotions.ts';
 import { PRODUCT_CATALOG } from '../src/config/products.ts';
 import { findOwnershipConflict } from '../src/lib/payment-ledger.ts';
@@ -310,11 +311,43 @@ describe('MES student Reader offer', () => {
     assert.equal(PROMOTIONS[0].endsAt, null);
     assert.match(html, /'SKU_BOOK_KHALIJI_STORIES'/);
     assert.match(html, /'MESREADER130'/);
+    assert.doesNotMatch(html, /pages\.css/, 'no unused render-blocking stylesheet');
+    assert.doesNotMatch(html, /http:\/\//, 'no insecure http:// resources or links');
+    assert.match(html, /<link rel="preconnect" href="https:\/\/checkout\.razorpay\.com"/);
+    assert.match(html, /<link rel="preconnect" href="https:\/\/api\.razorpay\.com"/);
+    assert.match(html, /AbortController/);
+    assert.match(html, /pendingOrder/);
     assert.doesNotMatch(html, /SKU_LMS_SPOKEN_ARABIC|SKU_BUNDLE|tracking\.js|fbq\(|gtag\(/);
     assert.doesNotMatch(html, /amountInr\s*:/, 'the page never sends a price');
     const toml = readFileSync(new URL('../netlify.toml', import.meta.url), 'utf8');
+    assert.match(toml, /from = "\/student-offer"\s+to = "\/student-offer\/index\.html"\s+status = 200/);
     assert.match(toml, /for = "\/student-offer\*"[\s\S]*?X-Robots-Tag = "noindex/);
+    assert.match(toml, /for = "\/api\/\*"[\s\S]*?Cache-Control = "no-store/);
+    assert.match(toml, /for = "\/images\/\*"[\s\S]*?Cache-Control = "public, max-age=86400/);
     const home = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
     assert.doesNotMatch(home, /student-offer|MESREADER130/, 'not advertised on the public site');
+  });
+
+  test('SupabaseOrderRepository.attachOrderHeader updates gateway order ID in one request', async () => {
+    const calls = [];
+    const repo = new SupabaseOrderRepository({
+      supabaseUrl: 'https://example.supabase.co',
+      serviceRoleKey: 'test_service_role_key',
+      fetchFn: async (url, init) => {
+        calls.push({ url: String(url), method: init.method, body: JSON.parse(init.body) });
+        return { ok: true, status: 204, text: async () => '' };
+      }
+    });
+    await repo.attachOrderHeader({
+      id: 'ord-123', orderNumber: 'PRGN-20261215-ABC123', customerEmail: 's@example.com',
+      customerName: 'Student', sku: READER, items: [], amountInr: 130, currency: 'INR',
+      razorpayOrderId: 'order_rzp_1', status: 'pending_payment',
+      createdAt: '2026-12-15T00:00:00Z', updatedAt: '2026-12-15T00:00:00Z', metadata: {}
+    });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].method, 'POST');
+    assert.match(calls[0].url, /\/rest\/v1\/storefront_orders$/);
+    assert.equal(calls[0].body.razorpay_order_id, 'order_rzp_1');
+    assert.equal(calls[0].body.status, 'pending_payment');
   });
 });

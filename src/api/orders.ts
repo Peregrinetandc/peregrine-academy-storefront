@@ -615,7 +615,10 @@ export async function handleCreateOrder(
     order.razorpayOrderId = razorpayOrderId;
     order.status = 'pending_payment';
     try {
-      await repo.save(order).catch(() => repo.save(order));
+      const persistHeader = typeof (repo as any).attachOrderHeader === 'function'
+        ? () => (repo as any).attachOrderHeader(order)
+        : () => repo.save(order);
+      await persistHeader().catch(() => persistHeader());
     } catch (err: any) {
       logCheckoutFailure(`gateway-attach razorpayOrderId=${razorpayOrderId}`, orderNumber, err);
       return checkoutUnavailable();

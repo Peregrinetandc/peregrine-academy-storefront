@@ -11,6 +11,11 @@
   NODE_ENV = "production"
 
 [[redirects]]
+  from = "/student-offer"
+  to = "/student-offer/index.html"
+  status = 200
+
+[[redirects]]
   from = "/api/order/create"
   to = "/.netlify/functions/order-create"
   status = 200
@@ -56,3 +61,18 @@
   [headers.values]
     X-Robots-Tag = "noindex, nofollow, noarchive"
     Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store, no-cache, must-revalidate"
