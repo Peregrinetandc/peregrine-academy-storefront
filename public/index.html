@@ -1606,7 +1606,10 @@
         banner.id = 'pa-public-offer-banner';
         banner.setAttribute('role', 'note');
         banner.style.cssText = 'background:#064e3b;color:#fff;text-align:center;padding:10px 14px;font:600 14px/1.4 system-ui,sans-serif';
-        banner.textContent = 'World Arabic Language Day & Christmas offer: half price on the Reader, Course and Bundle' + (offer.endsAt ? ' until ' + new Date(offer.endsAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }) : '') + '. Applied automatically at checkout.';
+        const names = { SKU_BOOK_KHALIJI_STORIES: 'the Digital Arabic Reader', SKU_LMS_SPOKEN_ARABIC: 'the Spoken Arabic Course', SKU_BUNDLE_ALL_IN_ONE: 'the Complete Bundle' };
+        const onOffer = Object.keys(offer.prices).filter((s) => names[s]).map((s) => names[s]);
+        const list = onOffer.length > 1 ? onOffer.slice(0, -1).join(', ') + ' and ' + onOffer[onOffer.length - 1] : onOffer[0];
+        banner.textContent = 'World Arabic Language Day & Christmas offer: half price on ' + list + (offer.endsAt ? ' until ' + new Date(offer.endsAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }) : '') + '. Applied automatically at checkout.';
         document.body.insertBefore(banner, document.body.firstChild);
         selectProduct(selectedSku, false);
       } catch (_) { /* offer unavailable: regular prices stay */ }

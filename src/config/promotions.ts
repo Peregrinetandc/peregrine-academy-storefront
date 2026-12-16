@@ -112,6 +112,17 @@ export function isPromotionEnabled(
   return ['true', '1', 'on', 'yes', 'enabled'].includes(raw.trim().toLowerCase());
 }
 
+/**
+ * Optional product scope for public campaigns: WALD_OFFER_SKUS=SKU_BOOK_KHALIJI_STORIES limits the offer to the
+ * Reader (e.g. while the LMS is unavailable). Unset means every product the campaign defines.
+ */
+function isSkuInScope(promotion: Promotion, env: Record<string, string | undefined>): boolean {
+  if (promotion.campaign !== WALD_OFFER.campaign) return true;
+  const raw = (env.WALD_OFFER_SKUS || '').trim();
+  if (!raw) return true;
+  return raw.split(',').map((x) => x.trim()).filter(Boolean).includes(promotion.sku);
+}
+
 export function resolvePromotion(
   rawCode: unknown,
   sku: string,
@@ -123,7 +134,7 @@ export function resolvePromotion(
   const promotion = sameCode.find((p) => p.sku === sku) || sameCode[0];
   if (!code || !promotion) return { ok: false, code: 'PROMO_INVALID', error: 'This offer code is not valid.' };
   if (promotion.sku !== sku) return { ok: false, code: 'PROMO_WRONG_PRODUCT', error: 'This offer code does not apply to the selected product.' };
-  if (!isPromotionEnabled(promotion, env)) {
+  if (!isPromotionEnabled(promotion, env) || !isSkuInScope(promotion, env)) {
     return { ok: false, code: 'PROMO_DISABLED', error: `This ${promotion.label} is currently closed. You have not been charged.` };
   }
   const t = now.getTime();
