@@ -1566,6 +1566,52 @@
     })();
     selectProduct(selectedSku, false);
 
+    // Public seasonal offer (World Arabic Language Day). The server decides whether it is live and at what
+    // price; when it is not live this changes nothing. The order is still priced on the server from the code.
+    let activePromoCode = '';
+    (async function applyPublicOffer() {
+      try {
+        const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+        const r = await fetch('/api/offer?offer=WALD2026', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+        if (timer) clearTimeout(timer);
+        const offer = await r.json();
+        if (!offer || offer.active !== true || !offer.prices) return;
+        const inr = (n) => '₹' + Number(n).toLocaleString('en-IN');
+        const cardIds = { SKU_BUNDLE_ALL_IN_ONE: 'bundle', SKU_LMS_SPOKEN_ARABIC: 'lms', SKU_BOOK_KHALIJI_STORIES: 'book' };
+        let applied = 0;
+        for (const [sku, price] of Object.entries(offer.prices)) {
+          const p = PRODUCTS[sku];
+          if (!p || price.originalPriceInr !== p.priceInr || !(price.payableInr > 0 && price.payableInr < p.priceInr)) continue;
+          p.originalPriceInr = p.priceInr;
+          p.priceInr = price.payableInr;
+          p.buttonBadge = inr(price.payableInr);
+          p.breakdown = 'World Arabic Language Day price (was ' + inr(price.originalPriceInr) + ') ' + p.breakdown;
+          applied++;
+          const card = document.getElementById('card-' + cardIds[sku]);
+          if (card) {
+            const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+            const hits = [];
+            while (walker.nextNode()) if (walker.currentNode.nodeValue.trim() === inr(price.originalPriceInr)) hits.push(walker.currentNode);
+            hits.forEach((node) => {
+              const span = document.createElement('span');
+              span.innerHTML = '<s style="opacity:.6;font-weight:500">' + inr(price.originalPriceInr) + '</s> ' + inr(price.payableInr);
+              node.parentNode.replaceChild(span, node);
+            });
+          }
+        }
+        if (!applied) return;
+        activePromoCode = offer.code;
+        const banner = document.createElement('div');
+        banner.id = 'pa-public-offer-banner';
+        banner.setAttribute('role', 'note');
+        banner.style.cssText = 'background:#064e3b;color:#fff;text-align:center;padding:10px 14px;font:600 14px/1.4 system-ui,sans-serif';
+        banner.textContent = 'World Arabic Language Day & Christmas offer: half price on the Reader, Course and Bundle' + (offer.endsAt ? ' until ' + new Date(offer.endsAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }) : '') + '. Applied automatically at checkout.';
+        document.body.insertBefore(banner, document.body.firstChild);
+        selectProduct(selectedSku, false);
+      } catch (_) { /* offer unavailable: regular prices stay */ }
+    })();
+
     function renderSuccessEntitlements(order) {
       document.getElementById('checkout-order-section').classList.add('hidden');
       const successSec = document.getElementById('checkout-success-section');
@@ -1729,6 +1775,7 @@
           headers: Object.assign({ 'Content-Type': 'application/json' }, ownerUatCode() ? { 'X-Peregrine-Owner-Uat': ownerUatCode() } : {}),
           body: JSON.stringify({
             sku: activeProduct.sku,
+            ...(activePromoCode ? { promoCode: activePromoCode } : {}),
             customerEmail: email,
             customerName: name,
             customerPhone: phone,

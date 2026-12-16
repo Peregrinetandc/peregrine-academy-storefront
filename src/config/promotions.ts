@@ -6,6 +6,8 @@ import { PRODUCT_CATALOG } from './products.ts';
 
 export interface Promotion {
   campaign: string;
+  /** Customer-facing name used in error messages. */
+  label: string;
   code: string;
   sku: string;
   /** Catalogue price the discount was agreed against; the promotion fails closed if the catalogue changes. */
@@ -15,6 +17,10 @@ export interface Promotion {
   enabled?: boolean;
   /** Optional server-side environment variable kill switch (e.g. STUDENT_OFFER_ENABLED=false). */
   enabledEnvVar?: string;
+  /** Value used when enabledEnvVar is unset. Default true (student offer); public campaigns use false = off until switched on. */
+  defaultEnabled?: boolean;
+  /** Keep the visitor's own ad attribution (UTMs, fbclid) and add the offer's tags, so paid-ad sales stay attributed. */
+  keepClientAttribution?: boolean;
   startsAt?: string | null;
   /** Optional inclusive end of the offer window (ISO, with offset). Null/omitted means no automatic expiry. */
   endsAt?: string | null;
@@ -24,9 +30,27 @@ export interface Promotion {
   attribution: Record<string, string>;
 }
 
+/**
+ * World Arabic Language Day + Christmas public offer (half price, whole rupees).
+ * OFF unless WALD_OFFER_ENABLED=true is set in the server environment (owner GO), and only inside the window.
+ * Payable amounts are whole rupees because orders, Razorpay amounts and reports are stored in whole rupees.
+ */
+export const WALD_OFFER = {
+  campaign: 'WALD_XMAS_2026',
+  code: 'WALD2026',
+  startsAt: '2026-12-18T00:00:00+05:30',
+  endsAt: '2026-12-31T23:59:59+05:30',
+  payableInr: {
+    SKU_BOOK_KHALIJI_STORIES: 249,
+    SKU_LMS_SPOKEN_ARABIC: 749,
+    SKU_BUNDLE_ALL_IN_ONE: 999
+  } as Record<string, number>
+};
+
 export const PROMOTIONS: Promotion[] = [
   {
     campaign: 'MES_STUDENT_DEC2026',
+    label: 'student offer',
     code: 'MESREADER130',
     sku: 'SKU_BOOK_KHALIJI_STORIES',
     originalPriceInr: 499,
@@ -43,8 +67,31 @@ export const PROMOTIONS: Promotion[] = [
       utm_content: 'mes_student_offer',
       landing_page: '/student-offer'
     }
-  }
+  },
+  ...walDayPromotions()
 ];
+
+function walDayPromotions(): Promotion[] {
+  return Object.entries(WALD_OFFER.payableInr).map(([sku, payable]) => {
+    const product = Object.values(PRODUCT_CATALOG).find((p) => p.sku === sku);
+    const original = product ? product.priceInr : 0;
+    return {
+      campaign: WALD_OFFER.campaign,
+      label: 'World Arabic Language Day offer',
+      code: WALD_OFFER.code,
+      sku,
+      originalPriceInr: original,
+      discountInr: original - payable,
+      enabledEnvVar: 'WALD_OFFER_ENABLED',
+      defaultEnabled: false,
+      keepClientAttribution: true,
+      startsAt: WALD_OFFER.startsAt,
+      endsAt: WALD_OFFER.endsAt,
+      oncePerCustomer: false,
+      attribution: { promo_campaign: WALD_OFFER.campaign, promo_code: WALD_OFFER.code }
+    };
+  });
+}
 
 export type PromotionResult =
   | { ok: true; promotion: Promotion; originalPriceInr: number; discountInr: number; payableInr: number }
@@ -61,7 +108,7 @@ export function isPromotionEnabled(
   if (promotion.enabled === false) return false;
   if (!promotion.enabledEnvVar) return true;
   const raw = env[promotion.enabledEnvVar];
-  if (raw === undefined || raw.trim() === '') return true;
+  if (raw === undefined || raw.trim() === '') return promotion.defaultEnabled !== false;
   return ['true', '1', 'on', 'yes', 'enabled'].includes(raw.trim().toLowerCase());
 }
 
@@ -72,23 +119,40 @@ export function resolvePromotion(
   env: Record<string, string | undefined> = process.env
 ): PromotionResult {
   const code = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
-  const promotion = PROMOTIONS.find((p) => p.code === code);
+  const sameCode = PROMOTIONS.filter((p) => p.code === code);
+  const promotion = sameCode.find((p) => p.sku === sku) || sameCode[0];
   if (!code || !promotion) return { ok: false, code: 'PROMO_INVALID', error: 'This offer code is not valid.' };
   if (promotion.sku !== sku) return { ok: false, code: 'PROMO_WRONG_PRODUCT', error: 'This offer code does not apply to the selected product.' };
   if (!isPromotionEnabled(promotion, env)) {
-    return { ok: false, code: 'PROMO_DISABLED', error: 'This student offer is currently closed. You have not been charged.' };
+    return { ok: false, code: 'PROMO_DISABLED', error: `This ${promotion.label} is currently closed. You have not been charged.` };
   }
   const t = now.getTime();
   if (promotion.startsAt && t < Date.parse(promotion.startsAt)) {
     return { ok: false, code: 'PROMO_NOT_STARTED', error: 'This offer has not started yet.' };
   }
   if (promotion.endsAt && t > Date.parse(promotion.endsAt)) {
-    return { ok: false, code: 'PROMO_EXPIRED', error: 'This student offer has ended. You have not been charged.' };
+    return { ok: false, code: 'PROMO_EXPIRED', error: `This ${promotion.label} has ended. You have not been charged.` };
   }
   const product = Object.values(PRODUCT_CATALOG).find((p) => p.sku === sku);
   const payableInr = promotion.originalPriceInr - promotion.discountInr;
   if (!product || product.priceInr !== promotion.originalPriceInr || !Number.isSafeInteger(payableInr) || payableInr <= 0) {
     return { ok: false, code: 'PROMO_INVALID', error: 'This offer is not available right now. You have not been charged.' };
   }
+  if (payableInr >= promotion.originalPriceInr) {
+    return { ok: false, code: 'PROMO_INVALID', error: 'This offer is not available right now. You have not been charged.' };
+  }
   return { ok: true, promotion, originalPriceInr: promotion.originalPriceInr, discountInr: promotion.discountInr, payableInr };
+}
+
+/** Public, cache-safe view of an offer for landing pages: prices only when the offer is live right now. */
+export function publicOfferStatus(rawCode: unknown, now: Date = new Date(), env: Record<string, string | undefined> = process.env) {
+  const code = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
+  const entries = PROMOTIONS.filter((p) => p.code === code && p.keepClientAttribution);
+  const prices: Record<string, { originalPriceInr: number; payableInr: number }> = {};
+  for (const p of entries) {
+    const r = resolvePromotion(code, p.sku, now, env);
+    if (r.ok) prices[p.sku] = { originalPriceInr: r.originalPriceInr, payableInr: r.payableInr };
+  }
+  const active = Object.keys(prices).length > 0;
+  return active ? { active, code, endsAt: entries[0].endsAt ?? null, prices } : { active: false };
 }

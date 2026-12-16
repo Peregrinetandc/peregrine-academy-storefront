@@ -500,8 +500,10 @@ export async function handleCreateOrder(
     metadata: {
       // Client input is never trusted for internal flags: only known attribution keys are stored.
       // Offer orders carry the offer's own attribution (consent kept), never client ad identifiers.
-      attribution: promo
+      attribution: promo && !promo.promotion.keepClientAttribution
         ? { ...promo.promotion.attribution, ...pickConsent(sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution)) }
+        : promo
+        ? { ...sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution), ...promo.promotion.attribution }
         : sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution),
       ...(promo ? {
         promotion: {
