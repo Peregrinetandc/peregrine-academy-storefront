@@ -186,6 +186,12 @@ async function handleEventRequest(event: any, _context: any) {
     };
   }
 
+  // GET /api/offer?offer=... — the legacy (runtime v1) handler is the one Netlify runs for this function.
+  if (event.httpMethod === 'GET' && pathname === '/api/offer') {
+    const offerCode = event.queryStringParameters?.offer ?? new URL(event.rawUrl || 'http://x/').searchParams.get('offer');
+    return { statusCode: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(publicOfferStatus(offerCode)) };
+  }
+
   if (event.httpMethod === 'GET' && pathname === '/api/storefront/status') {
     return { statusCode: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(storefrontStatus()) };
   }
