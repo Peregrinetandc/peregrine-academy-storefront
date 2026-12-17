@@ -7,6 +7,7 @@
 import crypto from 'node:crypto';
 import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, RECOVERY_UNAVAILABLE_MESSAGE, handleAdminRetry, handleAdminReconcilePending, storefrontStatus } from '../../src/api/orders.ts';
 import { isAllowedStorefrontOrigin, storefrontCorsHeaders } from '../../src/lib/cors.ts';
+import { publicOfferStatus } from '../../src/config/promotions.ts';
 
 function generateSupportRef(): string {
   return `PRGN-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
@@ -55,6 +56,11 @@ async function handleStandardRequest(req: Request): Promise<Response> {
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
       });
     }
+  }
+
+  // GET /api/offer?offer=... (public): live offer prices for landing pages; inactive offers reveal nothing
+  if (req.method === 'GET' && pathname === '/api/offer') {
+    return new Response(JSON.stringify(publicOfferStatus(url.searchParams.get('offer'))), { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   }
 
   // GET /api/storefront/status (public): lets the page show the sales-paused notice

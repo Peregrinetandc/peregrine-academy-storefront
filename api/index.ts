@@ -5,6 +5,7 @@
 import crypto from 'node:crypto';
 import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, RECOVERY_UNAVAILABLE_MESSAGE, handleAdminRetry, handleAdminReconcilePending, storefrontStatus } from '../src/api/orders.ts';
 import { isAllowedStorefrontOrigin, storefrontCorsHeaders } from '../src/lib/cors.ts';
+import { publicOfferStatus } from '../src/config/promotions.ts';
 
 function generateSupportRef(): string {
   return `PRGN-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
@@ -62,6 +63,15 @@ export default async function handler(req: any, res: any) {
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({ success: false, error: 'Internal error. Please contact support and quote this reference.', supportRef }));
     }
+    return;
+  }
+
+  // GET /api/offer?offer=... (public)
+  if (req.method === 'GET' && pathname === '/api/offer') {
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(JSON.stringify(publicOfferStatus(new URL(req.url || '/', 'http://x').searchParams.get('offer'))));
     return;
   }
 

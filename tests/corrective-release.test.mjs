@@ -64,7 +64,9 @@ describe('Sales switch (STOREFRONT_SALES_ENABLED)', () => {
     assert.equal(r.salesPaused, true);
     assert.match(r.error, /paused/i);
     assert.equal(memoryOrderLedger.size, before);
-    assert.deepEqual(storefrontStatus(), { salesEnabled: false, message: r.error });
+    const st = storefrontStatus();
+    assert.equal(st.salesEnabled, false);
+    assert.equal(st.message, r.error);
   });
 
   test('payments already started still verify, webhooks fulfil, recovery and admin endpoints stay available', async () => {

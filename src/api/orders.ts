@@ -22,7 +22,7 @@ import { orderRepository, LocalOrderRepository } from '../lib/storage/order-repo
 import { SupabaseOrderRepository } from '../lib/storage/supabase-order-repository.ts';
 import { type IOrderRepository } from '../lib/storage/types.ts';
 import { reportVerifiedPurchase } from '../lib/conversions.ts';
-import { checkEnvironmentIsolation, deploymentTier, isHostedEnvironment, isLiveEnvironment, resolveServiceUrl, salesEnabled, SALES_PAUSED_MESSAGE } from '../lib/environment.ts';
+import { checkEnvironmentIsolation, deploymentTier, isHostedEnvironment, isLiveEnvironment, resolveServiceUrl, salesEnabled, SALES_PAUSED_MESSAGE, unavailableSkus, PRODUCT_UNAVAILABLE_MESSAGE } from '../lib/environment.ts';
 import { notifyOrderOutcome, sendEmail, buildOrderEmail, isEmailConfigured } from '../lib/email.ts';
 import { ownerUatAllows } from '../lib/owner-uat.ts';
 import { applyRefund, findOwnershipConflict, recordDuplicatePayment } from '../lib/payment-ledger.ts';
@@ -226,7 +226,7 @@ export async function handleCreateOrder(
   testMode?: boolean;
   isPaused?: boolean;
   salesPaused?: boolean;
-  code?: 'SALES_PAUSED' | 'ALREADY_PURCHASED' | 'DELIVERY_PENDING' | 'CHECKOUT_UNAVAILABLE' | 'OWNER_CODE_USED' | 'OWNER_ORDER_PREPARING'
+  code?: 'SALES_PAUSED' | 'PRODUCT_UNAVAILABLE' | 'ALREADY_PURCHASED' | 'DELIVERY_PENDING' | 'CHECKOUT_UNAVAILABLE' | 'OWNER_CODE_USED' | 'OWNER_ORDER_PREPARING'
     | 'PROMO_INVALID' | 'PROMO_DISABLED' | 'PROMO_EXPIRED' | 'PROMO_NOT_STARTED' | 'PROMO_WRONG_PRODUCT' | 'PROMO_ALREADY_USED';
   error?: string;
   replayed?: boolean;
@@ -236,6 +236,10 @@ export async function handleCreateOrder(
   // checkouts stop: verification, webhooks, reconciliation, recovery and admin retry continue.
   if (!salesEnabled() && !ownerUatAllows({ code: config?.ownerUatCode, sku: req.sku, customerEmail: req.customerEmail })) {
     return { success: false, salesPaused: true, code: 'SALES_PAUSED', error: SALES_PAUSED_MESSAGE, order: null as any, razorpayOrderId: '' };
+  }
+  // Per-product availability (STOREFRONT_UNAVAILABLE_SKUS): refuse new checkouts for products that cannot be delivered now.
+  if (unavailableSkus().includes(String(req.sku || ''))) {
+    return { success: false, code: 'PRODUCT_UNAVAILABLE', error: PRODUCT_UNAVAILABLE_MESSAGE, order: null as any, razorpayOrderId: '' };
   }
   // Reaching here while sales are paused means ownerUatAllows() accepted the code: single-use owner path.
   const ownerUatRedemption = !salesEnabled();
@@ -500,8 +504,10 @@ export async function handleCreateOrder(
     metadata: {
       // Client input is never trusted for internal flags: only known attribution keys are stored.
       // Offer orders carry the offer's own attribution (consent kept), never client ad identifiers.
-      attribution: promo
+      attribution: promo && !promo.promotion.keepClientAttribution
         ? { ...promo.promotion.attribution, ...pickConsent(sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution)) }
+        : promo
+        ? { ...sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution), ...promo.promotion.attribution }
         : sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution),
       ...(promo ? {
         promotion: {
@@ -1584,9 +1590,9 @@ export async function handleAdminRetry(
 }
 
 /** Public storefront status for the page (no secrets, no environment details). */
-export function storefrontStatus(): { salesEnabled: boolean; message: string | null } {
+export function storefrontStatus(): { salesEnabled: boolean; message: string | null; unavailableSkus: string[]; unavailableMessage: string } {
   const enabled = salesEnabled();
-  return { salesEnabled: enabled, message: enabled ? null : SALES_PAUSED_MESSAGE };
+  return { salesEnabled: enabled, message: enabled ? null : SALES_PAUSED_MESSAGE, unavailableSkus: unavailableSkus(), unavailableMessage: PRODUCT_UNAVAILABLE_MESSAGE };
 }
 
 const RECOVERY_MIN_INTERVAL_MS = 10 * 60 * 1000;
