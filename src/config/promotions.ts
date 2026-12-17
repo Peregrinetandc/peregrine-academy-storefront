@@ -3,6 +3,7 @@
  * eligibility are decided here. A code that does not resolve never falls back to another price.
  */
 import { PRODUCT_CATALOG } from './products.ts';
+import { unavailableSkus } from '../lib/environment.ts';
 
 export interface Promotion {
   campaign: string;
@@ -161,6 +162,7 @@ export function publicOfferStatus(rawCode: unknown, now: Date = new Date(), env:
   const entries = PROMOTIONS.filter((p) => p.code === code && p.keepClientAttribution);
   const prices: Record<string, { originalPriceInr: number; payableInr: number }> = {};
   for (const p of entries) {
+    if (unavailableSkus(env).includes(p.sku)) continue; // never advertise an offer on a product that cannot be bought
     const r = resolvePromotion(code, p.sku, now, env);
     if (r.ok) prices[p.sku] = { originalPriceInr: r.originalPriceInr, payableInr: r.payableInr };
   }

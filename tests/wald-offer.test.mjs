@@ -114,7 +114,7 @@ describe('WALD public offer', () => {
   test('homepage applies the offer only from the server response and sends the code to order/create', () => {
     const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
     assert.match(html, /fetch\('\/api\/offer\?offer=WALD2026'/);
-    assert.match(html, /activePromoCode \? \{ promoCode: activePromoCode \}/);
+    assert.match(html, /promoCodeFor\(activeProduct\.sku\) \? \{ promoCode: promoCodeFor\(activeProduct\.sku\) \}/); // only for SKUs the offer priced
     assert.doesNotMatch(html, /₹249|₹749|₹999/); // no hard-coded offer prices in the page
     assert.equal(WALD_OFFER.payableInr[BUNDLE], 999);
   });

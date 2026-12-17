@@ -1472,6 +1472,7 @@
   <!-- 13. Authoritative Client-Side Commerce Script -->
   <script>
     let selectedSku = 'SKU_BUNDLE_ALL_IN_ONE';
+    let unavailable = []; // SKUs the server reports as temporarily unavailable for new purchases
     const PRODUCTS = {
       'SKU_BUNDLE_ALL_IN_ONE': {
         sku: 'SKU_BUNDLE_ALL_IN_ONE',
@@ -1498,6 +1499,7 @@
 
     function selectProduct(sku, trackSelection = true) {
       if (!PRODUCTS[sku]) return;
+      if (unavailable.indexOf(sku) !== -1) return;
       selectedSku = sku;
       const p = PRODUCTS[sku];
       window.paCurrentProduct = p;
@@ -1569,6 +1571,9 @@
     // Public seasonal offer (World Arabic Language Day). The server decides whether it is live and at what
     // price; when it is not live this changes nothing. The order is still priced on the server from the code.
     let activePromoCode = '';
+    let promoEligibleSkus = [];
+    // The offer code goes only with a product the server priced for this offer; other products check out at regular price.
+    function promoCodeFor(sku) { return activePromoCode && promoEligibleSkus.indexOf(sku) !== -1 ? activePromoCode : ''; }
     (async function applyPublicOffer() {
       try {
         const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -1588,6 +1593,7 @@
           p.buttonBadge = inr(price.payableInr);
           p.breakdown = 'World Arabic Language Day price (was ' + inr(price.originalPriceInr) + ') ' + p.breakdown;
           applied++;
+          promoEligibleSkus.push(sku);
           const card = document.getElementById('card-' + cardIds[sku]);
           if (card) {
             const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
@@ -1709,6 +1715,27 @@
         }, 100);
       });
     }
+    function markUnavailable(skus, message) {
+      unavailable = skus.filter((s) => PRODUCTS[s]);
+      const cardIds = { SKU_BUNDLE_ALL_IN_ONE: 'bundle', SKU_LMS_SPOKEN_ARABIC: 'lms', SKU_BOOK_KHALIJI_STORIES: 'book' };
+      unavailable.forEach((sku) => {
+        const card = document.getElementById('card-' + cardIds[sku]);
+        if (!card || card.getAttribute('data-unavailable')) return;
+        card.setAttribute('data-unavailable', 'true');
+        card.style.opacity = '0.55';
+        card.style.cursor = 'not-allowed';
+        const input = card.querySelector('input[name="product-sku"]');
+        if (input) input.disabled = true;
+        const note = document.createElement('p');
+        note.className = 'mt-2 text-xs font-semibold'; note.style.color = '#92400e';
+        note.textContent = 'Temporarily unavailable for new purchases. Existing learners keep full access.';
+        card.appendChild(note);
+      });
+      if (unavailable.indexOf(selectedSku) !== -1) {
+        const fallback = ['SKU_BOOK_KHALIJI_STORIES', 'SKU_LMS_SPOKEN_ARABIC', 'SKU_BUNDLE_ALL_IN_ONE'].find((s) => unavailable.indexOf(s) === -1);
+        if (fallback) selectProduct(fallback, false); else showSalesPaused(message);
+      }
+    }
     function showSalesPaused(message) {
       const notice = document.getElementById('sales-paused-notice');
       const btn = document.getElementById('submit-pay-btn');
@@ -1725,7 +1752,10 @@
     function ownerUatCode() { try { return sessionStorage.getItem('peregrineOwnerUat') || ''; } catch (_) { return ''; } }
     fetch('/api/storefront/status', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (status) { if (status && status.salesEnabled === false && !ownerUatCode()) showSalesPaused(status.message); })
+      .then(function (status) {
+        if (status && status.salesEnabled === false && !ownerUatCode()) showSalesPaused(status.message);
+        if (status && Array.isArray(status.unavailableSkus)) markUnavailable(status.unavailableSkus, status.unavailableMessage);
+      })
       .catch(function () {});
 
     async function handleCheckoutSubmit(e) {
@@ -1778,7 +1808,7 @@
           headers: Object.assign({ 'Content-Type': 'application/json' }, ownerUatCode() ? { 'X-Peregrine-Owner-Uat': ownerUatCode() } : {}),
           body: JSON.stringify({
             sku: activeProduct.sku,
-            ...(activePromoCode ? { promoCode: activePromoCode } : {}),
+            ...(promoCodeFor(activeProduct.sku) ? { promoCode: promoCodeFor(activeProduct.sku) } : {}),
             customerEmail: email,
             customerName: name,
             customerPhone: phone,
@@ -1790,6 +1820,14 @@
 
         const createData = await createRes.json().catch(() => ({ error: 'Checkout is temporarily unavailable. You have not been charged. Please try again in a few minutes.' }));
         if (!createRes.ok || !createData.success) {
+          if (createData && createData.code === 'PRODUCT_UNAVAILABLE') {
+            markUnavailable(unavailable.concat([activeProduct.sku]), createData.error);
+            errBox.textContent = createData.error;
+            errBox.classList.remove('hidden');
+            checkoutInFlight = false;
+            submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span class="text-amber-200 font-mono">${PRODUCTS[selectedSku].buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+            return;
+          }
           if (createData && createData.code === 'SALES_PAUSED') {
             showSalesPaused(createData.error);
             checkoutInFlight = false;

@@ -129,6 +129,18 @@ export function salesEnabled(env: Env = process.env): boolean {
   return ['true', '1', 'on', 'yes', 'enabled'].includes(raw.trim().toLowerCase());
 }
 
+/**
+ * Per-product availability switch for NEW checkouts (e.g. while the LMS is down):
+ * STOREFRONT_UNAVAILABLE_SKUS=SKU_LMS_SPOKEN_ARABIC,SKU_BUNDLE_ALL_IN_ONE. Unset = all available.
+ * Existing orders, verification, webhooks, reconciliation, recovery and entitlements are never affected.
+ */
+export function unavailableSkus(env: Env = process.env): string[] {
+  return (env.STOREFRONT_UNAVAILABLE_SKUS || '').split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+export const PRODUCT_UNAVAILABLE_MESSAGE =
+  'This course is temporarily unavailable for new purchases while we complete maintenance. You have not been charged. Existing learners keep full access. The Digital Arabic Reader is available now.';
+
 export const SALES_PAUSED_MESSAGE =
   'New purchases are paused for a short while. Existing learners keep full access. For help with an earlier order, write to hello@peregrinehub.com. Please check back soon.';
 
