@@ -1,6 +1,19 @@
 import crypto from 'node:crypto';
 import type { StorefrontOrder } from './order-state-machine.ts';
 import { serverConversionsAllowed } from './environment.ts';
+import { PROMOTIONS } from '../config/promotions.ts';
+
+/**
+ * Privately shared offers (e.g. the student link) are not advertising conversions. Public campaigns that
+ * keep the visitor's own ad attribution (keepClientAttribution, e.g. the WALD offer) are reported normally.
+ * An unknown campaign fails closed and is treated as private.
+ */
+export function isPrivateOfferOrder(order: Pick<StorefrontOrder, 'metadata'>): boolean {
+  const campaign = (order.metadata as any)?.promotion?.campaign;
+  if (!campaign) return false;
+  const promotion = PROMOTIONS.find((p) => p.campaign === campaign);
+  return !promotion?.keepClientAttribution;
+}
 
 /**
  * Server-side conversion reporting (Meta Conversions API).
@@ -85,7 +98,7 @@ export async function reportVerifiedPurchase(
     // Owner acceptance-test purchases are never reported as advertising conversions.
     if (isOwnerUatOrder(order)) return { sent: false, reason: 'owner_uat' };
     // Privately shared offer sales (e.g. student offers) are not advertising conversions.
-    if ((order.metadata as any)?.promotion?.campaign) return { sent: false, reason: 'private_offer' };
+    if (isPrivateOfferOrder(order)) return { sent: false, reason: 'private_offer' };
     // No purchase event and no customer data leave the server unless consent was explicitly granted.
     const consent = ((order.metadata as any)?.attribution || {}).consent;
     if (consent !== 'granted') return { sent: false, reason: consent === 'denied' ? 'consent_denied' : 'consent_not_granted' };
