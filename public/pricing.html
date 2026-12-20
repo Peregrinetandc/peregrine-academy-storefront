@@ -281,60 +281,105 @@
 
   <script>
     (function () {
+      const REQUEST_TIMEOUT_MS = 5000;
       const inr = (n) => '₹' + Number(n).toLocaleString('en-IN');
-      fetch('/api/storefront/status', { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((status) => {
-          if (!status || !Array.isArray(status.unavailableSkus)) return;
-          status.unavailableSkus.forEach((sku) => {
-            const cta = document.querySelector('[data-cta-sku="' + sku + '"]');
-            if (!cta) return;
-            cta.removeAttribute('href');
-            cta.setAttribute('aria-disabled', 'true');
-            cta.style.background = '#cbd5e1';
-            cta.style.color = '#334155';
-            cta.style.cursor = 'not-allowed';
-            cta.style.pointerEvents = 'none';
-            cta.textContent = 'Temporarily Unavailable';
-            const card = cta.closest('div.border, div.border-2');
-            if (card) {
-              card.style.opacity = '0.72';
-              const note = document.createElement('p');
-              note.style.cssText = 'margin-top:8px;font-size:11px;font-weight:600;color:#92400e;text-align:center;';
-              note.textContent = 'Temporarily unavailable for new purchases. Existing learners keep full access.';
-              cta.parentNode.appendChild(note);
-            }
-          });
-        })
-        .catch(() => {});
+      const header = document.querySelector('article header');
 
-      fetch('/api/offer?offer=WALD2026', { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((offer) => {
-          if (!offer || offer.active !== true || !offer.prices) return;
-          let applied = 0;
-          Object.entries(offer.prices).forEach(([sku, price]) => {
-            const priceEl = document.querySelector('[data-price-sku="' + sku + '"]');
-            if (!priceEl || !(price && price.payableInr > 0 && price.payableInr < price.originalPriceInr)) return;
-            priceEl.innerHTML = '<s style="opacity:.55;font-weight:500;font-size:.75em">' + inr(price.originalPriceInr) + '</s> ' + inr(price.payableInr);
-            const cta = document.querySelector('[data-cta-sku="' + sku + '"]');
-            if (cta && cta.getAttribute('aria-disabled') !== 'true') {
-              cta.textContent = cta.textContent.replace(inr(price.originalPriceInr), inr(price.payableInr));
-            }
-            applied++;
+      function showBanner(text, bg, color) {
+        if (!header) return;
+        const note = document.createElement('p');
+        note.setAttribute('data-pricing-banner', '1');
+        note.style.cssText = 'margin-top:12px;display:inline-block;padding:6px 12px;border-radius:10px;background:' + bg + ';color:' + color + ';font-size:12px;font-weight:700;';
+        note.textContent = text;
+        header.appendChild(note);
+      }
+
+      function fetchJsonWithTimeout(url) {
+        const hasAbort = typeof AbortController === 'function';
+        const ctrl = hasAbort ? new AbortController() : null;
+        const timer = hasAbort ? setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS) : null;
+        return fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+          .then((r) => (r && r.ok ? r.json() : null))
+          .catch(() => null)
+          .finally(() => {
+            if (timer) clearTimeout(timer);
           });
-          if (applied) {
-            const header = document.querySelector('article header');
-            if (header) {
-              const note = document.createElement('p');
-              note.style.cssText = 'margin-top:12px;display:inline-block;padding:6px 12px;border-radius:10px;background:#064e3b;color:#fff;font-size:12px;font-weight:700;';
-              const until = offer.endsAt ? ' until ' + new Date(offer.endsAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '';
-              note.textContent = 'World Arabic Language Day & Christmas offer active' + until + ' — applied automatically at checkout.';
-              header.appendChild(note);
+      }
+
+      function disableCta(sku, noteText) {
+        const cta = document.querySelector('[data-cta-sku="' + sku + '"]');
+        if (!cta || cta.getAttribute('aria-disabled') === 'true') return;
+        cta.removeAttribute('href');
+        cta.setAttribute('aria-disabled', 'true');
+        cta.style.background = '#cbd5e1';
+        cta.style.color = '#334155';
+        cta.style.cursor = 'not-allowed';
+        cta.style.pointerEvents = 'none';
+        cta.textContent = 'Temporarily Unavailable';
+        const card = cta.closest('div.border, div.border-2');
+        if (card) {
+          card.style.opacity = '0.72';
+          const note = document.createElement('p');
+          note.style.cssText = 'margin-top:8px;font-size:11px;font-weight:600;color:#92400e;text-align:center;';
+          note.textContent = noteText;
+          cta.parentNode.appendChild(note);
+        }
+      }
+
+      Promise.allSettled([
+        fetchJsonWithTimeout('/api/storefront/status'),
+        fetchJsonWithTimeout('/api/offer?offer=WALD2026')
+      ]).then(([statusRes, offerRes]) => {
+        const status = statusRes.status === 'fulfilled' ? statusRes.value : null;
+        const offer = offerRes.status === 'fulfilled' ? offerRes.value : null;
+        const unavailable = new Set();
+
+        if (!status || typeof status !== 'object') {
+          showBanner('Live availability could not be confirmed. Final price and availability are verified at checkout.', '#fef3c7', '#92400e');
+        } else if (status.salesEnabled === false) {
+          const pausedMsg = typeof status.message === 'string' && status.message.trim()
+            ? status.message.trim()
+            : 'New purchases are temporarily paused. Existing learners keep full access.';
+          showBanner(pausedMsg, '#fef3c7', '#92400e');
+          document.querySelectorAll('[data-cta-sku]').forEach((el) => {
+            const sku = el.getAttribute('data-cta-sku');
+            if (sku) {
+              unavailable.add(sku);
+              disableCta(sku, 'New purchases are temporarily paused. Existing learners keep full access.');
             }
+          });
+        } else if (Array.isArray(status.unavailableSkus)) {
+          status.unavailableSkus.forEach((sku) => {
+            if (typeof sku !== 'string' || !sku) return;
+            unavailable.add(sku);
+            disableCta(sku, 'Temporarily unavailable for new purchases. Existing learners keep full access.');
+          });
+        }
+
+        if (!offer || offer.active !== true || !offer.prices || typeof offer.prices !== 'object') return;
+        let applied = 0;
+        Object.entries(offer.prices).forEach(([sku, price]) => {
+          if (unavailable.has(sku)) return;
+          const orig = Number(price && price.originalPriceInr);
+          const pay = Number(price && price.payableInr);
+          if (!Number.isFinite(orig) || !Number.isFinite(pay) || pay <= 0 || pay >= orig) return;
+          const priceEl = document.querySelector('[data-price-sku="' + sku + '"]');
+          if (!priceEl) return;
+          priceEl.innerHTML = '<s style="opacity:.55;font-weight:500;font-size:.75em">' + inr(orig) + '</s> ' + inr(pay);
+          const cta = document.querySelector('[data-cta-sku="' + sku + '"]');
+          if (cta && cta.getAttribute('aria-disabled') !== 'true') {
+            cta.textContent = cta.textContent.replace(inr(orig), inr(pay));
           }
-        })
-        .catch(() => {});
+          applied++;
+        });
+        if (applied) {
+          const parsedEnd = offer.endsAt ? new Date(offer.endsAt) : null;
+          const until = parsedEnd && !Number.isNaN(parsedEnd.getTime())
+            ? ' until ' + parsedEnd.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
+            : '';
+          showBanner('World Arabic Language Day & Christmas offer active' + until + ' — applied automatically at checkout.', '#064e3b', '#fff');
+        }
+      });
     })();
   </script>
 
