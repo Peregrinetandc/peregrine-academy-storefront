@@ -71,7 +71,7 @@
             <p class="text-xs text-slate-500 mt-0.5">Digital Storybook &amp; Audio Reader</p>
             
             <div class="my-4 pb-4 border-b border-slate-100">
-              <span class="text-2xl font-black text-slate-900">₹499</span>
+              <span data-price-sku="SKU_BOOK_KHALIJI_STORIES" class="text-2xl font-black text-slate-900">₹499</span>
               <span class="block text-[11px] text-emerald-700 font-semibold mt-1">Lifetime Reader access</span>
             </div>
 
@@ -99,7 +99,7 @@
             <div class="text-[11px] text-slate-500 mb-3 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
               <strong>Delivery:</strong> Reader claim link is shown after payment verification and unlocks access on <code>arabic.peregrineacademy.in</code>.
             </div>
-            <a href="/?sku=SKU_BOOK_KHALIJI_STORIES#checkout" class="w-full block py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl text-center transition">
+            <a data-cta-sku="SKU_BOOK_KHALIJI_STORIES" href="/?sku=SKU_BOOK_KHALIJI_STORIES#checkout-terminal" class="w-full block py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl text-center transition">
               Purchase Book (₹499)
             </a>
           </div>
@@ -113,7 +113,7 @@
             <p class="text-xs text-slate-500 mt-0.5">LMS Guided Video Masterclasses</p>
             
             <div class="my-4 pb-4 border-b border-slate-100">
-              <span class="text-2xl font-black text-slate-900">₹1,499</span>
+              <span data-price-sku="SKU_LMS_SPOKEN_ARABIC" class="text-2xl font-black text-slate-900">₹1,499</span>
               <span class="block text-[11px] text-emerald-700 font-semibold mt-1">One year of LMS access</span>
             </div>
 
@@ -145,7 +145,7 @@
             <div class="text-[11px] text-slate-500 mb-3 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
               <strong>Delivery:</strong> Enrollment is created on <code>learn.peregrineacademy.in</code>. New learners receive an email invitation to set a password; existing learners sign in with their current account. If it does not arrive, use “Forgot password?” on learn.peregrineacademy.in or write to hello@peregrinehub.com.
             </div>
-            <a href="/?sku=SKU_LMS_SPOKEN_ARABIC#checkout" class="w-full block py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl text-center transition">
+            <a data-cta-sku="SKU_LMS_SPOKEN_ARABIC" href="/?sku=SKU_LMS_SPOKEN_ARABIC#checkout-terminal" class="w-full block py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl text-center transition">
               Enroll in Course (₹1,499)
             </a>
           </div>
@@ -163,7 +163,7 @@
             <p class="text-xs text-slate-600 mt-0.5">Video Course (taught in Malayalam) + 40-Ch Book + Audio</p>
             
             <div class="my-4 pb-4 border-b border-emerald-200">
-              <span class="text-2xl font-black text-slate-900">₹1,998</span>
+              <span data-price-sku="SKU_BUNDLE_ALL_IN_ONE" class="text-2xl font-black text-slate-900">₹1,998</span>
               <span class="block text-[11px] text-emerald-800 font-bold mt-1">Includes the LMS Course (₹1,499) and Reader (₹499)</span>
             </div>
 
@@ -195,7 +195,7 @@
             <div class="text-[11px] text-emerald-950 mb-3 bg-emerald-100/60 p-2.5 rounded-lg border border-emerald-200">
               <strong>Delivery:</strong> After payment verification, Reader claim link is shown on screen and LMS enrollment is created. New learners receive an email invitation to set a password; existing learners sign in with their current account. If it does not arrive, use “Forgot password?” on learn.peregrineacademy.in or write to hello@peregrinehub.com.
             </div>
-            <a href="/?sku=SKU_BUNDLE_ALL_IN_ONE#checkout" class="w-full block py-2.5 px-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs rounded-xl text-center transition shadow-sm">
+            <a data-cta-sku="SKU_BUNDLE_ALL_IN_ONE" href="/?sku=SKU_BUNDLE_ALL_IN_ONE#checkout-terminal" class="w-full block py-2.5 px-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs rounded-xl text-center transition shadow-sm">
               Get Complete Package (₹1,998)
             </a>
           </div>
@@ -273,6 +273,65 @@
       </div>
     </div>
   </footer>
+
+  <script>
+    (function () {
+      const inr = (n) => '₹' + Number(n).toLocaleString('en-IN');
+      fetch('/api/storefront/status', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((status) => {
+          if (!status || !Array.isArray(status.unavailableSkus)) return;
+          status.unavailableSkus.forEach((sku) => {
+            const cta = document.querySelector('[data-cta-sku="' + sku + '"]');
+            if (!cta) return;
+            cta.removeAttribute('href');
+            cta.setAttribute('aria-disabled', 'true');
+            cta.style.background = '#cbd5e1';
+            cta.style.color = '#334155';
+            cta.style.cursor = 'not-allowed';
+            cta.style.pointerEvents = 'none';
+            cta.textContent = 'Temporarily Unavailable';
+            const card = cta.closest('div.border, div.border-2');
+            if (card) {
+              card.style.opacity = '0.72';
+              const note = document.createElement('p');
+              note.style.cssText = 'margin-top:8px;font-size:11px;font-weight:600;color:#92400e;text-align:center;';
+              note.textContent = 'Temporarily unavailable for new purchases. Existing learners keep full access.';
+              cta.parentNode.appendChild(note);
+            }
+          });
+        })
+        .catch(() => {});
+
+      fetch('/api/offer?offer=WALD2026', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((offer) => {
+          if (!offer || offer.active !== true || !offer.prices) return;
+          let applied = 0;
+          Object.entries(offer.prices).forEach(([sku, price]) => {
+            const priceEl = document.querySelector('[data-price-sku="' + sku + '"]');
+            if (!priceEl || !(price && price.payableInr > 0 && price.payableInr < price.originalPriceInr)) return;
+            priceEl.innerHTML = '<s style="opacity:.55;font-weight:500;font-size:.75em">' + inr(price.originalPriceInr) + '</s> ' + inr(price.payableInr);
+            const cta = document.querySelector('[data-cta-sku="' + sku + '"]');
+            if (cta && cta.getAttribute('aria-disabled') !== 'true') {
+              cta.textContent = cta.textContent.replace(inr(price.originalPriceInr), inr(price.payableInr));
+            }
+            applied++;
+          });
+          if (applied) {
+            const header = document.querySelector('article header');
+            if (header) {
+              const note = document.createElement('p');
+              note.style.cssText = 'margin-top:12px;display:inline-block;padding:6px 12px;border-radius:10px;background:#064e3b;color:#fff;font-size:12px;font-weight:700;';
+              const until = offer.endsAt ? ' until ' + new Date(offer.endsAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '';
+              note.textContent = 'World Arabic Language Day & Christmas offer active' + until + ' — applied automatically at checkout.';
+              header.appendChild(note);
+            }
+          }
+        })
+        .catch(() => {});
+    })();
+  </script>
 
 </body>
 </html>

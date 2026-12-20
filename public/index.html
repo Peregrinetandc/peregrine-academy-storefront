@@ -1173,6 +1173,10 @@
                   <span class="inline-flex items-center gap-1 font-medium">✨ Instant Digital Delivery</span>
                 </div>
 
+                <p style="margin-top:10px;padding:9px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:11.5px;line-height:1.45;color:#334155;text-align:center;">
+                  <strong>India:</strong> UPI or Card. <strong>Gulf &amp; International (UAE, Qatar, Oman, Saudi, Kuwait, Bahrain):</strong> choose <strong>Card (Visa/Mastercard)</strong> in the Razorpay window &mdash; Indian UPI typically times out from abroad. Netbanking is currently unreliable; please use UPI or Card.
+                </p>
+
                 <p class="text-xs text-slate-500 text-center mt-3 leading-relaxed">
                   By proceeding with payment, you agree to our 
                   <a href="/terms-and-conditions" target="_blank" class="text-peregrine-900 underline hover:text-black font-medium">Terms &amp; Conditions</a>, 
@@ -1359,6 +1363,11 @@
             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
               You can contact our academic desk directly at <a href="mailto:hello@peregrinehub.com" class="text-peregrine-900 underline font-semibold">hello@peregrinehub.com</a> or call our academic coordination line at <a href="tel:+917012756374" class="text-peregrine-900 underline font-semibold">+91 7012756374</a>.
             </p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+              <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20have%20an%20enquiry%20about%20the%20Digital%20Arabic%20Reader%20%5BSEG%3AARABIC%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('arabic','faq_arabic')" style="display:inline-flex;align-items:center;min-height:40px;padding:7px 12px;border-radius:10px;background:#064e3b;color:#fff;font-size:12px;font-weight:700;text-decoration:none;">WhatsApp: Arabic Reader &amp; Course</a>
+              <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20have%20an%20enquiry%20about%20Internships%20%5BSEG%3AINTERNSHIP%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('internship','faq_internship')" style="display:inline-flex;align-items:center;min-height:40px;padding:7px 12px;border-radius:10px;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;font-size:12px;font-weight:600;text-decoration:none;">WhatsApp: Internships</a>
+              <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20have%20an%20enquiry%20about%20NET%2FJRF%2FPSC%20coaching%20%5BSEG%3AEXAM_PREP%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('exam_prep','faq_exam_prep')" style="display:inline-flex;align-items:center;min-height:40px;padding:7px 12px;border-radius:10px;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;font-size:12px;font-weight:600;text-decoration:none;">WhatsApp: NET / JRF / PSC</a>
+            </div>
           </div>
 
         </div>
@@ -1736,6 +1745,14 @@
         if (fallback) selectProduct(fallback, false); else showSalesPaused(message);
       }
     }
+    // Check if the buyer arrived from a WhatsApp campaign or needs Card payment help after an interrupted attempt.
+    function renderPaymentMethodHint() {
+      const btn = document.getElementById('submit-pay-btn');
+      if (btn && !btn.disabled && PRODUCTS[selectedSku]) {
+        btn.setAttribute('data-active-sku', selectedSku);
+      }
+    }
+    renderPaymentMethodHint();
     function showSalesPaused(message) {
       const notice = document.getElementById('sales-paused-notice');
       const btn = document.getElementById('submit-pay-btn');

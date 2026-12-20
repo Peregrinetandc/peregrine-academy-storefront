@@ -177,8 +177,12 @@
       if (!transactionId) return;
       try {
         if (sessionStorage.getItem(PURCHASE_PREFIX + transactionId)) return;
-        sessionStorage.setItem(PURCHASE_PREFIX + transactionId, '1');
       } catch (_) {}
+      try {
+        if (localStorage.getItem(PURCHASE_PREFIX + transactionId)) return;
+      } catch (_) {}
+      try { sessionStorage.setItem(PURCHASE_PREFIX + transactionId, '1'); } catch (_) {}
+      try { localStorage.setItem(PURCHASE_PREFIX + transactionId, '1'); } catch (_) {}
     }
 
     if (window.gtag && analyticsId) {
@@ -239,7 +243,31 @@
     }
   }
 
+  function trackWhatsApp(segment, label) {
+    if (consent !== 'granted') return;
+    const attribution = readAttribution();
+    const safeSegment = ['arabic', 'internship', 'exam_prep'].includes(String(segment || '').toLowerCase())
+      ? String(segment).toLowerCase()
+      : 'general';
+    const campaign = campaignOnly(attribution);
+    if (window.gtag && analyticsId) {
+      window.gtag('event', 'generate_lead', {
+        lead_source: 'whatsapp',
+        segment: safeSegment,
+        label: String(label || '').slice(0, 80),
+        ...campaign
+      });
+    }
+    if (window.fbq) {
+      window.fbq('track', 'Contact', {
+        content_category: 'whatsapp_' + safeSegment,
+        content_name: String(label || safeSegment).slice(0, 80)
+      });
+    }
+  }
+
   window.paTrack = track;
+  window.paTrackWhatsApp = trackWhatsApp;
   window.paGetAttribution = readAttribution;
   window.paHasMeasurementConsent = function () { return consent === 'granted'; };
   window.paConsentState = function () { return consent === 'granted' || consent === 'denied' ? consent : 'unset'; };
@@ -252,7 +280,7 @@
       if (window.oaiq) window.oaiq('consent', false);
       if (window.fbq) window.fbq('consent', 'revoke');
     }
-    showConsentBanner();
+    document.getElementById('pa-measurement-consent')?.remove();
   };
 
   function showConsentBanner() {
