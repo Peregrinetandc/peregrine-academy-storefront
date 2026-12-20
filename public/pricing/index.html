@@ -19,6 +19,11 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
   <meta name="theme-color" content="#064e3b" />
+  <meta name="meta-pixel-id" content="" />
+  <meta name="google-analytics-id" content="" />
+  <meta name="google-ads-conversion-id" content="" />
+  <meta name="google-ads-conversion-label" content="" />
+  <meta name="openai-ads-pixel-id" content="" />
 
   <link rel="stylesheet" href="/assets/css/pages.css" />
 </head>
@@ -71,7 +76,7 @@
             <p class="text-xs text-slate-500 mt-0.5">Digital Storybook &amp; Audio Reader</p>
             
             <div class="my-4 pb-4 border-b border-slate-100">
-              <span class="text-2xl font-black text-slate-900">₹499</span>
+              <span data-price-sku="SKU_BOOK_KHALIJI_STORIES" class="text-2xl font-black text-slate-900">₹499</span>
               <span class="block text-[11px] text-emerald-700 font-semibold mt-1">Lifetime Reader access</span>
             </div>
 
@@ -99,7 +104,7 @@
             <div class="text-[11px] text-slate-500 mb-3 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
               <strong>Delivery:</strong> Reader claim link is shown after payment verification and unlocks access on <code>arabic.peregrineacademy.in</code>.
             </div>
-            <a href="/?sku=SKU_BOOK_KHALIJI_STORIES#checkout" class="w-full block py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl text-center transition">
+            <a data-cta-sku="SKU_BOOK_KHALIJI_STORIES" href="/?sku=SKU_BOOK_KHALIJI_STORIES#checkout-terminal" class="w-full block py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl text-center transition">
               Purchase Book (₹499)
             </a>
           </div>
@@ -113,7 +118,7 @@
             <p class="text-xs text-slate-500 mt-0.5">LMS Guided Video Masterclasses</p>
             
             <div class="my-4 pb-4 border-b border-slate-100">
-              <span class="text-2xl font-black text-slate-900">₹1,499</span>
+              <span data-price-sku="SKU_LMS_SPOKEN_ARABIC" class="text-2xl font-black text-slate-900">₹1,499</span>
               <span class="block text-[11px] text-emerald-700 font-semibold mt-1">One year of LMS access</span>
             </div>
 
@@ -145,7 +150,7 @@
             <div class="text-[11px] text-slate-500 mb-3 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
               <strong>Delivery:</strong> Enrollment is created on <code>learn.peregrineacademy.in</code>. New learners receive an email invitation to set a password; existing learners sign in with their current account. If it does not arrive, use “Forgot password?” on learn.peregrineacademy.in or write to hello@peregrinehub.com.
             </div>
-            <a href="/?sku=SKU_LMS_SPOKEN_ARABIC#checkout" class="w-full block py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl text-center transition">
+            <a data-cta-sku="SKU_LMS_SPOKEN_ARABIC" href="/?sku=SKU_LMS_SPOKEN_ARABIC#checkout-terminal" class="w-full block py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl text-center transition">
               Enroll in Course (₹1,499)
             </a>
           </div>
@@ -163,7 +168,7 @@
             <p class="text-xs text-slate-600 mt-0.5">Video Course (taught in Malayalam) + 40-Ch Book + Audio</p>
             
             <div class="my-4 pb-4 border-b border-emerald-200">
-              <span class="text-2xl font-black text-slate-900">₹1,998</span>
+              <span data-price-sku="SKU_BUNDLE_ALL_IN_ONE" class="text-2xl font-black text-slate-900">₹1,998</span>
               <span class="block text-[11px] text-emerald-800 font-bold mt-1">Includes the LMS Course (₹1,499) and Reader (₹499)</span>
             </div>
 
@@ -195,7 +200,7 @@
             <div class="text-[11px] text-emerald-950 mb-3 bg-emerald-100/60 p-2.5 rounded-lg border border-emerald-200">
               <strong>Delivery:</strong> After payment verification, Reader claim link is shown on screen and LMS enrollment is created. New learners receive an email invitation to set a password; existing learners sign in with their current account. If it does not arrive, use “Forgot password?” on learn.peregrineacademy.in or write to hello@peregrinehub.com.
             </div>
-            <a href="/?sku=SKU_BUNDLE_ALL_IN_ONE#checkout" class="w-full block py-2.5 px-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs rounded-xl text-center transition shadow-sm">
+            <a data-cta-sku="SKU_BUNDLE_ALL_IN_ONE" href="/?sku=SKU_BUNDLE_ALL_IN_ONE#checkout-terminal" class="w-full block py-2.5 px-4 bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs rounded-xl text-center transition shadow-sm">
               Get Complete Package (₹1,998)
             </a>
           </div>
@@ -274,5 +279,110 @@
     </div>
   </footer>
 
+  <script>
+    (function () {
+      const REQUEST_TIMEOUT_MS = 5000;
+      const inr = (n) => '₹' + Number(n).toLocaleString('en-IN');
+      const header = document.querySelector('article header');
+
+      function showBanner(text, bg, color) {
+        if (!header) return;
+        const note = document.createElement('p');
+        note.setAttribute('data-pricing-banner', '1');
+        note.style.cssText = 'margin-top:12px;display:inline-block;padding:6px 12px;border-radius:10px;background:' + bg + ';color:' + color + ';font-size:12px;font-weight:700;';
+        note.textContent = text;
+        header.appendChild(note);
+      }
+
+      function fetchJsonWithTimeout(url) {
+        const hasAbort = typeof AbortController === 'function';
+        const ctrl = hasAbort ? new AbortController() : null;
+        const timer = hasAbort ? setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS) : null;
+        return fetch(url, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+          .then((r) => (r && r.ok ? r.json() : null))
+          .catch(() => null)
+          .finally(() => {
+            if (timer) clearTimeout(timer);
+          });
+      }
+
+      function disableCta(sku, noteText) {
+        const cta = document.querySelector('[data-cta-sku="' + sku + '"]');
+        if (!cta || cta.getAttribute('aria-disabled') === 'true') return;
+        cta.removeAttribute('href');
+        cta.setAttribute('aria-disabled', 'true');
+        cta.style.background = '#cbd5e1';
+        cta.style.color = '#334155';
+        cta.style.cursor = 'not-allowed';
+        cta.style.pointerEvents = 'none';
+        cta.textContent = 'Temporarily Unavailable';
+        const card = cta.closest('div.border, div.border-2');
+        if (card) {
+          card.style.opacity = '0.72';
+          const note = document.createElement('p');
+          note.style.cssText = 'margin-top:8px;font-size:11px;font-weight:600;color:#92400e;text-align:center;';
+          note.textContent = noteText;
+          cta.parentNode.appendChild(note);
+        }
+      }
+
+      Promise.allSettled([
+        fetchJsonWithTimeout('/api/storefront/status'),
+        fetchJsonWithTimeout('/api/offer?offer=WALD2026')
+      ]).then(([statusRes, offerRes]) => {
+        const status = statusRes.status === 'fulfilled' ? statusRes.value : null;
+        const offer = offerRes.status === 'fulfilled' ? offerRes.value : null;
+        const unavailable = new Set();
+
+        if (!status || typeof status !== 'object') {
+          showBanner('Live availability could not be confirmed. Final price and availability are verified at checkout.', '#fef3c7', '#92400e');
+        } else if (status.salesEnabled === false) {
+          const pausedMsg = typeof status.message === 'string' && status.message.trim()
+            ? status.message.trim()
+            : 'New purchases are temporarily paused. Existing learners keep full access.';
+          showBanner(pausedMsg, '#fef3c7', '#92400e');
+          document.querySelectorAll('[data-cta-sku]').forEach((el) => {
+            const sku = el.getAttribute('data-cta-sku');
+            if (sku) {
+              unavailable.add(sku);
+              disableCta(sku, 'New purchases are temporarily paused. Existing learners keep full access.');
+            }
+          });
+        } else if (Array.isArray(status.unavailableSkus)) {
+          status.unavailableSkus.forEach((sku) => {
+            if (typeof sku !== 'string' || !sku) return;
+            unavailable.add(sku);
+            disableCta(sku, 'Temporarily unavailable for new purchases. Existing learners keep full access.');
+          });
+        }
+
+        if (!offer || offer.active !== true || !offer.prices || typeof offer.prices !== 'object') return;
+        let applied = 0;
+        Object.entries(offer.prices).forEach(([sku, price]) => {
+          if (unavailable.has(sku)) return;
+          const orig = Number(price && price.originalPriceInr);
+          const pay = Number(price && price.payableInr);
+          if (!Number.isFinite(orig) || !Number.isFinite(pay) || pay <= 0 || pay >= orig) return;
+          const priceEl = document.querySelector('[data-price-sku="' + sku + '"]');
+          if (!priceEl) return;
+          priceEl.innerHTML = '<s style="opacity:.55;font-weight:500;font-size:.75em">' + inr(orig) + '</s> ' + inr(pay);
+          const cta = document.querySelector('[data-cta-sku="' + sku + '"]');
+          if (cta && cta.getAttribute('aria-disabled') !== 'true') {
+            cta.textContent = cta.textContent.replace(inr(orig), inr(pay));
+          }
+          applied++;
+        });
+        if (applied) {
+          const parsedEnd = offer.endsAt ? new Date(offer.endsAt) : null;
+          const until = parsedEnd && !Number.isNaN(parsedEnd.getTime())
+            ? ' until ' + parsedEnd.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
+            : '';
+          showBanner('World Arabic Language Day & Christmas offer active' + until + ' — applied automatically at checkout.', '#064e3b', '#fff');
+        }
+      });
+    })();
+  </script>
+
+  <script src="/tracking.js"></script>
 </body>
 </html>
