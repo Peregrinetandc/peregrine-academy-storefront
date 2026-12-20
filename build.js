@@ -46,20 +46,27 @@ const adTagsAllowed = buildContext === 'production';
 if (!adTagsAllowed && trackingMetaConfig.some(([, envName]) => process.env[envName]?.trim())) {
   console.warn(`[build notice] Ad measurement IDs ignored for non-production build context "${buildContext || 'local'}".`);
 }
-for (const [metaName, envName] of trackingMetaConfig) {
-  const value = adTagsAllowed ? process.env[envName]?.trim() : '';
-  if (!value) continue;
-  if (!/^[A-Za-z0-9._-]{3,160}$/.test(value) || /^(your_|replace_|placeholder)/i.test(value)) {
-    console.warn(`[build warning] Ignoring invalid placeholder for ${envName}.`);
-    continue;
+function injectTrackingMeta(filePath) {
+  if (!fs.existsSync(filePath)) return '';
+  const original = fs.readFileSync(filePath, 'utf8');
+  let updated = original;
+  for (const [metaName, envName] of trackingMetaConfig) {
+    const value = adTagsAllowed ? process.env[envName]?.trim() : '';
+    if (!value) continue;
+    if (!/^[A-Za-z0-9._-]{3,160}$/.test(value) || /^(your_|replace_|placeholder)/i.test(value)) {
+      console.warn(`[build warning] Ignoring invalid placeholder for ${envName}.`);
+      continue;
+    }
+    const escaped = value.replace(/[&"<>]/g, (character) => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' })[character]);
+    const tag = new RegExp(`<meta name="${metaName}" content="[^"]*"\\s*/?>`);
+    if (tag.test(updated)) updated = updated.replace(tag, `<meta name="${metaName}" content="${escaped}" />`);
   }
-  const escaped = value.replace(/[&"<>]/g, (character) => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' })[character]);
-  const tag = new RegExp(`<meta name="${metaName}" content="[^"]*"\\s*/?>`);
-  if (tag.test(htmlContent)) htmlContent = htmlContent.replace(tag, `<meta name="${metaName}" content="${escaped}" />`);
+  if (updated !== original) fs.writeFileSync(filePath, updated);
+  return updated;
 }
-if (htmlContent !== fs.readFileSync(indexPath, 'utf8')) {
-  fs.writeFileSync(indexPath, htmlContent);
-}
+htmlContent = injectTrackingMeta(indexPath);
+injectTrackingMeta(path.join(moduleDir, 'public', 'pricing.html'));
+injectTrackingMeta(path.join(moduleDir, 'public', 'pricing', 'index.html'));
 if (!htmlContent.includes('PEREGRINE ACADEMY') || !htmlContent.includes('<!DOCTYPE html>')) {
   console.error('[build error] public/index.html is incomplete or corrupt!');
   process.exit(1);

@@ -143,6 +143,17 @@ describe('Year-end campaign audit fixes', () => {
     assert.match(pricingHtml, /\/api\/storefront\/status/);
     assert.match(pricingHtml, /\/api\/offer\?offer=WALD2026/);
     assert.doesNotMatch(pricingHtml, /₹249|₹749|₹999/, 'no hard-coded offer prices in /pricing');
+    assert.match(pricingHtml, /<meta name="meta-pixel-id" content="" \/>/);
+    assert.match(pricingHtml, /<meta name="google-ads-conversion-id" content="" \/>/);
+    assert.match(pricingHtml, /<meta name="google-ads-conversion-label" content="" \/>/);
+    assert.match(pricingHtml, /<script src="\/tracking\.js"><\/script>/);
+  });
+
+  test('build.js injects tracking meta IDs into /pricing pages only in production', () => {
+    const buildJs = fs.readFileSync(new URL('../build.js', import.meta.url), 'utf8');
+    assert.match(buildJs, /injectTrackingMeta\(path\.join\(moduleDir, 'public', 'pricing\.html'\)\)/);
+    assert.match(buildJs, /injectTrackingMeta\(path\.join\(moduleDir, 'public', 'pricing', 'index\.html'\)\)/);
+    assert.match(buildJs, /const adTagsAllowed = buildContext === 'production'/);
   });
 
   test('storefront includes Gulf Card payment guidance and segmented WhatsApp enquiry links', () => {
