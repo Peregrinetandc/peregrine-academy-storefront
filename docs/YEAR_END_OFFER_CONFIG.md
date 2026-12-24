@@ -18,15 +18,13 @@ The Reader reads the live offer from `/api/offer`; no other app stores an offer 
 
 ## Switches (Netlify environment, then redeploy)
 
-| Variable | Set on 17 December | To sell all three products |
+| Variable | Since 24 December 2026 | Use |
 |---|---|---|
-| `WALD_OFFER_ENABLED` | `true` | `true` |
-| `WALD_OFFER_SKUS` | Reader only | delete it, otherwise Course and Package sell at regular price |
-| `STOREFRONT_UNAVAILABLE_SKUS` | Course, Package | delete it |
+| `WALD_OFFER_ENABLED` | `true` | set to `false` to stop the offer |
+| `WALD_OFFER_SKUS` | removed: offer covers all three products | list SKUs to limit the offer |
+| `STOREFRONT_UNAVAILABLE_SKUS` | removed: the live LMS check decides | set to `SKU_LMS_SPOKEN_ARABIC,SKU_BUNDLE_ALL_IN_ONE` to close Course and Package by hand |
 
-Change the last two together.
-
-## Before reopening Course and Package
+## Checks for Course and Package
 
 Before every Course or Package order the storefront confirms two things: the course page opens, and the LMS accepts
 our enrolment key (an empty request that enrols nobody). If either fails, the sale is refused before payment, and
