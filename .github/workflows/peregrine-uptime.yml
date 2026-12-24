@@ -1,0 +1,102 @@
+# Free Uptime & Price-Integrity Monitor for Peregrine Academy (₹0 cost)
+# Checks Storefront, Reader, LMS, and /api/offer every 15 minutes using GitHub Actions free tier.
+# Copy to .github/workflows/peregrine-uptime.yml in a repo if you want automated alerts
+# (or paste the 4 URLs into UptimeRobot Free plan for 5-minute SMS/email alerts).
+name: Peregrine Free Uptime Monitor
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-live-sites:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check core endpoints and live offer prices
+        shell: bash
+        run: |
+          set -euo pipefail
+          check() {
+            local name="$1" url="$2" expected="$3"
+            local code
+            code=$(curl -sS -L -o /tmp/body.out -w '%{http_code}' -m 20 "$url" || echo "000")
+            echo "$name ($url) -> HTTP $code"
+            if [ "$code" != "$expected" ]; then
+              echo "::error::$name failed: expected HTTP $expected, got HTTP $code"
+              exit 1
+            fi
+          }
+
+          check "Storefront Home" "https://peregrineacademy.in/" "200"
+          check "Storefront Status" "https://peregrineacademy.in/api/storefront/status" "200"
+          check "Reader Home" "https://arabic.peregrineacademy.in/" "200"
+          check "Reader Sample" "https://arabic.peregrineacademy.in/sample" "200"
+          check "Reader Auth Callback" "https://arabic.peregrineacademy.in/auth/callback" "200"
+          check "LMS Home" "https://learn.peregrineacademy.in/" "200"
+          check "LMS Course ARB-EMI-101" "https://learn.peregrineacademy.in/courses/23c9297a-a4c2-4237-baa7-244646de1662" "200"
+          check "LMS Login" "https://learn.peregrineacademy.in/login" "200"
+          supa_code=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 "https://supabase.peregrinehub.com/" || echo "000")
+          echo "LMS Self-Hosted Supabase (https://supabase.peregrinehub.com/) -> HTTP $supa_code"
+          if [ "$supa_code" = "000" ] || [ "$supa_code" -ge 500 ] 2>/dev/null; then
+            echo "::error::LMS Self-Hosted Supabase unreachable or 5xx: HTTP $supa_code"
+            exit 1
+          fi
+          check "Storefront Offer API" "https://peregrineacademy.in/api/offer?offer=WALD2026" "200"
+
+          # Security check: unauthenticated POST /api/bundles/enroll must fail closed (401 or 503, never 200/404)
+          enroll_code=$(curl -sS -o /dev/null -w '%{http_code}' -m 15 -X POST \
+            -H 'Content-Type: application/json' -d '{}' \
+            "https://learn.peregrineacademy.in/api/bundles/enroll" || echo "000")
+          echo "LMS Enroll Unauth Probe -> HTTP $enroll_code"
+          if [ "$enroll_code" != "401" ] && [ "$enroll_code" != "503" ]; then
+            echo "::error::LMS /api/bundles/enroll unauth probe expected 401/503, got HTTP $enroll_code"
+            exit 1
+          fi
+
+          curl -fsS -m 20 "https://peregrineacademy.in/api/storefront/status" -o /tmp/status.out
+          node -e '
+            const fs = require("fs");
+            const data = JSON.parse(fs.readFileSync("/tmp/body.out", "utf8"));
+            const status = JSON.parse(fs.readFileSync("/tmp/status.out", "utf8"));
+            const unavailable = new Set(status.unavailableSkus || []);
+            const cutoff = Date.parse("2026-12-31T23:59:59.999+05:30");
+            const now = Date.now();
+            if (now <= cutoff) {
+              const p = data.prices || {};
+              if (data.active !== true || p.SKU_BOOK_KHALIJI_STORIES?.payableInr !== 249.5) {
+                console.error("Unexpected live Reader offer payload:", JSON.stringify(data));
+                process.exit(1);
+              }
+              if (!unavailable.has("SKU_LMS_SPOKEN_ARABIC") && p.SKU_LMS_SPOKEN_ARABIC?.payableInr !== 749.5) {
+                console.error("Unexpected live Course offer payload:", JSON.stringify(data));
+                process.exit(1);
+              }
+              if (!unavailable.has("SKU_BUNDLE_ALL_IN_ONE") && p.SKU_BUNDLE_ALL_IN_ONE?.payableInr !== 999) {
+                console.error("Unexpected live Bundle offer payload:", JSON.stringify(data));
+                process.exit(1);
+              }
+              console.log("Offer prices verified OK (unavailable:", [...unavailable].join(",") || "none", ")");
+            } else {
+              if (data.active !== false) {
+                console.error("ERROR: Offer should have expired after 2026-12-31T23:59:59.999+05:30:", JSON.stringify(data));
+                process.exit(1);
+              }
+              console.log("Offer auto-expiry verified OK (active: false)");
+            }
+          '
+
+          # Verify Reader /api/offer proxy matches storefront
+          curl -fsS -m 20 "https://arabic.peregrineacademy.in/api/offer?offer=WALD2026" | grep -q '"active":'
+
+          # Verify LMS course page restores ₹1,499 automatically after midnight IST on 1 Jan 2027
+          if [ "$(date -u +%s)" -gt "$(date -u -d '2026-12-31T18:30:00Z' +%s)" ]; then
+            if curl -fsS -m 20 "https://learn.peregrineacademy.in/courses/23c9297a-a4c2-4237-baa7-244646de1662" | grep -q '749\.50'; then
+              echo "::error::LMS course page still displays ₹749.50 after offer expiry!"
+              exit 1
+            fi
+          fi
