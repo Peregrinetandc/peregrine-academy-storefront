@@ -15,6 +15,9 @@ import { deploymentTier, storefrontPublicUrl } from './environment.ts';
  * Email failures never affect payment or entitlement state. Logs never contain addresses or links.
  */
 
+/** Founder-approved: the course invitation can land in Spam. */
+const SPAM_NOTE_ML = 'കോഴ്സിന്റെ ആക്സസ് ലഭിക്കുന്നതിനുള്ള ഇമെയിൽ Inbox-ൽ കാണുന്നില്ലെങ്കിൽ Spam അല്ലെങ്കിൽ Junk ഫോൾഡറും പരിശോധിക്കുക.';
+
 export type EmailResult = { sent: boolean; reason?: string; id?: string };
 
 const STOREFRONT_URL = () => storefrontPublicUrl();
@@ -56,8 +59,8 @@ export function buildOrderEmail(order: StorefrontOrder, kind: 'confirmation' | '
     if (item.targetPlatform === 'LMS') {
       if (item.provisioningStatus === 'granted') {
         const url = item.claimUrl || 'https://learn.peregrineacademy.in';
-        lines.push('Spoken Arabic LMS Course (1 year access):', `You are enrolled. New learners receive an invitation to choose a password. Sign in at ${url} with ${order.customerEmail} and use "Forgot password" to set a password.`, '');
-        html.push(`<h3>Spoken Arabic LMS Course — 1 year access</h3><p>You are enrolled. New learners receive an invitation to choose a password. You can <a href="${esc(url)}">sign in here</a> with <strong>${esc(order.customerEmail)}</strong> and use “Forgot password” to set a password.</p>`);
+        lines.push('Spoken Arabic LMS Course (1 year access):', `You are enrolled. New learners receive an invitation to choose a password. Sign in at ${url} with ${order.customerEmail} and use "Forgot password" to set a password.`, SPAM_NOTE_ML, '');
+        html.push(`<h3>Spoken Arabic LMS Course — 1 year access</h3><p>You are enrolled. New learners receive an invitation to choose a password. You can <a href="${esc(url)}">sign in here</a> with <strong>${esc(order.customerEmail)}</strong> and use “Forgot password” to set a password.</p><p lang="ml"><strong>${SPAM_NOTE_ML}</strong></p>`);
       } else {
         lines.push('Spoken Arabic LMS Course: your enrollment is being set up. We will email you as soon as it is ready.', '');
         html.push(`<h3>Spoken Arabic LMS Course</h3><p>Your enrollment is being set up. We will email you as soon as it is ready.</p>`);
