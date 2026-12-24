@@ -377,7 +377,9 @@
           const until = parsedEnd && !Number.isNaN(parsedEnd.getTime())
             ? ' until ' + parsedEnd.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
             : '';
-          showBanner('World Arabic Language Day & Christmas offer active' + until + ' — applied automatically at checkout.', '#064e3b', '#fff');
+          const left = parsedEnd ? parsedEnd.getTime() - Date.now() : NaN;
+          if (left > 0 && left < 2147483647) setTimeout(() => location.reload(), left + 1000);
+          showBanner('World Arabic Language Day & Year-end offer active' + until + ' — applied automatically at checkout.', '#064e3b', '#fff');
         }
       });
     })();

@@ -40,11 +40,11 @@ export const WALD_OFFER = {
   campaign: 'WALD_XMAS_2026',
   code: 'WALD2026',
   startsAt: '2026-12-18T00:00:00+05:30',
-  endsAt: '2026-12-31T23:59:59+05:30',
+  endsAt: '2026-12-31T23:59:59.999+05:30', // regular prices resume at exactly 1 Jan 2027 00:00:00 IST
   payableInr: {
     SKU_BOOK_KHALIJI_STORIES: 249,
     SKU_LMS_SPOKEN_ARABIC: 749,
-    SKU_BUNDLE_ALL_IN_ONE: 999
+    SKU_BUNDLE_ALL_IN_ONE: 998 // Reader 249 + Course 749
   } as Record<string, number>
 };
 
@@ -92,6 +92,19 @@ function walDayPromotions(): Promotion[] {
       attribution: { promo_campaign: WALD_OFFER.campaign, promo_code: WALD_OFFER.code }
     };
   });
+}
+
+/**
+ * The public offer applies to every eligible order, even when the browser could not load it and sent no code,
+ * so a customer is never charged the regular price while the offer is running. Null when no offer applies.
+ */
+export function automaticPublicOffer(
+  sku: string,
+  now: Date = new Date(),
+  env: Record<string, string | undefined> = process.env
+): Extract<PromotionResult, { ok: true }> | null {
+  const r = resolvePromotion(WALD_OFFER.code, sku, now, env);
+  return r.ok ? r : null;
 }
 
 export type PromotionResult =

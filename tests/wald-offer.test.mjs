@@ -40,7 +40,7 @@ describe('WALD public offer', () => {
   });
 
   test('ON inside the window: half-price whole-rupee amounts for all three products', () => {
-    const want = { [READER]: [499, 249], [LMS]: [1499, 749], [BUNDLE]: [1998, 999] };
+    const want = { [READER]: [499, 249], [LMS]: [1499, 749], [BUNDLE]: [1998, 998] };
     for (const [sku, [orig, pay]] of Object.entries(want)) {
       const r = resolvePromotion(' wald2026 ', sku, IN_WINDOW, ON);
       assert.equal(r.ok, true, r.error);
@@ -49,7 +49,7 @@ describe('WALD public offer', () => {
     }
     const s = publicOfferStatus('WALD2026', IN_WINDOW, ON);
     assert.equal(s.active, true);
-    assert.equal(s.prices[BUNDLE].payableInr, 999);
+    assert.equal(s.prices[BUNDLE].payableInr, 998);
   });
 
   test('window: closed before 18 Dec 00:00 IST and after 31 Dec 23:59:59 IST', () => {
@@ -68,15 +68,15 @@ describe('WALD public offer', () => {
     assert.equal(resolvePromotion('MESREADER130', LMS, IN_WINDOW, {}).code, 'PROMO_WRONG_PRODUCT');
   });
 
-  test('bundle order: Razorpay gets 99900 paise, both entitlements kept, ad attribution kept, offer tagged', async () => {
+  test('bundle order: Razorpay gets 99800 paise, both entitlements kept, ad attribution kept, offer tagged', async () => {
     process.env.WALD_OFFER_ENABLED = 'true';
     const gw = gateway();
     const res = await withNow(IN_WINDOW, () => handleCreateOrder({ sku: BUNDLE, promoCode: 'WALD2026', customerEmail: email(), customerName: 'Buyer',
       metadata: { attribution: { utm_source: 'facebook', utm_medium: 'paid_social', utm_campaign: 'wald_seasonal', consent: 'granted' } } },
       { razorpayKeyId: 'rzp_test_w', razorpayKeySecret: 'test_secret_wald_0123456789', fetchFn: gw.fetchFn }));
     assert.equal(res.success, true, res.error);
-    assert.equal(res.order.amountInr, 999);
-    assert.equal(gw.calls[0].amount, 99900);
+    assert.equal(res.order.amountInr, 998);
+    assert.equal(gw.calls[0].amount, 99800);
     assert.equal(gw.calls[0].currency, 'INR');
     assert.equal(gw.calls[0].notes.promo_code, 'WALD2026');
     assert.deepEqual(res.order.items.map((i) => i.targetPlatform).sort(), ['BOOK_READER', 'LMS']);
@@ -84,7 +84,7 @@ describe('WALD public offer', () => {
     assert.equal(res.order.metadata.attribution.utm_campaign, 'wald_seasonal');
     assert.equal(res.order.metadata.promotion.campaign, 'WALD_XMAS_2026');
     const capi = buildMetaPurchasePayload(res.order);
-    assert.equal(capi.data[0].custom_data.value, 999);
+    assert.equal(capi.data[0].custom_data.value, 998);
     assert.equal(capi.data[0].custom_data.currency, 'INR');
   });
 
@@ -115,7 +115,7 @@ describe('WALD public offer', () => {
     const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
     assert.match(html, /fetch\('\/api\/offer\?offer=WALD2026'/);
     assert.match(html, /promoCodeFor\(activeProduct\.sku\) \? \{ promoCode: promoCodeFor\(activeProduct\.sku\) \}/); // only for SKUs the offer priced
-    assert.doesNotMatch(html, /₹249|₹749|₹999/); // no hard-coded offer prices in the page
-    assert.equal(WALD_OFFER.payableInr[BUNDLE], 999);
+    assert.doesNotMatch(html, /₹249|₹749|₹998|₹999/); // no hard-coded offer prices in the page
+    assert.equal(WALD_OFFER.payableInr[BUNDLE], 998);
   });
 });

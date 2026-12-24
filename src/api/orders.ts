@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { PRODUCT_CATALOG } from '../config/products.ts';
-import { resolvePromotion, type PromotionResult } from '../config/promotions.ts';
+import { automaticPublicOffer, resolvePromotion, type PromotionResult } from '../config/promotions.ts';
 import { type StorefrontOrder, type OrderItem, transitionOrder } from '../lib/order-state-machine.ts';
 import {
   verifyRazorpayPaymentSignature,
@@ -26,6 +26,7 @@ import { checkEnvironmentIsolation, deploymentTier, isHostedEnvironment, isLiveE
 import { notifyOrderOutcome, sendEmail, buildOrderEmail, isEmailConfigured } from '../lib/email.ts';
 import { ownerUatAllows } from '../lib/owner-uat.ts';
 import { applyRefund, findOwnershipConflict, recordDuplicatePayment } from '../lib/payment-ledger.ts';
+import { courseIsReachable } from '../lib/provisioning/lms-health.ts';
 import { revokeRefundedOrder } from '../lib/provisioning/revocation.ts';
 
 // Live in-memory cache view backed durably by LocalOrderRepository / disk
@@ -294,6 +295,8 @@ export async function handleCreateOrder(
       return { success: false, code: resolved.code, error: resolved.error, order: null as any, razorpayOrderId: '' };
     }
     promo = resolved;
+  } else if (!ownerUatRedemption) {
+    promo = automaticPublicOffer(catalogItem.sku);
   }
   const payableInr = promo ? promo.payableInr : catalogItem.priceInr;
 
@@ -426,6 +429,11 @@ export async function handleCreateOrder(
           razorpayOrderId: ''
         };
       }
+    }
+    // The LMS has had repeated outages. Confirm the course opens right now, before any payment is possible.
+    if (lmsTarget?.ok && !(await courseIsReachable(lmsTarget.url, config?.fetchFn))) {
+      console.error(`[Orders API] checkout refused: course not reachable order=${orderNumber}`);
+      return { success: false, code: 'PRODUCT_UNAVAILABLE', error: PRODUCT_UNAVAILABLE_MESSAGE, order: null as any, razorpayOrderId: '' };
     }
     if (requiresReader && !provisioning.handoffSecret) {
       return {
