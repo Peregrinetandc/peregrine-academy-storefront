@@ -1197,7 +1197,7 @@
                 ✓
               </div>
               <h2 id="success-heading" class="text-xl sm:text-2xl font-black text-slate-950 font-serif">Payment Verified!</h2>
-              <p class="text-xs sm:text-sm text-slate-600 mt-1">Your Arabic Learning Package has been activated.</p>
+              <p id="success-summary" class="text-xs sm:text-sm text-slate-600 mt-1">Your purchase is active. Your access details are below and in your email.</p>
               <div id="success-order-ref" class="text-[11px] font-mono text-slate-500 mt-1"></div>
             </div>
 
@@ -1479,6 +1479,7 @@
   <script src="/tracking.js"></script>
 
   <!-- 13. Authoritative Client-Side Commerce Script -->
+  <script src="/yearend-sale.js"></script>
   <script>
     let selectedSku = 'SKU_BUNDLE_ALL_IN_ONE';
     let unavailable = []; // SKUs the server reports as temporarily unavailable for new purchases
@@ -1518,7 +1519,7 @@
       const breakdownDisplay = document.getElementById('package-breakdown-display');
       const btnBadge = document.getElementById('btn-price-badge');
 
-      if (totalDisplay) totalDisplay.innerText = `₹${p.priceInr.toLocaleString('en-IN')}`;
+      if (totalDisplay) totalDisplay.innerText = p.buttonBadge;
       if (breakdownDisplay) breakdownDisplay.innerText = p.breakdown;
       if (btnBadge) btnBadge.innerText = p.buttonBadge;
 
@@ -1582,7 +1583,7 @@
     let activePromoCode = '';
     let checkoutInFlight = false;
     let promoEligibleSkus = [];
-    const inr = (n) => '₹' + Number(n).toLocaleString('en-IN');
+    const inr = window.paSale ? window.paSale.inr : (n) => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 });
     // The offer code goes only with a product the server priced for this offer; other products check out at regular price.
     function promoCodeFor(sku) { return activePromoCode && promoEligibleSkus.indexOf(sku) !== -1 ? activePromoCode : ''; }
     // Every price on the page comes from PRODUCTS, so buttons, cards and checkout can never disagree.
@@ -1642,15 +1643,9 @@
         if (!promoEligibleSkus.length) return;
         activePromoCode = offer.code;
         paintPrices();
-        const banner = document.createElement('div');
-        banner.id = 'pa-public-offer-banner';
-        banner.setAttribute('role', 'note');
-        banner.style.cssText = 'background:#064e3b;color:#fff;text-align:center;padding:10px 14px;font:600 14px/1.4 system-ui,sans-serif';
-        const names = { SKU_BOOK_KHALIJI_STORIES: 'the Digital Arabic Reader', SKU_LMS_SPOKEN_ARABIC: 'the Spoken Arabic Course', SKU_BUNDLE_ALL_IN_ONE: 'the Complete Bundle' };
-        const onOffer = promoEligibleSkus.filter((s) => names[s]).map((s) => names[s]);
-        const list = onOffer.length > 1 ? onOffer.slice(0, -1).join(', ') + ' and ' + onOffer[onOffer.length - 1] : onOffer[0];
-        banner.textContent = 'World Arabic Language Day & Year-end offer: half price on ' + list + (offer.endsAt ? ' until ' + new Date(offer.endsAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' }) : '') + '. Applied automatically at checkout.';
-        document.body.insertBefore(banner, document.body.firstChild);
+        const onSale = { endsAt: offer.endsAt, prices: Object.fromEntries(promoEligibleSkus.map((sku) => [sku, offer.prices[sku]])) };
+        const panel = window.paSale && window.paSale.build(onSale, () => '#checkout-terminal', (sku) => selectProduct(sku));
+        if (panel) document.getElementById('main-content').prepend(panel);
         selectProduct(selectedSku, false);
         // A page left open returns to regular prices when the offer ends.
         const left = offer.endsAt ? Date.parse(offer.endsAt) - Date.now() : NaN;
@@ -1664,7 +1659,7 @@
       successSec.classList.remove('hidden');
 
       document.getElementById('success-order-ref').innerText = 
-        `Order Ref: ${order.orderNumber} • Gateway ID: ${order.razorpayPaymentId || 'Verified'}`;
+        `Paid ${inr(order.amountInr)} • Order Ref: ${order.orderNumber} • Gateway ID: ${order.razorpayPaymentId || 'Verified'}`;
 
       const list = document.getElementById('success-entitlements-list');
       list.innerHTML = '';
@@ -1724,16 +1719,17 @@
       successSec.classList.remove('hidden');
 
       document.getElementById('success-order-ref').innerText = 
-        `Order Ref: ${order.orderNumber} • Gateway ID: ${order.razorpayPaymentId || 'Verified'}`;
+        `Paid ${inr(order.amountInr)} • Order Ref: ${order.orderNumber} • Gateway ID: ${order.razorpayPaymentId || 'Verified'}`;
 
+      document.getElementById('success-summary').textContent = 'Your payment is safe. We are still setting up your access.';
       const list = document.getElementById('success-entitlements-list');
       list.innerHTML = `
         <div class="p-4 bg-amber-50 rounded-xl border border-amber-200 text-amber-950 text-xs leading-relaxed">
           <div class="flex items-center gap-2 mb-2 font-bold text-amber-900">
             <span class="animate-spin text-base">⏳</span>
-            <span>Payment Verified — Activating Digital Entitlements</span>
+            <span>Payment received — your access is being set up</span>
           </div>
-          <p>Your payment of ₹${order.amountInr} has been securely captured. Your course access and single-use digital tokens are currently being generated by our academic servers. Keep this page open while access is being activated. Your secure Reader link and LMS access status will appear here when provisioning completes. If you leave before activation finishes, contact <a href="mailto:hello@peregrinehub.com" class="underline font-semibold">hello@peregrinehub.com</a> with your order reference.</p>
+          <p>Your payment of ${inr(order.amountInr)} has been securely captured. Please do not pay again. We keep retrying automatically and will email your access to ${(order.customerEmail || 'your email address').replace(/[&<>"']/g, '')} as soon as it is ready. You can close this page. If nothing arrives within two hours, write to <a href="mailto:hello@peregrinehub.com" class="underline font-semibold">hello@peregrinehub.com</a> with your order reference.</p>
         </div>
       `;
     }
@@ -1947,6 +1943,11 @@
                 if (verifyData && verifyData.paymentVerified === true && verifyData.order) {
                   window.paTrack?.('purchase', null, verifyData.order);
                 }
+                // Paid but not delivered yet: say so plainly, never as an error and never as complete.
+                if (verifyData && verifyData.paymentVerified === true && verifyData.order && verifyData.fulfillmentStatus !== 'fulfilled') {
+                  renderProvisioningInProgress(verifyData.order);
+                  return;
+                }
                 if (!verifyRes.ok || !verifyData.success) {
                   const verifyErr = new Error(verifyData.error || 'Payment verification failed on server.');
                   verifyErr.supportRef = verifyData.supportRef;
@@ -1957,11 +1958,7 @@
                   throw new Error('Payment was not confirmed by the server. No access has been granted.');
                 }
 
-                if (verifyData.fulfillmentStatus === 'provisioning' || verifyData.fulfillmentStatus === 'paid') {
-                  renderProvisioningInProgress(verifyData.order);
-                } else {
-                  renderSuccessEntitlements(verifyData.order);
-                }
+                renderSuccessEntitlements(verifyData.order);
               } catch (verifyErr) {
                 errBox.classList.remove('hidden');
                 const refSuffix = verifyErr.supportRef ? ` (Ref: ${verifyErr.supportRef})` : '';

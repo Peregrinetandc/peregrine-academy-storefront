@@ -17,6 +17,8 @@ export interface IOrderRepository {
   findByRazorpayPaymentId?(paymentId: string): Promise<StorefrontOrder | null>;
   /** pending_payment orders created in [createdAfter, createdBefore), oldest first (reconciliation sweep). */
   findPendingPaymentOrders?(createdBefore: Date, createdAfter: Date, limit: number): Promise<StorefrontOrder[]>;
+  /** Orders with a payment id whose delivery is incomplete, last touched in [updatedAfter, updatedBefore), oldest first. */
+  findUndeliveredPaidOrders?(updatedBefore: Date, updatedAfter: Date, limit: number): Promise<StorefrontOrder[]>;
   transitionStatusAtomic(
     orderId: string,
     expectedStatus: OrderStatus,

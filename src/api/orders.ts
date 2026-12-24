@@ -26,7 +26,8 @@ import { checkEnvironmentIsolation, deploymentTier, isHostedEnvironment, isLiveE
 import { notifyOrderOutcome, sendEmail, buildOrderEmail, isEmailConfigured } from '../lib/email.ts';
 import { ownerUatAllows } from '../lib/owner-uat.ts';
 import { applyRefund, findOwnershipConflict, recordDuplicatePayment } from '../lib/payment-ledger.ts';
-import { courseIsReachable } from '../lib/provisioning/lms-health.ts';
+import { courseSalesReady, liveUnavailableSkus } from '../lib/provisioning/lms-health.ts';
+import { toPaise } from '../lib/money.ts';
 import { revokeRefundedOrder } from '../lib/provisioning/revocation.ts';
 
 // Live in-memory cache view backed durably by LocalOrderRepository / disk
@@ -200,7 +201,7 @@ function ownerReplay(prior: StorefrontOrder, keyId: string | undefined): any {
     return {
       success: true, replayed: true, order: prior, razorpayOrderId: prior.razorpayOrderId,
       razorpayKeyId: keyId || (isProductionEnvironment() ? '' : 'rzp_test_placeholder'),
-      amountInSubunits: prior.amountInr * 100, currency: prior.currency || 'INR',
+      amountInSubunits: toPaise(prior.amountInr), currency: prior.currency || 'INR',
       testMode: (prior.metadata as any)?.paymentMode === 'test'
     };
   }
@@ -378,7 +379,7 @@ export async function handleCreateOrder(
 
   const keyId = config?.razorpayKeyId || process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
   const keySecret = config?.razorpayKeySecret || process.env.RAZORPAY_KEY_SECRET;
-  const amountInSubunits = payableInr * 100;
+  const amountInSubunits = toPaise(payableInr);
   let razorpayOrderId = '';
   let isTestMode = false;
 
@@ -430,9 +431,10 @@ export async function handleCreateOrder(
         };
       }
     }
-    // The LMS has had repeated outages. Confirm the course opens right now, before any payment is possible.
-    if (lmsTarget?.ok && !(await courseIsReachable(lmsTarget.url, config?.fetchFn))) {
-      console.error(`[Orders API] checkout refused: course not reachable order=${orderNumber}`);
+    // The LMS has had repeated outages. Confirm it can enrol this buyer right now, before any payment is possible.
+    const course = lmsTarget?.ok ? await courseSalesReady(lmsTarget.url, provisioning.lmsApiKey, config?.fetchFn) : null;
+    if (course && !course.ready) {
+      console.error(`[Orders API] checkout refused: course not ready (${course.reason}) order=${orderNumber}`);
       return { success: false, code: 'PRODUCT_UNAVAILABLE', error: PRODUCT_UNAVAILABLE_MESSAGE, order: null as any, razorpayOrderId: '' };
     }
     if (requiresReader && !provisioning.handoffSecret) {
@@ -838,7 +840,7 @@ export async function handleVerifyPayment(
         return { success: false, error: 'Payment entity order_id does not match storefront order.' };
       }
 
-      const expectedSubunits = order.amountInr * 100;
+      const expectedSubunits = toPaise(order.amountInr);
       if (payment.amount !== expectedSubunits) {
         return {
           success: false,
@@ -1103,7 +1105,7 @@ export async function handleRazorpayWebhook(
     }
 
     // Validate amount.
-    const expectedSubunits = matchedOrder.amountInr * 100;
+    const expectedSubunits = toPaise(matchedOrder.amountInr);
     if (payment.amount !== expectedSubunits) {
       return {
         success: false,
@@ -1359,7 +1361,7 @@ export async function reconcileOrderPayment(
       order.status === 'pending_payment' &&
       !/^order_(test|free)_/.test(order.razorpayOrderId)
     ) {
-      const expected = order.amountInr * 100;
+      const expected = toPaise(order.amountInr);
       const payments = await fetchRazorpayOrderPayments({
         razorpayOrderId: order.razorpayOrderId,
         keyId,
@@ -1418,7 +1420,7 @@ export async function reconcileOrderPayment(
         try {
           payment = await captureRazorpayPayment({
             paymentId: order.razorpayPaymentId,
-            amountInSubunits: order.amountInr * 100,
+            amountInSubunits: toPaise(order.amountInr),
             currency: order.currency,
             keyId,
             keySecret: secret,
@@ -1598,9 +1600,47 @@ export async function handleAdminRetry(
 }
 
 /** Public storefront status for the page (no secrets, no environment details). */
-export function storefrontStatus(): { salesEnabled: boolean; message: string | null; unavailableSkus: string[]; unavailableMessage: string } {
+export function storefrontStatus(unavailable: string[] = unavailableSkus()): { salesEnabled: boolean; message: string | null; unavailableSkus: string[]; unavailableMessage: string } {
   const enabled = salesEnabled();
-  return { salesEnabled: enabled, message: enabled ? null : SALES_PAUSED_MESSAGE, unavailableSkus: unavailableSkus(), unavailableMessage: PRODUCT_UNAVAILABLE_MESSAGE };
+  return { salesEnabled: enabled, message: enabled ? null : SALES_PAUSED_MESSAGE, unavailableSkus: unavailable, unavailableMessage: PRODUCT_UNAVAILABLE_MESSAGE };
+}
+
+/** The same status with the live LMS check: Course and Package close by themselves while the LMS cannot enrol buyers. */
+export async function liveStorefrontStatus() {
+  return storefrontStatus(await liveUnavailableSkus());
+}
+
+const RETRY_WAIT_MS = 10 * 60 * 1000;
+const RETRY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Hourly delivery retry: orders with a verified payment whose access is incomplete are fulfilled again.
+ * Grants already made are kept, both services treat a repeated order id as the same grant, no payment is
+ * ever created, and refunded orders are left alone. The customer is emailed when delivery completes.
+ */
+export async function handleRetryUndelivered(options?: { now?: Date; limit?: number; config?: OrderApiConfig }): Promise<{ found: number; delivered: number; stillFailing: number }> {
+  const repo = getActiveOrderRepository();
+  const out = { found: 0, delivered: 0, stillFailing: 0 };
+  if (typeof repo.findUndeliveredPaidOrders !== 'function') return out;
+  const now = (options?.now ?? new Date()).getTime();
+  const orders = await repo.findUndeliveredPaidOrders(new Date(now - RETRY_WAIT_MS), new Date(now - RETRY_MAX_AGE_MS), options?.limit ?? 5);
+  for (const listed of orders) {
+    const order = (await repo.get(listed.id)) || listed;
+    const meta: any = order.metadata || {};
+    if (!order.razorpayPaymentId || Number(meta.refundedPaise) > 0 || !['paid', 'failed', 'partially_provisioned'].includes(order.status)) continue;
+    out.found++;
+    try {
+      const result = await executeOrderProvisioning(order, resolveProvisioningOptions(options?.config));
+      result.order = await notifyOrderOutcome(result.order);
+      await repo.save(result.order);
+      if (result.allSucceeded) out.delivered++;
+      else { out.stillFailing++; console.error(`[retry-delivery] order=${order.orderNumber} still incomplete`); }
+    } catch (err: any) {
+      out.stillFailing++;
+      console.error(`[retry-delivery] order=${order.orderNumber} error=${err?.message || 'unknown'}`);
+    }
+  }
+  return out;
 }
 
 const RECOVERY_MIN_INTERVAL_MS = 10 * 60 * 1000;

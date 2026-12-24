@@ -4,6 +4,7 @@
  * All functions are pure (no I/O); callers persist the returned order. Records are idempotent by
  * Razorpay payment id / refund id, so replayed webhooks never double count.
  */
+import { toPaise } from './money.ts';
 import { canTransitionOrder, type StorefrontOrder } from './order-state-machine.ts';
 
 export interface DuplicatePaymentRecord {
@@ -93,7 +94,7 @@ export function applyRefund(
   }
 
   const primaryRefunded = refunds.filter((r) => r.paymentId === order.razorpayPaymentId).reduce((sum, r) => sum + r.amountPaise, 0);
-  const fullyRefunded = primaryRefunded >= order.amountInr * 100;
+  const fullyRefunded = primaryRefunded >= toPaise(order.amountInr);
   m.refundedPaise = primaryRefunded;
   let status = order.status;
   if (fullyRefunded && status !== 'refunded') {

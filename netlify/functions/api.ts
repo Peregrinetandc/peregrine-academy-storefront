@@ -4,8 +4,9 @@
  * and Netlify Functions V1 (event, context) interfaces.
  */
 
+import { liveUnavailableSkus } from '../../src/lib/provisioning/lms-health.ts';
 import crypto from 'node:crypto';
-import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, RECOVERY_UNAVAILABLE_MESSAGE, handleAdminRetry, handleAdminReconcilePending, storefrontStatus } from '../../src/api/orders.ts';
+import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, RECOVERY_UNAVAILABLE_MESSAGE, handleAdminRetry, handleAdminReconcilePending, liveStorefrontStatus } from '../../src/api/orders.ts';
 import { isAllowedStorefrontOrigin, storefrontCorsHeaders } from '../../src/lib/cors.ts';
 import { publicOfferStatus } from '../../src/config/promotions.ts';
 
@@ -60,12 +61,12 @@ async function handleStandardRequest(req: Request): Promise<Response> {
 
   // GET /api/offer?offer=... (public): live offer prices for landing pages; inactive offers reveal nothing
   if (req.method === 'GET' && pathname === '/api/offer') {
-    return new Response(JSON.stringify(publicOfferStatus(url.searchParams.get('offer'))), { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    return new Response(JSON.stringify(publicOfferStatus(url.searchParams.get('offer'), undefined, undefined, await liveUnavailableSkus())), { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   }
 
   // GET /api/storefront/status (public): lets the page show the sales-paused notice
   if (req.method === 'GET' && pathname === '/api/storefront/status') {
-    return new Response(JSON.stringify(storefrontStatus()), { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    return new Response(JSON.stringify(await liveStorefrontStatus()), { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   }
 
   // POST /api/admin/reconcile-pending (support only; ADMIN_API_TOKEN)
@@ -189,11 +190,11 @@ async function handleEventRequest(event: any, _context: any) {
   // GET /api/offer?offer=... — the legacy (runtime v1) handler is the one Netlify runs for this function.
   if (event.httpMethod === 'GET' && pathname === '/api/offer') {
     const offerCode = event.queryStringParameters?.offer ?? new URL(event.rawUrl || 'http://x/').searchParams.get('offer');
-    return { statusCode: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(publicOfferStatus(offerCode)) };
+    return { statusCode: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(publicOfferStatus(offerCode, undefined, undefined, await liveUnavailableSkus())) };
   }
 
   if (event.httpMethod === 'GET' && pathname === '/api/storefront/status') {
-    return { statusCode: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(storefrontStatus()) };
+    return { statusCode: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(await liveStorefrontStatus()) };
   }
 
   if (event.httpMethod === 'POST' && pathname === '/api/order/create') {

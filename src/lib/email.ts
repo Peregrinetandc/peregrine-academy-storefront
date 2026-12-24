@@ -1,4 +1,5 @@
 import type { StorefrontOrder } from './order-state-machine.ts';
+import { formatInr } from './money.ts';
 import { deploymentTier, storefrontPublicUrl } from './environment.ts';
 
 /**
@@ -39,8 +40,8 @@ export function buildOrderEmail(order: StorefrontOrder, kind: 'confirmation' | '
   const html: string[] = [];
   lines.push(`Hello ${order.customerName || ''},`.trim(), '');
   html.push(`<p>Hello ${esc(order.customerName || '')},</p>`);
-  lines.push(`Thank you for your purchase. Order ${order.orderNumber}, amount paid: ₹${order.amountInr} (one-time payment).`, '');
-  html.push(`<p>Thank you for your purchase. Order <strong>${esc(order.orderNumber)}</strong>, amount paid: <strong>₹${esc(String(order.amountInr))}</strong> (one-time payment).</p>`);
+  lines.push(`Thank you for your purchase. Order ${order.orderNumber}, amount paid: ${formatInr(order.amountInr)} (one-time payment).`, '');
+  html.push(`<p>Thank you for your purchase. Order <strong>${esc(order.orderNumber)}</strong>, amount paid: <strong>${esc(formatInr(order.amountInr))}</strong> (one-time payment).</p>`);
 
   for (const item of order.items || []) {
     if (item.targetPlatform === 'BOOK_READER') {

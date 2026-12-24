@@ -2,8 +2,9 @@
  * Vercel Serverless Function Handler for /api/*
  */
 
+import { liveUnavailableSkus } from '../src/lib/provisioning/lms-health.ts';
 import crypto from 'node:crypto';
-import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, RECOVERY_UNAVAILABLE_MESSAGE, handleAdminRetry, handleAdminReconcilePending, storefrontStatus } from '../src/api/orders.ts';
+import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, RECOVERY_UNAVAILABLE_MESSAGE, handleAdminRetry, handleAdminReconcilePending, liveStorefrontStatus } from '../src/api/orders.ts';
 import { isAllowedStorefrontOrigin, storefrontCorsHeaders } from '../src/lib/cors.ts';
 import { publicOfferStatus } from '../src/config/promotions.ts';
 
@@ -71,7 +72,7 @@ export default async function handler(req: any, res: any) {
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Cache-Control', 'no-store');
-    res.end(JSON.stringify(publicOfferStatus(new URL(req.url || '/', 'http://x').searchParams.get('offer'))));
+    res.end(JSON.stringify(publicOfferStatus(new URL(req.url || '/', 'http://x').searchParams.get('offer'), undefined, undefined, await liveUnavailableSkus())));
     return;
   }
 
@@ -80,7 +81,7 @@ export default async function handler(req: any, res: any) {
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Cache-Control', 'no-store');
-    res.end(JSON.stringify(storefrontStatus()));
+    res.end(JSON.stringify(await liveStorefrontStatus()));
     return;
   }
 
