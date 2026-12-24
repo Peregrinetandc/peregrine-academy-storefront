@@ -114,4 +114,12 @@ try {
     await page.click('[data-sale-sku="SKU_LMS_SPOKEN_ARABIC"]'); assert.equal(await page.evaluate(() => selectedSku), 'SKU_LMS_SPOKEN_ARABIC');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   });
+  await run('payment script fails once: it is requested again and exactly one order is created', { offerSkus: Object.keys(PRICES), unavailable: [] }, async ({ page, orders }) => {
+    let calls = 0; let mode = 'recover';
+    await page.route('https://checkout.razorpay.com/**', (r) => { calls++; return mode === 'recover' ? r.fulfill({ contentType: 'text/javascript', body: 'window.Razorpay=function(){return{open(){},on(){}}}' }) : r.abort(); });
+    const submit = async (wait) => { await page.evaluate(() => { delete window.Razorpay; window.Razorpay = undefined; }); await page.fill('#cust-name', 'T'); await page.fill('#cust-email', 'buyer@example.com'); await page.evaluate(() => { handleCheckoutSubmit(new Event('submit')); handleCheckoutSubmit(new Event('submit')); }); await page.waitForTimeout(wait); };
+    await submit(3600); assert.equal(calls, 1); assert.equal(orders.length, 1);
+    mode = 'down'; await page.reload(); await page.waitForTimeout(500); calls = 0;
+    await submit(11000); assert.equal(calls, 1); assert.equal(orders.length, 1); assert.match(await page.textContent('#checkout-error'), /have not been charged/); assert.equal(await page.isDisabled('#submit-pay-btn'), false);
+  });
 } finally { await browser.close(); srv.close(); }
