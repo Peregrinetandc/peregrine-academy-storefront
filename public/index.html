@@ -1735,12 +1735,26 @@
     }
 
     // checkout.js is deferred; on a slow connection wait briefly for it before creating any order.
+    // The payment script sometimes fails to load. Ask for it once more, as the student page does.
+    // This runs before any order is created, so a retry can never charge or order twice.
+    function loadRazorpayFallback() {
+      if (document.querySelector('script[data-rzp-retry]')) return;
+      const s = document.createElement('script');
+      s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      s.async = true;
+      s.setAttribute('data-rzp-retry', '1');
+      s.onerror = function () { s.remove(); };
+      document.head.appendChild(s);
+    }
     function waitForRazorpay(ms) {
       return new Promise(function (resolve) {
         if (typeof window.Razorpay === 'function') return resolve(true);
         const started = Date.now();
+        let retried = false;
         const timer = setInterval(function () {
-          if (typeof window.Razorpay === 'function' || Date.now() - started > ms) {
+          const elapsed = Date.now() - started;
+          if (typeof window.Razorpay !== 'function' && !retried && elapsed > 2500) { retried = true; loadRazorpayFallback(); }
+          if (typeof window.Razorpay === 'function' || elapsed > ms) {
             clearInterval(timer);
             resolve(typeof window.Razorpay === 'function');
           }
@@ -1838,7 +1852,7 @@
       submitBtn.innerText = 'Initiating Secure Order...';
 
       try {
-        if (!(await waitForRazorpay(8000))) {
+        if (!(await waitForRazorpay(10000))) {
           throw new Error('The secure payment window could not load. Please check your connection and try again. You have not been charged.');
         }
         window.paTrack?.('begin_checkout', activeProduct);
