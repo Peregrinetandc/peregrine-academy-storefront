@@ -3,11 +3,12 @@
  * Built with native Node.js HTTP (Zero external dependencies)
  */
 
+import { liveUnavailableSkus } from './src/lib/provisioning/lms-health.ts';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, RECOVERY_UNAVAILABLE_MESSAGE, storefrontStatus } from './src/api/orders.ts';
+import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, handleResendAccess, RECOVERY_UNAVAILABLE_MESSAGE, liveStorefrontStatus } from './src/api/orders.ts';
 import { publicOfferStatus } from './src/config/promotions.ts';
 
 const modulePath = fileURLToPath(import.meta.url);
@@ -48,14 +49,14 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/offer') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify(publicOfferStatus(url.searchParams.get('offer'))));
+    res.end(JSON.stringify(publicOfferStatus(url.searchParams.get('offer'), undefined, undefined, await liveUnavailableSkus())));
     return;
   }
 
   // API Route: public storefront status (sales paused notice)
   if (req.method === 'GET' && url.pathname === '/api/storefront/status') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify(storefrontStatus()));
+    res.end(JSON.stringify(await liveStorefrontStatus()));
     return;
   }
 

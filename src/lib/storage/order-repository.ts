@@ -132,6 +132,15 @@ export class LocalOrderRepository implements IOrderRepository {
       .slice(0, limit);
   }
 
+  public async findUndeliveredPaidOrders(updatedBefore: Date, updatedAfter: Date, limit: number): Promise<StorefrontOrder[]> {
+    this.ensureInitialized();
+    return [...this.cache.values()]
+      .filter((o) => ['paid', 'failed', 'partially_provisioned'].includes(o.status) && !!o.razorpayPaymentId)
+      .filter((o) => { const t = Date.parse(o.updatedAt); return t < updatedBefore.getTime() && t >= updatedAfter.getTime(); })
+      .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
+      .slice(0, limit);
+  }
+
   public async findPaidOrdersByEmail(email: string): Promise<StorefrontOrder[]> {
     this.ensureInitialized();
     const target = email.trim().toLowerCase();

@@ -33,7 +33,7 @@ describe('Transactional email', () => {
     assert.match(m.subject, /access is ready/);
     assert.match(m.text, /claim\?token=abc/);
     assert.match(m.text, /learn\.peregrineacademy\.in/);
-    assert.match(m.text, /₹1998/);
+    assert.match(m.text, /₹1,998/);
     assert.match(m.text, /#recover-access/);
     assert.ok(!m.html.includes('<Buyer>'), 'customer name must be escaped');
   });

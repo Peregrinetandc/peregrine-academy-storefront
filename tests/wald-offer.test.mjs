@@ -40,7 +40,7 @@ describe('WALD public offer', () => {
   });
 
   test('ON inside the window: half-price whole-rupee amounts for all three products', () => {
-    const want = { [READER]: [499, 249], [LMS]: [1499, 749], [BUNDLE]: [1998, 999] };
+    const want = { [READER]: [499, 249.5], [LMS]: [1499, 749.5], [BUNDLE]: [1998, 999] };
     for (const [sku, [orig, pay]] of Object.entries(want)) {
       const r = resolvePromotion(' wald2026 ', sku, IN_WINDOW, ON);
       assert.equal(r.ok, true, r.error);
@@ -58,7 +58,7 @@ describe('WALD public offer', () => {
     assert.equal(resolvePromotion('WALD2026', READER, new Date('2026-12-31T23:59:59+05:30'), ON).ok, true);
     const late = resolvePromotion('WALD2026', READER, new Date('2027-01-01T00:00:00+05:30'), ON);
     assert.equal(late.code, 'PROMO_EXPIRED');
-    assert.match(late.error, /World Arabic Language Day offer has ended/);
+    assert.match(late.error, /year-end offer has ended/);
   });
 
   test('student offer is independent: unaffected by WALD switch, WALD code cannot unlock ₹130', () => {
@@ -90,7 +90,7 @@ describe('WALD public offer', () => {
 
   test('Reader-only scope: WALD_OFFER_SKUS limits prices and orders to the Reader', () => {
     const env = { WALD_OFFER_ENABLED: 'true', WALD_OFFER_SKUS: 'SKU_BOOK_KHALIJI_STORIES' };
-    assert.equal(resolvePromotion('WALD2026', READER, IN_WINDOW, env).payableInr, 249);
+    assert.equal(resolvePromotion('WALD2026', READER, IN_WINDOW, env).payableInr, 249.5);
     assert.equal(resolvePromotion('WALD2026', LMS, IN_WINDOW, env).ok, false);
     assert.equal(resolvePromotion('WALD2026', BUNDLE, IN_WINDOW, env).ok, false);
     assert.deepEqual(Object.keys(publicOfferStatus('WALD2026', IN_WINDOW, env).prices), [READER]);
@@ -115,7 +115,7 @@ describe('WALD public offer', () => {
     const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
     assert.match(html, /fetch\('\/api\/offer\?offer=WALD2026'/);
     assert.match(html, /promoCodeFor\(activeProduct\.sku\) \? \{ promoCode: promoCodeFor\(activeProduct\.sku\) \}/); // only for SKUs the offer priced
-    assert.doesNotMatch(html, /₹249|₹749|₹999/); // no hard-coded offer prices in the page
-    assert.equal(WALD_OFFER.payableInr[BUNDLE], 999);
+    assert.doesNotMatch(html, /₹249|₹749|₹998|₹999/); // no hard-coded offer prices in the page
+    assert.equal(WALD_OFFER.payablePaise[BUNDLE], 99900);
   });
 });

@@ -4,6 +4,7 @@
  */
 import { PRODUCT_CATALOG } from './products.ts';
 import { unavailableSkus } from '../lib/environment.ts';
+import { toPaise } from '../lib/money.ts';
 
 export interface Promotion {
   campaign: string;
@@ -32,19 +33,19 @@ export interface Promotion {
 }
 
 /**
- * World Arabic Language Day + Christmas public offer (half price, whole rupees).
+ * Year-end public offer: exactly half price on all three products (started as the World Arabic Language Day offer).
  * OFF unless WALD_OFFER_ENABLED=true is set in the server environment (owner GO), and only inside the window.
- * Payable amounts are whole rupees because orders, Razorpay amounts and reports are stored in whole rupees.
+ * Offer prices are stored in whole paise, so Razorpay always receives an exact integer amount.
  */
 export const WALD_OFFER = {
   campaign: 'WALD_XMAS_2026',
   code: 'WALD2026',
   startsAt: '2026-12-18T00:00:00+05:30',
-  endsAt: '2026-12-31T23:59:59+05:30',
-  payableInr: {
-    SKU_BOOK_KHALIJI_STORIES: 249,
-    SKU_LMS_SPOKEN_ARABIC: 749,
-    SKU_BUNDLE_ALL_IN_ONE: 999
+  endsAt: '2026-12-31T23:59:59.999+05:30', // regular prices resume at exactly 1 Jan 2027 00:00:00 IST
+  payablePaise: {
+    SKU_BOOK_KHALIJI_STORIES: 24950,
+    SKU_LMS_SPOKEN_ARABIC: 74950,
+    SKU_BUNDLE_ALL_IN_ONE: 99900
   } as Record<string, number>
 };
 
@@ -73,12 +74,13 @@ export const PROMOTIONS: Promotion[] = [
 ];
 
 function walDayPromotions(): Promotion[] {
-  return Object.entries(WALD_OFFER.payableInr).map(([sku, payable]) => {
+  return Object.entries(WALD_OFFER.payablePaise).map(([sku, paise]) => {
+    const payable = paise / 100;
     const product = Object.values(PRODUCT_CATALOG).find((p) => p.sku === sku);
     const original = product ? product.priceInr : 0;
     return {
       campaign: WALD_OFFER.campaign,
-      label: 'World Arabic Language Day offer',
+      label: 'year-end offer',
       code: WALD_OFFER.code,
       sku,
       originalPriceInr: original,
@@ -92,6 +94,19 @@ function walDayPromotions(): Promotion[] {
       attribution: { promo_campaign: WALD_OFFER.campaign, promo_code: WALD_OFFER.code }
     };
   });
+}
+
+/**
+ * The public offer applies to every eligible order, even when the browser could not load it and sent no code,
+ * so a customer is never charged the regular price while the offer is running. Null when no offer applies.
+ */
+export function automaticPublicOffer(
+  sku: string,
+  now: Date = new Date(),
+  env: Record<string, string | undefined> = process.env
+): Extract<PromotionResult, { ok: true }> | null {
+  const r = resolvePromotion(WALD_OFFER.code, sku, now, env);
+  return r.ok ? r : null;
 }
 
 export type PromotionResult =
@@ -146,8 +161,8 @@ export function resolvePromotion(
     return { ok: false, code: 'PROMO_EXPIRED', error: `This ${promotion.label} has ended. You have not been charged.` };
   }
   const product = Object.values(PRODUCT_CATALOG).find((p) => p.sku === sku);
-  const payableInr = promotion.originalPriceInr - promotion.discountInr;
-  if (!product || product.priceInr !== promotion.originalPriceInr || !Number.isSafeInteger(payableInr) || payableInr <= 0) {
+  const payableInr = (toPaise(promotion.originalPriceInr) - toPaise(promotion.discountInr)) / 100;
+  if (!product || product.priceInr !== promotion.originalPriceInr || !(payableInr > 0)) {
     return { ok: false, code: 'PROMO_INVALID', error: 'This offer is not available right now. You have not been charged.' };
   }
   if (payableInr >= promotion.originalPriceInr) {
@@ -157,12 +172,12 @@ export function resolvePromotion(
 }
 
 /** Public, cache-safe view of an offer for landing pages: prices only when the offer is live right now. */
-export function publicOfferStatus(rawCode: unknown, now: Date = new Date(), env: Record<string, string | undefined> = process.env) {
+export function publicOfferStatus(rawCode: unknown, now: Date = new Date(), env: Record<string, string | undefined> = process.env, unavailable: string[] = unavailableSkus(env)) {
   const code = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
   const entries = PROMOTIONS.filter((p) => p.code === code && p.keepClientAttribution);
   const prices: Record<string, { originalPriceInr: number; payableInr: number }> = {};
   for (const p of entries) {
-    if (unavailableSkus(env).includes(p.sku)) continue; // never advertise an offer on a product that cannot be bought
+    if (unavailable.includes(p.sku)) continue; // never advertise an offer on a product that cannot be bought
     const r = resolvePromotion(code, p.sku, now, env);
     if (r.ok) prices[p.sku] = { originalPriceInr: r.originalPriceInr, payableInr: r.payableInr };
   }

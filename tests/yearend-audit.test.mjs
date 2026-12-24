@@ -169,6 +169,6 @@ describe('Year-end campaign audit fixes', () => {
     assert.equal(resolvePromotion('WALD2026,MESREADER130', 'SKU_BOOK_KHALIJI_STORIES', now, env).code, 'PROMO_INVALID');
     assert.equal(resolvePromotion('WALD2026+MESREADER130', 'SKU_BOOK_KHALIJI_STORIES', now, env).code, 'PROMO_INVALID');
     assert.equal(resolvePromotion('MESREADER130', 'SKU_BOOK_KHALIJI_STORIES', now, env).payableInr, 130);
-    assert.equal(resolvePromotion('WALD2026', 'SKU_BOOK_KHALIJI_STORIES', now, env).payableInr, 249);
+    assert.equal(resolvePromotion('WALD2026', 'SKU_BOOK_KHALIJI_STORIES', now, env).payableInr, 249.5);
   });
 });

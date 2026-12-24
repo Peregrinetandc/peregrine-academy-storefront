@@ -307,6 +307,22 @@ export class SupabaseOrderRepository implements IOrderRepository {
     return Array.isArray(data) ? data.map((row: any) => this.toDomain(row)) : [];
   }
 
+  public async findUndeliveredPaidOrders(updatedBefore: Date, updatedAfter: Date, limit: number): Promise<StorefrontOrder[]> {
+    const q = [
+      'status=in.(paid,failed,partially_provisioned)',
+      'razorpay_payment_id=not.is.null',
+      `updated_at=lt.${encodeURIComponent(updatedBefore.toISOString())}`,
+      `updated_at=gte.${encodeURIComponent(updatedAfter.toISOString())}`,
+      'select=*,storefront_order_items(*)',
+      'order=updated_at.asc',
+      `limit=${Math.max(1, Math.min(100, Math.floor(limit)))}`
+    ].join('&');
+    const res = await this.fetchFn(`${this.supabaseUrl}/rest/v1/storefront_orders?${q}`, { method: 'GET', headers: this.getHeaders() });
+    if (!res.ok) throw new Error(`[SupabaseOrderRepository] Error listing undelivered orders: HTTP ${res.status}`);
+    const data: any = await res.json().catch(() => []);
+    return Array.isArray(data) ? data.map((row: any) => this.toDomain(row)) : [];
+  }
+
   public async findPaidOrdersByEmail(email: string): Promise<StorefrontOrder[]> {
     const res = await this.fetchFn(
       `${this.supabaseUrl}/rest/v1/storefront_orders?customer_email=eq.${encodeURIComponent(email.trim().toLowerCase())}&razorpay_payment_id=not.is.null&select=*,storefront_order_items(*)&order=created_at.desc&limit=10`,

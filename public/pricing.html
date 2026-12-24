@@ -279,10 +279,12 @@
     </div>
   </footer>
 
+  <script src="/yearend-sale.js"></script>
   <script>
     (function () {
       const REQUEST_TIMEOUT_MS = 5000;
-      const inr = (n) => '₹' + Number(n).toLocaleString('en-IN');
+      const sale = typeof window !== 'undefined' ? window.paSale : null;
+      const inr = (n) => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 });
       const header = document.querySelector('article header');
 
       function showBanner(text, bg, color) {
@@ -358,6 +360,7 @@
 
         if (!offer || offer.active !== true || !offer.prices || typeof offer.prices !== 'object') return;
         let applied = 0;
+        const onSale = {};
         Object.entries(offer.prices).forEach(([sku, price]) => {
           if (unavailable.has(sku)) return;
           const orig = Number(price && price.originalPriceInr);
@@ -371,13 +374,13 @@
             cta.textContent = cta.textContent.replace(inr(orig), inr(pay));
           }
           applied++;
+          onSale[sku] = price;
         });
         if (applied) {
           const parsedEnd = offer.endsAt ? new Date(offer.endsAt) : null;
-          const until = parsedEnd && !Number.isNaN(parsedEnd.getTime())
-            ? ' until ' + parsedEnd.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
-            : '';
-          showBanner('World Arabic Language Day & Christmas offer active' + until + ' — applied automatically at checkout.', '#064e3b', '#fff');
+          const panel = sale && sale.build({ endsAt: offer.endsAt, prices: onSale }, (sku) => '/?sku=' + sku + '#checkout-terminal');
+          if (panel) { panel.style.cssText = 'border-radius:16px;margin-bottom:24px'; document.querySelector('main').prepend(panel); }
+          else showBanner('Year-end sale: 50% off until 31 December, applied automatically at checkout.', '#064e3b', '#fff');
         }
       });
     })();

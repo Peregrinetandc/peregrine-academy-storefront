@@ -115,18 +115,18 @@ describe('Pricing page resilience under API failure, timeout, and race condition
         json: async () => ({
           active: true,
           endsAt: '2026-12-31T23:59:59+05:30',
-          prices: { SKU_BOOK_KHALIJI_STORIES: { originalPriceInr: 499, payableInr: 249 } }
+          prices: { SKU_BOOK_KHALIJI_STORIES: { originalPriceInr: 499, payableInr: 249.5 } }
         })
       };
     };
     const { cards, banners } = await runPricingScript(fetchMock);
-    assert.match(cards.SKU_BOOK_KHALIJI_STORIES.priceEl.innerHTML, /₹249/);
+    assert.match(cards.SKU_BOOK_KHALIJI_STORIES.priceEl.innerHTML, /₹249\.50/);
     assert.equal(cards.SKU_BOOK_KHALIJI_STORIES.cta.getAttribute('aria-disabled'), null);
-    assert.equal(cards.SKU_BOOK_KHALIJI_STORIES.cta.textContent, 'Buy Reader — ₹249');
+    assert.equal(cards.SKU_BOOK_KHALIJI_STORIES.cta.textContent, 'Buy Reader — ₹249.50');
     assert.equal(cards.SKU_LMS_SPOKEN_ARABIC.cta.getAttribute('aria-disabled'), 'true');
     assert.equal(cards.SKU_BUNDLE_ALL_IN_ONE.cta.getAttribute('aria-disabled'), 'true');
     assert.equal(banners.length, 1);
-    assert.match(banners[0].textContent, /offer active/i);
+    assert.match(banners[0].textContent, /Year-end sale: 50% off/i);
   });
 
   test('disables every CTA and displays paused notice when salesEnabled is false', async () => {
@@ -138,7 +138,7 @@ describe('Pricing page resilience under API failure, timeout, and race condition
         ok: true,
         json: async () => ({
           active: true,
-          prices: { SKU_BOOK_KHALIJI_STORIES: { originalPriceInr: 499, payableInr: 249 } }
+          prices: { SKU_BOOK_KHALIJI_STORIES: { originalPriceInr: 499, payableInr: 249.5 } }
         })
       };
     };
@@ -191,8 +191,8 @@ describe('Pricing page resilience under API failure, timeout, and race condition
           json: async () => ({
             active: true,
             prices: {
-              SKU_LMS_SPOKEN_ARABIC: { originalPriceInr: 1499, payableInr: 749 },
-              SKU_BOOK_KHALIJI_STORIES: { originalPriceInr: 499, payableInr: 249 }
+              SKU_LMS_SPOKEN_ARABIC: { originalPriceInr: 1499, payableInr: 749.5 },
+              SKU_BOOK_KHALIJI_STORIES: { originalPriceInr: 499, payableInr: 249.5 }
             }
           })
         });
@@ -207,7 +207,7 @@ describe('Pricing page resilience under API failure, timeout, and race condition
     const { cards } = await runPricingScript(fetchMock);
     assert.equal(cards.SKU_LMS_SPOKEN_ARABIC.cta.getAttribute('aria-disabled'), 'true');
     assert.equal(cards.SKU_LMS_SPOKEN_ARABIC.priceEl.innerHTML, '', 'unavailable SKU never flashed sale price');
-    assert.match(cards.SKU_BOOK_KHALIJI_STORIES.priceEl.innerHTML, /₹249/);
+    assert.match(cards.SKU_BOOK_KHALIJI_STORIES.priceEl.innerHTML, /₹249\.50/);
   });
 
   test('aborts hung API calls using AbortController timeout and clears timers', async () => {
