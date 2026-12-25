@@ -4,6 +4,7 @@
  * All functions are pure (no I/O); callers persist the returned order. Records are idempotent by
  * Razorpay payment id / refund id, so replayed webhooks never double count.
  */
+import { readerAccessExpiresAt } from '../config/products.ts';
 import { toPaise } from './money.ts';
 import { canTransitionOrder, type StorefrontOrder } from './order-state-machine.ts';
 
@@ -126,7 +127,7 @@ const LMS_ACCESS_DAYS = 365;
 
 /**
  * Blocks accidental repeat purchases by the same email:
- *  - every product in the new purchase is already owned (Reader lifetime; LMS within its year), or
+ *  - every product in the new purchase is already owned (Reader lifetime, or within its year for one-year orders; LMS within its year), or
  *  - an earlier payment for the same product is still being delivered (paid but not yet fulfilled).
  * Refunded orders do not count. Buying the LMS again after its year ends is allowed (renewal).
  */
@@ -150,7 +151,10 @@ export function findOwnershipConflict(
       if (o.status !== 'fulfilled') return false;
       const item = (o.items || []).find((i) => i.targetPlatform === platform);
       if (!item || item.provisioningStatus === 'revoked') return false;
-      if (platform === 'BOOK_READER') return true;
+      if (platform === 'BOOK_READER') {
+        const readerEnds = readerAccessExpiresAt(o);
+        return !readerEnds || new Date(readerEnds).getTime() > now.getTime();
+      }
       const paidAt = new Date(o.paymentVerifiedAt || o.createdAt).getTime();
       const expires = item.accessExpiresAt ? new Date(item.accessExpiresAt).getTime() : paidAt + LMS_ACCESS_DAYS * 86400000;
       return expires > now.getTime();

@@ -68,19 +68,19 @@ export const PRODUCT_CATALOG: Record<string, ProductCatalogItem> = {
     description: 'Immerse yourself in authentic Gulf Arabic storytelling. Click any sentence to hear its Emirati-dialect audio clip (AI neural voices) with word-for-word glosses and grammar notes.',
     priceInr: 499,
     isBundle: false,
-    accessDurationMonths: 0, // Lifetime
+    accessDurationMonths: 12, // New orders. Earlier orders keep the access they were sold with.
     accessDestination: 'https://arabic.peregrineacademy.in',
     features: [
       '40 Comprehensive Story-Based Narrative Lessons',
       '950 Emirati-dialect audio clips using AI neural voices',
       'Interactive Flipbook & Reader Mode with Word-by-Word Breakdown',
       'Grammar Insights & Cultural Commentary for Gulf Life',
-      'Lifetime Access across Desktop, Tablet, and Mobile'
+      'One-Year Access across Desktop, Tablet, and Mobile'
     ],
     specs: [
       { label: 'Platform', value: 'Peregrine Arabic Reader (Vite SPA)' },
       { label: 'Total Audio', value: '950 Available MP3s' },
-      { label: 'Access', value: 'Lifetime Digital Access' }
+      { label: 'Access', value: '1 Year Digital Access' }
     ],
     isLaunchReady: true
   },
@@ -124,13 +124,13 @@ export const PRODUCT_CATALOG: Record<string, ProductCatalogItem> = {
     accessDestination: 'https://www.peregrineacademy.in',
     features: [
       'Full Spoken Arabic LMS Course (1 Year Access)',
-      '40-Lesson Spoken Arabic Reader with 950 Emirati-dialect audio clips using AI neural voices (Lifetime Access)',
+      '40-Lesson Spoken Arabic Reader with 950 Emirati-dialect audio clips using AI neural voices (1 Year Access)',
       'Digital access after verified payment: LMS enrollment and Reader claim link',
       'One-time payment: No subscription, no recurring billing, no hidden fees'
     ],
     specs: [
       { label: 'LMS Course', value: '₹1,499 (1 Year Access)' },
-      { label: 'Spoken Book', value: '₹499 (Lifetime Access)' },
+      { label: 'Spoken Book', value: '₹499 (1 Year Access)' },
       { label: 'Total Payable', value: '₹1,998 (One-time payment)' },
       { label: 'Optional preview', value: 'Limited AI practice on Reader, subject to availability' }
     ],
@@ -181,4 +181,20 @@ export function calculateOrderPrice(items: { sku: string; quantity: number }[]):
     savingsInr,
     verifiedItems
   };
+}
+
+/**
+ * Written on every new order that contains the Reader, alone or in the Package: one year (founder decision, 25 Dec 2026).
+ * An order with no recorded terms (every order created before this release) is always lifetime.
+ */
+export function readerAccessTerms(): 'one_year' {
+  return 'one_year';
+}
+
+/** End of Reader access for an order, or undefined for lifetime access. Counted from the verified payment. */
+export function readerAccessExpiresAt(order: { sku: string; createdAt: string; paymentVerifiedAt?: string; metadata?: Record<string, any> }): string | undefined {
+  if (order.metadata?.readerAccess !== 'one_year') return undefined;
+  const end = new Date(order.paymentVerifiedAt || order.createdAt);
+  end.setUTCFullYear(end.getUTCFullYear() + 1);
+  return end.toISOString();
 }

@@ -45,7 +45,7 @@ describe('Server-Level HTTP End-to-End Route Testing', () => {
     });
   }
 
-  test('GET / serves HTML containing primary checkout and exploration section below it', async () => {
+  test('GET / serves the products and prices first, with the descriptions below', async () => {
     const { Readable, Writable } = await import('node:stream');
     const req = new Readable();
     req._read = () => {};
@@ -69,9 +69,9 @@ describe('Server-Level HTTP End-to-End Route Testing', () => {
     });
 
     assert.equal(res.statusCode, 200);
-    assert.ok(resBody.includes('Complete Your Arabic Learning Package'));
+    assert.ok(resBody.includes('Choose your product'));
     assert.ok(resBody.includes('₹1,998'));
-    assert.ok(resBody.includes('Explore Your Learning Package'));
+    assert.ok(resBody.indexOf('id="checkout-terminal"') < resBody.indexOf('id="digital-book"'), 'products and prices come before the long descriptions');
     assert.ok(resBody.includes('https://learn.peregrineacademy.in/'));
     assert.ok(resBody.includes('https://arabic.peregrineacademy.in/'));
     assert.ok(resBody.includes('https://arabic.peregrineacademy.in/#ai-tutor'));

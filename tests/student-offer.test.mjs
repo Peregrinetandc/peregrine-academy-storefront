@@ -209,9 +209,11 @@ describe('MES student Reader offer', () => {
     assert.equal(memoryOrderLedger.get(res.order.id).items.length, 1);
     assert.equal(memoryOrderLedger.get(res.order.id).metadata.duplicatePayments.length, 1);
 
-    // One redemption per email, lifetime entitlement persists, and the Reader is now owned.
-    assert.equal(PRODUCT_CATALOG.BOOK_READER.accessDurationMonths, 0);
-    assert.equal(stored.items[0].accessExpiresAt, undefined);
+    // One redemption per email, the one-year end date is recorded, and the Reader is now owned.
+    assert.equal(PRODUCT_CATALOG.BOOK_READER.accessDurationMonths, 12);
+    assert.equal(stored.metadata.readerAccess, 'one_year');
+    const year = (Date.parse(stored.items[0].accessExpiresAt) - Date.parse(stored.paymentVerifiedAt)) / 86400000;
+    assert.ok(year === 365 || year === 366, String(year));
     const again = await withNow(IN_WINDOW, () => createOffer({ customerEmail }));
     assert.equal(again.success, false);
     assert.ok(['ALREADY_PURCHASED', 'PROMO_ALREADY_USED'].includes(again.code));
@@ -305,7 +307,7 @@ describe('MES student Reader offer', () => {
     assert.match(html, /<meta name="robots" content="noindex/);
     assert.match(html, /Buy Now — ₹130/);
     assert.match(html, /₹499/);
-    assert.match(html, /Special student edition — ₹130 one-time for lifetime access/);
+    assert.match(html, /Special student edition — ₹130 one-time for one year of access/);
     assert.doesNotMatch(html, /Offer ends|ENDS_AT|11 December 2026|18 December 2026/, 'no outdated deadline or countdown');
     assert.match(html, /PROMO_DISABLED/);
     assert.equal(PROMOTIONS[0].endsAt, null);

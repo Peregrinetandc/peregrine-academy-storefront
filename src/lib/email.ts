@@ -1,3 +1,4 @@
+import { readerAccessExpiresAt } from '../config/products.ts';
 import type { StorefrontOrder } from './order-state-machine.ts';
 import { formatInr } from './money.ts';
 import { deploymentTier, storefrontPublicUrl } from './environment.ts';
@@ -46,11 +47,15 @@ export function buildOrderEmail(order: StorefrontOrder, kind: 'confirmation' | '
   lines.push(`Thank you for your purchase. Order ${order.orderNumber}, amount paid: ${formatInr(order.amountInr)} (one-time payment).`, '');
   html.push(`<p>Thank you for your purchase. Order <strong>${esc(order.orderNumber)}</strong>, amount paid: <strong>${esc(formatInr(order.amountInr))}</strong> (one-time payment).</p>`);
 
+  const readerEnds = readerAccessExpiresAt(order);
+  const readerTerms = readerEnds
+    ? `access until ${new Date(readerEnds).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })}`
+    : 'the access period your order was sold with';
   for (const item of order.items || []) {
     if (item.targetPlatform === 'BOOK_READER') {
       if (item.provisioningStatus === 'granted' && item.claimUrl) {
-        lines.push('Arabic Digital Reader (lifetime access):', `Open this personal link and sign in with ${order.customerEmail} to activate: ${item.claimUrl}`, 'The link can be used once. After activation, sign in at https://arabic.peregrineacademy.in with the same email.', '');
-        html.push(`<h3>Arabic Digital Reader — lifetime access</h3><p><a href="${esc(item.claimUrl)}">Activate your Reader</a> and sign in with <strong>${esc(order.customerEmail)}</strong>. The link can be used once; afterwards sign in at <a href="https://arabic.peregrineacademy.in">arabic.peregrineacademy.in</a> with the same email.</p>`);
+        lines.push(`Arabic Digital Reader (${readerTerms}):`, `Open this personal link and sign in with ${order.customerEmail} to activate: ${item.claimUrl}`, 'The link can be used once. After activation, sign in at https://arabic.peregrineacademy.in with the same email.', '');
+        html.push(`<h3>Arabic Digital Reader — ${esc(readerTerms)}</h3><p><a href="${esc(item.claimUrl)}">Activate your Reader</a> and sign in with <strong>${esc(order.customerEmail)}</strong>. The link can be used once; afterwards sign in at <a href="https://arabic.peregrineacademy.in">arabic.peregrineacademy.in</a> with the same email.</p>`);
       } else {
         lines.push('Arabic Digital Reader: your access is being set up. We will email you as soon as it is ready.', '');
         html.push(`<h3>Arabic Digital Reader</h3><p>Your access is being set up. We will email you as soon as it is ready.</p>`);

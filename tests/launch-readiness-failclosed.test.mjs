@@ -98,7 +98,7 @@ describe('Launch readiness: pricing and client-input hardening', () => {
       assert.equal(p.compareAtPriceInr, undefined, `${p.sku} must not show a strike-through price`);
     }
     assert.equal(PRODUCT_CATALOG.LMS_COURSE.accessDurationMonths, 12);
-    assert.equal(PRODUCT_CATALOG.BOOK_READER.accessDurationMonths, 0);
+    assert.equal(PRODUCT_CATALOG.BOOK_READER.accessDurationMonths, 12);
   });
 
   test('Client-supplied quantity cannot multiply the price', () => {

@@ -1,3 +1,4 @@
+import { readerAccessExpiresAt } from '../../config/products.ts';
 import { type StorefrontOrder, type OrderItem, transitionOrder } from '../order-state-machine.ts';
 import { provisionLmsCourse } from './lms-adapter.ts';
 import { provisionBookReader } from './book-adapter.ts';
@@ -137,6 +138,7 @@ export async function executeOrderProvisioning(
           itemCopy.accessGrantedAt = new Date().toISOString();
           itemCopy.claimToken = result.claimToken;
           itemCopy.claimUrl = result.claimUrl;
+          itemCopy.accessExpiresAt = readerAccessExpiresAt(currentOrder);
           itemCopy.lastError = undefined;
           provisionedCount++;
           itemResults.push({ sku: item.sku, targetPlatform: item.targetPlatform, success: true });

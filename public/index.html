@@ -130,37 +130,59 @@
       }
     }
   </style>
+  <!-- Two views of one page. Home: what we offer. Buying (/?product=...): only the checkout and that product's details. -->
+  <style>
+    #checkout-terminal,#digital-book,#lms-curriculum,#ai-partner{display:none;scroll-margin-top:7.5rem}
+    html[data-buying] main>section{display:none}
+    html[data-buying] main>#checkout-terminal,html[data-buying=reader] main>#digital-book,html[data-buying=course] main>#lms-curriculum,html[data-buying=ai] main>#ai-partner{display:block}
+    html[data-buying] #checkout-terminal{padding-top:2rem}
+    html[data-buying] #pa-public-offer-banner{display:none}
+    [data-back]{display:inline-block;margin-bottom:1rem}
+    #submit-pay-btn:disabled{opacity:.55;cursor:not-allowed}
+    [data-home]{padding:3.5rem 1rem;border-bottom:1px solid #e2e8f0;color:#1e293b;scroll-margin-top:6rem;line-height:1.6}
+    [data-home]:nth-of-type(odd){background:#faf8f3}
+    [data-wrap]{max-width:64rem;margin:0 auto}
+    [data-home] h2{font-size:1.75rem;font-weight:800;line-height:1.25;color:#0b1a2d;margin:0 0 1.5rem}
+    [data-home] p a,[data-home] li a{color:#064e3b;text-decoration:underline;font-weight:600}
+    [data-cards]{display:grid;gap:1rem}
+    [data-product]{display:flex;flex-direction:column;gap:.5rem;background:#fff;border:1px solid #cbd5e1;border-radius:1rem;padding:1.25rem}
+    [data-product] h3{font-size:1.25rem;font-weight:800;color:#0b1a2d;margin:0}
+    [data-product] ul{list-style:disc;padding-left:1.25rem;margin:0}
+    [data-product] [data-price]{margin-top:auto;padding-top:.5rem;font-size:1.5rem;font-weight:800;color:#0b1a2d}
+    [data-product] small{font-size:.9rem;font-weight:500;color:#475569}
+    [data-product]>a,[data-button]{display:flex;align-items:center;justify-content:center;min-height:48px;padding:.5rem 1rem;border-radius:.75rem;background:#064e3b;color:#fff!important;font-weight:700;text-decoration:none!important;text-align:center}
+    [data-product]>a:hover,[data-button]:hover{background:#022c22}
+    [data-product][data-closed]{background:#f1f5f9}
+    [data-product] [data-note]{color:#92400e;font-weight:600}
+    [data-points]{display:grid;gap:1rem;margin:0 0 1.25rem;padding-left:1.25rem}
+    ul[data-points]{list-style:disc}ol[data-points]{list-style:decimal}
+    [data-home] details{background:#fff;border:1px solid #cbd5e1;border-radius:.75rem;padding:.9rem 1rem;margin-bottom:.6rem}
+    [data-home] summary{font-weight:700;cursor:pointer;min-height:28px}
+    [data-home] details p{margin:.6rem 0 0}
+    [data-last]{display:flex;justify-content:center;margin-top:2rem}
+    @media(max-width:767px){section[aria-labelledby=hero-title] [data-cover]{display:none}}
+    @media(min-width:768px){[data-home]{padding:4.5rem 1.5rem}[data-cards]{grid-template-columns:repeat(3,1fr)}[data-points]{grid-template-columns:1fr 1fr;column-gap:2.5rem}[data-home] h2{font-size:2.1rem}}
+  </style>
+  <script>
+    // Old links such as /?sku=... and /#checkout-terminal keep working.
+    function paView() {
+      const q = new URLSearchParams(location.search), hash = location.hash;
+      const views = { reader: 'reader', book: 'reader', course: 'course', lms: 'course', bundle: 'bundle', SKU_BOOK_KHALIJI_STORIES: 'reader', SKU_LMS_SPOKEN_ARABIC: 'course', SKU_BUNDLE_ALL_IN_ONE: 'bundle', '#digital-book': 'reader', '#lms-curriculum': 'course', '#ai-partner': 'ai', '#checkout-terminal': 'choose' };
+      const view = views[(q.get('product') || '').toLowerCase()] || views[q.get('sku')] || views[hash];
+      if (view) document.documentElement.setAttribute('data-buying', view); else document.documentElement.removeAttribute('data-buying');
+    }
+    paView();
+    addEventListener('hashchange', paView);
+  </script>
 </head>
 <body class="bg-peregrine-warmIvory text-slate-900 antialiased min-h-screen flex flex-col justify-between selection:bg-peregrine-900 selection:text-peregrine-goldLight overflow-x-hidden">
 
   <!-- Accessibility Skip Navigation Link -->
-  <a href="#checkout-terminal" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-5 focus:py-3 focus:bg-peregrine-navy focus:text-white focus:rounded-xl focus:shadow-2xl focus:outline-none focus:ring-2 focus:ring-peregrine-gold font-medium text-sm">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-5 focus:py-3 focus:bg-peregrine-navy focus:text-white focus:rounded-xl focus:shadow-2xl focus:outline-none focus:ring-2 focus:ring-peregrine-gold font-medium text-sm">
     Skip to package selection &amp; checkout
   </a>
 
-  <!-- 1. Academic Institutional Announcement Bar -->
-  <aside class="w-full bg-peregrine-navy text-slate-300 border-b border-peregrine-navyMuted text-xs py-2 px-4 relative z-50" aria-label="Academic Announcement">
-    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2 text-center sm:text-left">
-      <div class="flex items-center justify-center sm:justify-start gap-2 text-[11px] sm:text-xs flex-wrap">
-        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-peregrine-900 text-peregrine-goldLight border border-peregrine-gold/30 tracking-wide uppercase">
-          Academic Direction
-        </span>
-        <span class="text-slate-300">
-          Directed by Dr. Muhammed Swalih T (PhD, EFLU Hyderabad) • Authentic Gulf Dialect Curriculum
-        </span>
-      </div>
-      <div class="flex items-center gap-4 text-[11px] text-slate-400">
-        <span class="hidden md:inline">Digital access after verified payment</span>
-        <span class="hidden md:inline text-slate-600">•</span>
-        <a href="mailto:hello@peregrinehub.com" class="hover:text-peregrine-gold transition text-slate-300 flex items-center gap-1">
-          <svg class="w-3.5 h-3.5 text-peregrine-gold" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-          hello@peregrinehub.com
-        </a>
-      </div>
-    </div>
-  </aside>
-
-  <!-- 2. Institutional Navigation Bar -->
+    <!-- 2. Institutional Navigation Bar -->
   <header class="w-full bg-white/95 backdrop-blur-md border-b border-slate-200/90 sticky top-0 z-40 transition-all shadow-xs" role="banner">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
       
@@ -179,19 +201,17 @@
 
       <!-- Desktop Institutional Navigation -->
       <nav class="hidden lg:flex items-center gap-6 text-xs font-semibold text-slate-700" aria-label="Primary Navigation">
-        <a href="#curriculum-triad" class="hover:text-peregrine-900 py-1 transition">Learning Pathway</a>
-        <a href="#digital-book" class="hover:text-peregrine-900 py-1 transition">Digital Book (950 Audio)</a>
-        <a href="#lms-curriculum" class="hover:text-peregrine-900 py-1 transition">LMS Video Course</a>
-        <a href="#ai-partner" class="hover:text-peregrine-900 py-1 transition">AI Speaking Partner</a>
-        <a href="#academic-leadership" class="hover:text-peregrine-900 py-1 transition">Faculty</a>
-        <a href="/pricing" class="hover:text-peregrine-900 py-1 transition">Pricing</a>
+        <a href="/#products" class="hover:text-peregrine-900 py-1 transition">Products</a>
+        <a href="/?product=reader" class="hover:text-peregrine-900 py-1 transition">Digital Reader</a>
+        <a href="/?product=course" class="hover:text-peregrine-900 py-1 transition">Spoken Arabic Course</a>
+        <a href="/pricing" class="hover:text-peregrine-900 py-1 transition">Prices</a>
+        <a href="/about-us" class="hover:text-peregrine-900 py-1 transition">About</a>
       </nav>
 
       <!-- Action Buttons -->
       <div class="flex items-center gap-3">
-        <a href="#checkout-terminal" class="inline-flex items-center justify-center px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-peregrine-900 hover:bg-peregrine-950 active:scale-98 transition shadow-xs border border-peregrine-gold/30 focus:outline-none focus:ring-2 focus:ring-peregrine-700">
-          <span class="whitespace-nowrap">Enroll Now</span>
-          <span class="hidden sm:block ml-1.5 px-2 py-0.5 rounded-md bg-peregrine-800 text-peregrine-goldLight text-[11px] font-mono" data-live-price="SKU_BUNDLE_ALL_IN_ONE" data-main-cta-price>₹1,998</span>
+        <a href="/#products" class="inline-flex items-center justify-center px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-peregrine-900 hover:bg-peregrine-950 active:scale-98 transition shadow-xs border border-peregrine-gold/30 focus:outline-none focus:ring-2 focus:ring-peregrine-700">
+          <span class="whitespace-nowrap">See prices</span>
         </a>
 
         <!-- Mobile Menu Toggle Button -->
@@ -214,14 +234,12 @@
 
     <!-- Mobile Navigation Drawer -->
     <div id="mobile-nav-menu" class="hidden lg:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-2 text-sm font-semibold text-slate-800 shadow-md">
-      <a href="#curriculum-triad" onclick="toggleMobileMenu()" class="block py-2 px-3 rounded-lg hover:bg-slate-50">Learning Pathway</a>
-      <a href="#digital-book" onclick="toggleMobileMenu()" class="block py-2 px-3 rounded-lg hover:bg-slate-50">Digital Book (950 Audio)</a>
-      <a href="#lms-curriculum" onclick="toggleMobileMenu()" class="block py-2 px-3 rounded-lg hover:bg-slate-50">LMS Masterclasses</a>
-      <a href="#ai-partner" onclick="toggleMobileMenu()" class="block py-2 px-3 rounded-lg hover:bg-slate-50">AI Speaking Partner (Rashid &amp; Maryam)</a>
-      <a href="#academic-leadership" onclick="toggleMobileMenu()" class="block py-2 px-3 rounded-lg hover:bg-slate-50">Academic Leadership &amp; Faculty</a>
-      <a href="/pricing" class="block py-2 px-3 rounded-lg hover:bg-slate-50">Product Pricing (INR)</a>
-      <a href="/about-us" class="block py-2 px-3 rounded-lg hover:bg-slate-50">About Peregrine Academy</a>
-      <a href="/contact-us" class="block py-2 px-3 rounded-lg hover:bg-slate-50">Contact Academic Desk</a>
+      <a href="/#products" onclick="toggleMobileMenu()" class="block py-2 px-3 rounded-lg hover:bg-slate-50">Products</a>
+      <a href="/?product=reader" onclick="toggleMobileMenu()" class="block py-2 px-3 rounded-lg hover:bg-slate-50">Digital Reader</a>
+      <a href="/?product=course" onclick="toggleMobileMenu()" class="block py-2 px-3 rounded-lg hover:bg-slate-50">Spoken Arabic Course</a>
+      <a href="/pricing" onclick="toggleMobileMenu()" class="block py-2 px-3 rounded-lg hover:bg-slate-50">Prices</a>
+      <a href="/about-us" onclick="toggleMobileMenu()" class="block py-2 px-3 rounded-lg hover:bg-slate-50">About</a>
+      <a href="/contact-us" onclick="toggleMobileMenu()" class="block py-2 px-3 rounded-lg hover:bg-slate-50">Contact</a>
     </div>
   </header>
 
@@ -242,76 +260,18 @@
           <!-- Left Column: Value Proposition & Academic Authority -->
           <div class="lg:col-span-7 text-left">
             
-            <!-- Academic Dialect Badge -->
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-peregrine-900/5 border border-peregrine-900/15 text-xs font-bold text-peregrine-900 mb-5">
-              <span class="w-2 h-2 rounded-full bg-peregrine-gold animate-pulse"></span>
-              <span>Spoken Emirati Arabic Specialization</span>
-              <span class="text-slate-300">•</span>
-              <span class="text-slate-600 font-medium">Structured Course</span>
-            </div>
-
-            <!-- Primary Headline -->
             <h1 id="hero-title" class="text-2xl sm:text-4xl md:text-5xl font-extrabold text-peregrine-navy font-serif tracking-tight leading-tight sm:leading-[1.15] mb-4">
-              Learn Spoken Gulf Arabic Through Stories.
+              Learn Arabic for Real Conversations, Work and Everyday Life.
             </h1>
-
-            <!-- Authentic Arabic Sub-headline -->
-            <div class="font-arabic text-lg sm:text-xl md:text-2xl text-peregrine-900 font-bold mb-5 leading-snug" dir="rtl">
-              تعلّم العربية الخليجية بأصولها الأكاديمية ونبرتها الأصيلة
-            </div>
-
-            <!-- Descriptive Body -->
             <p class="text-sm sm:text-base text-slate-700 leading-relaxed max-w-xl mb-6">
-              Study spoken Emirati Arabic through a 40-lesson digital Reader and a structured video course. The AI speaking partner is an optional limited preview and may not always be available.
+              Interactive Gulf Arabic stories and a structured course taught in Malayalam. One payment, one year of access.
             </p>
-
-            <!-- Three Pillars Feature Checklist -->
-            <div class="space-y-2.5 mb-8 text-xs sm:text-sm text-slate-700">
-              <div class="flex items-center gap-2.5">
-                <span class="w-5 h-5 rounded-full bg-peregrine-900 text-peregrine-goldLight flex items-center justify-center flex-shrink-0 text-xs font-bold">✓</span>
-                <span><strong>40-Lesson Spoken Arabic Digital Reader</strong> with 950 Emirati-dialect audio clips using AI neural voices.</span>
-              </div>
-              <div class="flex items-center gap-2.5">
-                <span class="w-5 h-5 rounded-full bg-peregrine-900 text-peregrine-goldLight flex items-center justify-center flex-shrink-0 text-xs font-bold">✓</span>
-                <span><strong>Structured LMS Video Masterclasses</strong> covering phonetic shifts, etiquette, and grammar syntax.</span>
-              </div>
-              <div class="flex items-center gap-2.5">
-                <span class="w-5 h-5 rounded-full bg-peregrine-900 text-peregrine-goldLight flex items-center justify-center flex-shrink-0 text-xs font-bold">✓</span>
-                <span><strong>AI Speaking Partner (Rashid &amp; Maryam)</strong> for private, non-judgmental conversational simulation.</span>
-              </div>
-            </div>
-
-            <!-- Hero Action Buttons -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
-              <a href="#checkout-terminal" class="min-h-[48px] px-6 py-3.5 rounded-xl text-sm font-bold text-white bg-peregrine-900 hover:bg-peregrine-950 active:scale-98 transition shadow-md flex items-center justify-center gap-2 border border-peregrine-gold/40">
-                <span data-main-cta-label>Get Complete Package</span>
-                <span class="px-2 py-0.5 rounded-md bg-peregrine-800 text-peregrine-goldLight text-xs font-mono font-semibold" data-live-price="SKU_BUNDLE_ALL_IN_ONE" data-main-cta-price>₹1,998</span>
-                <span aria-hidden="true">&rarr;</span>
-              </a>
-
-              <a href="#digital-book" class="min-h-[48px] px-5 py-3.5 rounded-xl text-sm font-bold text-peregrine-navy bg-white hover:bg-slate-50 border border-slate-300 transition flex items-center justify-center gap-2 shadow-2xs">
-                <span>Listen to Audio Sample</span>
-                <span aria-hidden="true">🎙️</span>
-              </a>
-            </div>
-
-            <!-- Trust Indicator Micro-Banner -->
-            <div class="mt-6 pt-5 border-t border-slate-200/80 flex items-center gap-4 text-[11px] text-slate-500 flex-wrap">
-              <span class="inline-flex items-center gap-1 font-semibold text-slate-700">
-                <span>🛡️</span> 100% Non-Recurring
-              </span>
-              <span>•</span>
-              <span>Instant Token Generation</span>
-              <span>•</span>
-              <span>Lifetime Digital Book Access</span>
-              <span>•</span>
-              <span>1 Year LMS Access</span>
-            </div>
+            <a href="#products" class="min-h-[48px] px-6 py-3.5 rounded-xl text-sm font-bold text-white bg-peregrine-900 hover:bg-peregrine-950 transition shadow-md inline-flex items-center justify-center border border-peregrine-gold/40">Explore Learning Products</a>
 
           </div>
 
           <!-- Right Column: Visual Artifact Showcase (Cover + Seal) -->
-          <div class="lg:col-span-5 relative flex justify-center">
+          <div data-cover class="lg:col-span-5 relative flex justify-center">
             
             <div class="relative w-full max-w-sm sm:max-w-md">
               
@@ -380,156 +340,269 @@
 
     </section>
 
-    <!-- 4. The Peregrine Learning Triad: Architecture of Fluency -->
-    <section id="curriculum-triad" class="py-16 sm:py-24 bg-white border-b border-slate-200/80" aria-labelledby="triad-title">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+    <!-- The three products. Each button opens its own buying page: /?product=reader, course or bundle. -->
+    <section id="products" data-home aria-labelledby="products-title">
+      <div data-wrap>
+        <h2 id="products-title" class="font-serif">Choose your learning experience</h2>
+        <div data-cards>
+          <article data-product="SKU_BOOK_KHALIJI_STORIES">
+            <h3>Digital Reader</h3>
+            <p>For people who can already read Arabic.</p>
+            <p lang="ml">അറബി വായിക്കാൻ അറിയാവുന്നവർക്ക്.</p>
+            <ul><li>40 Gulf Arabic stories</li><li>950 audio clips using AI neural voices</li><li>English meanings, vocabulary and grammar notes</li></ul>
+            <p data-price><span data-live-price="SKU_BOOK_KHALIJI_STORIES" data-show-was>₹499</span> <small>for one year</small></p>
+            <a href="/?product=reader">Explore Digital Reader</a>
+          </article>
+          <article data-product="SKU_LMS_SPOKEN_ARABIC">
+            <h3>Spoken Arabic Course</h3>
+            <p>For beginners. Taught in Malayalam.</p>
+            <p lang="ml">അറബി ഒട്ടും അറിയാത്തവർക്കും മലയാളത്തിൽ പഠിക്കാം.</p>
+            <ul><li>8-week plan</li><li>10 video lessons</li><li>8 quizzes and 8 assignments</li></ul>
+            <p data-price><span data-live-price="SKU_LMS_SPOKEN_ARABIC" data-show-was>₹1,499</span> <small>for one year</small></p>
+            <a href="/?product=course">Explore Spoken Arabic Course</a>
+          </article>
+          <article data-product="SKU_BUNDLE_ALL_IN_ONE">
+            <h3>Complete Package</h3>
+            <p>The Course and the Reader together.</p>
+            <p lang="ml">കോഴ്സും റീഡറും ഒരുമിച്ച്.</p>
+            <ul><li>Everything in the Course</li><li>Everything in the Reader</li><li>One payment for both</li></ul>
+            <p data-price><span data-live-price="SKU_BUNDLE_ALL_IN_ONE" data-show-was>₹1,998</span> <small>for one year</small></p>
+            <a href="/?product=bundle">Explore Complete Package</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section data-home aria-labelledby="why-title">
+      <div data-wrap>
+        <h2 id="why-title" class="font-serif">Why Peregrine Academy</h2>
+        <ul data-points>
+          <li><strong>Arabic people really speak.</strong> Gulf Arabic for work, visits and daily life.</li>
+          <li><strong>Explained in Malayalam.</strong> The Course teaches in the language you think in.</li>
+          <li><strong>Learn through stories.</strong> The Reader puts every phrase in a real situation, with audio.</li>
+          <li><strong>A clear plan.</strong> The Course takes you through eight weeks, step by step.</li>
+        </ul>
+        <p>Prepared under the academic direction of Dr. Muhammed Swalih T (PhD, EFLU Hyderabad). <a href="/about-us">About us</a></p>
+      </div>
+    </section>
+
+    <section data-home aria-labelledby="how-title">
+      <div data-wrap>
+        <h2 id="how-title" class="font-serif">How it works</h2>
+        <ol data-points>
+          <li><strong>Choose your product.</strong></li>
+          <li><strong>Pay once.</strong> UPI or card, through Razorpay.</li>
+          <li><strong>Get your access link.</strong> It appears after payment and is sent to your email.</li>
+          <li><strong>Start learning.</strong> The Reader opens at <a href="https://arabic.peregrineacademy.in/">arabic.peregrineacademy.in</a> and the Course at <a href="https://learn.peregrineacademy.in/">learn.peregrineacademy.in</a>. Sign in with the email you used to pay.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 9. Primary Checkout Terminal & Commerce Engine -->
+    <section id="checkout-terminal" class="py-16 sm:py-24 bg-peregrine-warmIvory border-b border-slate-200/80" aria-labelledby="checkout-heading">
+      
+      <div class="max-w-2xl mx-auto px-4 sm:px-6">
         
-        <div class="text-center max-w-2xl mx-auto mb-14">
-          <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-peregrine-50 text-peregrine-900 border border-peregrine-200 mb-3">
-            Integrated Pedagogy
-          </span>
-          <h2 id="triad-title" class="text-2xl sm:text-3xl md:text-4xl font-black text-peregrine-navy font-serif tracking-tight">
-            Reader, Video Course and Optional AI Preview
-          </h2>
-          <p class="text-xs sm:text-sm md:text-base text-slate-600 mt-3 leading-relaxed">
-            Choose the digital Reader, the structured video course, or both in the Complete Arabic Learning Package. Rashid and Maryam are an optional limited preview; availability depends on the AI provider.
-          </p>
+        <div class="text-center mb-8">
+          <a href="/" data-back class="text-sm font-semibold text-peregrine-900 underline">&larr; All products</a>
+          <h2 id="checkout-heading" class="text-2xl sm:text-3xl font-black text-peregrine-navy font-serif tracking-tight leading-tight">Choose your product</h2>
+          <p class="text-sm text-slate-700 mt-2">One payment. One year of access. No automatic renewal.</p>
         </div>
 
-        <!-- The 3 Pillars Presentation -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+        <!-- The Elevated Checkout Card Container -->
+        <div id="checkout" class="bg-white rounded-3xl border border-slate-200 shadow-book p-4 sm:p-7 md:p-8 transition-all">
           
-          <!-- Pillar 1: Digital Reader & Storybook -->
-          <div class="bg-peregrine-warmIvory rounded-3xl p-6 sm:p-8 border border-slate-200 hover:border-peregrine-gold/60 transition shadow-2xs flex flex-col justify-between">
-            <div>
-              <div class="w-12 h-12 rounded-2xl bg-peregrine-900 text-peregrine-goldLight flex items-center justify-center text-xl font-bold mb-5 shadow-xs">
-                📖
+          <!-- Step 1: Active Order Screen -->
+          <section id="checkout-order-section" aria-labelledby="package-selection-heading">
+            <div id="sales-paused-notice" class="hidden mb-4 text-sm text-amber-900 bg-amber-50 p-3.5 rounded-xl border border-amber-200 font-medium leading-relaxed" role="status" aria-live="polite"></div>
+            
+            <h3 id="package-selection-heading" class="sr-only">Products</h3>
+
+            <!-- Product Selection Radio Cards -->
+            <div class="mb-5 sm:mb-6">
+              <div class="space-y-3" role="radiogroup" id="product-cards" aria-label="Choose a product">
+                
+                <label id="card-lms" class="relative block p-4 sm:p-5 rounded-2xl border border-slate-200 bg-white shadow-xs cursor-pointer transition hover:border-slate-400">
+                  <input type="radio" name="product-sku" value="SKU_LMS_SPOKEN_ARABIC" class="sr-only" onchange="selectProduct('SKU_LMS_SPOKEN_ARABIC')" />
+                  <div class="flex items-start gap-3">
+                    <span id="radio-dot-lms" class="w-5 h-5 rounded-full border border-slate-300 bg-white flex items-center justify-center flex-shrink-0 mt-0.5 text-white text-xs font-bold"></span>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-baseline justify-between gap-3">
+                        <span class="text-sm sm:text-base font-bold text-slate-950 block">Spoken Arabic Course</span>
+                        <div class="text-right flex-shrink-0 pl-1 text-base font-black text-slate-950 font-mono" data-live-price="SKU_LMS_SPOKEN_ARABIC" data-show-was>₹1,499</div>
+                      </div>
+                        <p class="text-sm text-slate-700 mt-0.5 leading-relaxed">Video lessons for beginners, taught in Malayalam. 1 year.</p>
+                        <p lang="ml" class="text-sm text-slate-700 mt-0.5 leading-relaxed">അറബി ഒട്ടും അറിയാത്തവർക്കും മലയാളത്തിൽ പഠിക്കാം.</p>
+                    </div>
+                  </div>
+                </label>
+
+                <label id="card-book" class="relative block p-4 sm:p-5 rounded-2xl border border-slate-200 bg-white shadow-xs cursor-pointer transition hover:border-slate-400">
+                  <input type="radio" name="product-sku" value="SKU_BOOK_KHALIJI_STORIES" class="sr-only" onchange="selectProduct('SKU_BOOK_KHALIJI_STORIES')" />
+                  <div class="flex items-start gap-3">
+                    <span id="radio-dot-book" class="w-5 h-5 rounded-full border border-slate-300 bg-white flex items-center justify-center flex-shrink-0 mt-0.5 text-white text-xs font-bold"></span>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-baseline justify-between gap-3">
+                        <span class="text-sm sm:text-base font-bold text-slate-950 block">Digital Reader</span>
+                        <div class="text-right flex-shrink-0 pl-1 text-base font-black text-slate-950 font-mono" data-live-price="SKU_BOOK_KHALIJI_STORIES" data-show-was>₹499</div>
+                      </div>
+                        <p class="text-sm text-slate-700 mt-0.5 leading-relaxed">40 stories with 950 Emirati-dialect audio clips using AI neural voices. For people who can already read Arabic. 1 year.</p>
+                        <p lang="ml" class="text-sm text-slate-700 mt-0.5 leading-relaxed">അറബി വായിക്കാൻ അറിയാവുന്നവർക്ക്.</p>
+                    </div>
+                  </div>
+                </label>
+
+                <label id="card-bundle" class="relative block p-4 sm:p-5 rounded-2xl border border-slate-200 bg-white shadow-xs cursor-pointer transition hover:border-slate-400">
+                  <input type="radio" name="product-sku" value="SKU_BUNDLE_ALL_IN_ONE" class="sr-only" onchange="selectProduct('SKU_BUNDLE_ALL_IN_ONE')" />
+                  <div class="flex items-start gap-3">
+                    <span id="radio-dot-bundle" class="w-5 h-5 rounded-full border border-slate-300 bg-white flex items-center justify-center flex-shrink-0 mt-0.5 text-white text-xs font-bold"></span>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-baseline justify-between gap-3">
+                        <span class="text-sm sm:text-base font-bold text-slate-950 block">Complete Package: Course + Reader</span>
+                        <div class="text-right flex-shrink-0 pl-1 text-base font-black text-slate-950 font-mono" data-live-price="SKU_BUNDLE_ALL_IN_ONE" data-show-was>₹1,998</div>
+                      </div>
+                        <p class="text-sm text-slate-700 mt-0.5 leading-relaxed">Both products together. 1 year for each.</p>
+                        <p lang="ml" class="text-sm text-slate-700 mt-0.5 leading-relaxed">കോഴ്സും റീഡറും ഒരുമിച്ച്.</p>
+                    </div>
+                  </div>
+                </label>
               </div>
-              <span class="text-[11px] font-black uppercase tracking-widest text-peregrine-800 block mb-1">Pillar I • Comprehensive Reading &amp; Listening</span>
-              <h3 class="text-lg sm:text-xl font-extrabold text-slate-950 mb-2">
-                Spoken Arabic Digital Book &amp; Reader
-              </h3>
-              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
-                40 story lessons in spoken Emirati Arabic. Select available sentences or phrases to hear audio alongside English translation, word-by-word breakdown, and cultural notes.
-              </p>
-              
-              <ul class="space-y-2 text-xs text-slate-700 mb-6">
-                <li class="flex items-start gap-2">
-                  <span class="text-peregrine-600 font-bold">✓</span>
-                  <span><strong>950 Emirati-Dialect Audio Clips:</strong> generated with AI neural voices.</span>
-                </li>
-                <li class="flex items-start gap-2">
-                  <span class="text-peregrine-600 font-bold">✓</span>
-                  <span><strong>Reader App:</strong> Use it on phone, tablet, and laptop.</span>
-                </li>
-                <li class="flex items-start gap-2">
-                  <span class="text-peregrine-600 font-bold">✓</span>
-                  <span><strong>Lifetime Access:</strong> Single-use cryptographic claim token.</span>
-                </li>
-              </ul>
             </div>
 
-            <div class="pt-4 border-t border-slate-200/80 flex items-center justify-between">
+            <!-- Total Payable Summary Box -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-peregrine-warmIvory border border-slate-200 mb-6">
+              <div class="flex items-baseline justify-between gap-2">
+                <div>
+                  <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700">Total Payable</span>
+                  <div id="package-breakdown-display" class="text-xs text-slate-600 mt-0.5">
+                    Choose a product above
+                  </div>
+                </div>
+                <div class="text-right">
+                  <span id="package-total-display" class="text-2xl sm:text-3xl font-black text-slate-950 font-mono">—</span>
+                </div>
+              </div>
+              <p class="mt-3 pt-3 border-t border-slate-200/80 text-xs text-slate-700 leading-relaxed">After payment, your access link appears on this page and is sent to your email.</p>
+            </div>
+
+            <!-- Error / Notification Alert Message Box -->
+            <div id="checkout-error" class="hidden mb-4 text-xs text-red-800 bg-red-50 p-3.5 rounded-xl border border-red-200 font-medium leading-relaxed" role="alert" aria-live="polite"></div>
+
+            <!-- Customer Details Form -->
+            <form id="order-form" onsubmit="handleCheckoutSubmit(event)" class="space-y-3.5 sm:space-y-4" novalidate>
               <div>
-                <span class="text-[11px] uppercase font-bold text-slate-600 block">Standalone Price</span>
-                <span class="text-sm font-black text-slate-900 font-mono" data-live-price="SKU_BOOK_KHALIJI_STORIES">₹499</span>
+                <label for="cust-name" class="block text-xs font-bold text-slate-700 mb-1">
+                  Full Name <span class="text-red-500" aria-hidden="true">*</span>
+                </label>
+                <input 
+                  type="text" 
+                  id="cust-name" 
+                  required 
+                  placeholder="e.g. Sultan Al-Dhaheri" 
+                  class="w-full min-h-[44px] px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-peregrine-900 focus:border-transparent transition bg-slate-50/50" 
+                  autocomplete="name" 
+                />
               </div>
-              <a href="#digital-book" class="text-xs font-bold text-peregrine-900 hover:underline">
-                Explore Book &rarr;
-              </a>
-            </div>
-          </div>
 
-          <!-- Pillar 2: LMS Masterclasses -->
-          <div class="bg-white rounded-3xl p-6 sm:p-8 border-2 border-peregrine-900 hover:border-peregrine-950 transition shadow-subtle-elevated flex flex-col justify-between relative">
-            <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-peregrine-900 text-peregrine-goldLight px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shadow-xs">
-              Academic Core
-            </div>
-
-            <div>
-              <div class="w-12 h-12 rounded-2xl bg-peregrine-navy text-white flex items-center justify-center text-xl font-bold mb-5 shadow-xs">
-                🎓
-              </div>
-              <span class="text-[11px] font-black uppercase tracking-widest text-peregrine-800 block mb-1">Pillar II • Structured Video Instruction</span>
-              <h3 class="text-lg sm:text-xl font-extrabold text-slate-950 mb-2">
-                Spoken Arabic LMS Course
-              </h3>
-              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
-                Video lessons, quizzes and assignments on everyday spoken Emirati Arabic. Taught in Malayalam.
-              </p>
-
-              <ul class="space-y-2 text-xs text-slate-700 mb-6">
-                <li class="flex items-start gap-2">
-                  <span class="text-peregrine-600 font-bold">✓</span>
-                  <span><strong>Video course:</strong> 8-week curriculum: 8 modules, 26 learning activities (10 video lessons, 8 quizzes, 8 assignments). One year of access.</span>
-                </li>
-                <li class="flex items-start gap-2">
-                  <span class="text-peregrine-600 font-bold">✓</span>
-                  <span><strong>Medium of instruction:</strong> Malayalam.</span>
-                </li>
-                <li class="flex items-start gap-2">
-                  <span class="text-peregrine-600 font-bold">✓</span>
-                  <span><strong>Access Duration:</strong> One year of LMS access.</span>
-                </li>
-              </ul>
-            </div>
-
-            <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
               <div>
-                <span class="text-[11px] uppercase font-bold text-slate-600 block">Standalone Price</span>
-                <span class="text-sm font-black text-slate-900 font-mono" data-live-price="SKU_LMS_SPOKEN_ARABIC">₹1,499</span>
+                <label for="cust-email" class="block text-xs font-bold text-slate-700 mb-1">
+                  Email Address <span class="text-red-500" aria-hidden="true">*</span> 
+                  <span class="text-slate-500 font-normal text-xs">(Used for your order and LMS invitation)</span>
+                </label>
+                <input 
+                  type="email" 
+                  id="cust-email" 
+                  required 
+                  placeholder="scholar@example.com" 
+                  class="w-full min-h-[44px] px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-peregrine-900 focus:border-transparent transition bg-slate-50/50" 
+                  autocomplete="email" 
+                />
               </div>
-              <a href="#lms-curriculum" class="text-xs font-bold text-peregrine-900 hover:underline">
-                View Syllabus &rarr;
-              </a>
-            </div>
-          </div>
 
-          <!-- Pillar 3: AI Speaking Partner -->
-          <div class="bg-peregrine-warmIvory rounded-3xl p-6 sm:p-8 border border-slate-200 hover:border-peregrine-gold/60 transition shadow-2xs flex flex-col justify-between">
-            <div>
-              <div class="w-12 h-12 rounded-2xl bg-peregrine-tealDark text-white flex items-center justify-center text-xl font-bold mb-5 shadow-xs">
-                🎙️
-              </div>
-              <span class="text-[11px] font-black uppercase tracking-widest text-peregrine-tealDark block mb-1">Pillar III • Real-Time Dialectal Practice</span>
-              <h3 class="text-lg sm:text-xl font-extrabold text-slate-950 mb-2">
-                AI Speaking Partner (Rashid &amp; Maryam)
-              </h3>
-              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
-                Optional limited AI conversation practice in the Reader app. Availability depends on the configured provider; the preview is not a paid product or part of this package.
-              </p>
-
-              <ul class="space-y-2 text-xs text-slate-700 mb-6">
-                <li class="flex items-start gap-2">
-                  <span class="text-peregrine-600 font-bold">✓</span>
-                  <span><strong>Two conversation personas:</strong> Rashid and Maryam.</span>
-                </li>
-                <li class="flex items-start gap-2">
-                  <span class="text-peregrine-600 font-bold">✓</span>
-                  <span><strong>Limited preview:</strong> Usage is capped and provider availability can vary.</span>
-                </li>
-                <li class="flex items-start gap-2">
-                  <span class="text-peregrine-600 font-bold">✓</span>
-                  <span><strong>Separate from this purchase:</strong> AI preview access is optional.</span>
-                </li>
-              </ul>
-            </div>
-
-            <div class="pt-4 border-t border-slate-200/80 flex items-center justify-between">
               <div>
-                <span class="text-[11px] uppercase font-bold text-slate-600 block">Package Inclusion</span>
-                <span class="text-xs font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">Optional preview</span>
+                <label for="cust-phone" class="block text-xs font-bold text-slate-700 mb-1">
+                  Mobile / WhatsApp 
+                  <span class="text-slate-500 font-normal text-xs">(Optional)</span>
+                </label>
+                <input 
+                  type="tel" 
+                  id="cust-phone" 
+                  placeholder="+971 50 000 0000" 
+                  class="w-full min-h-[44px] px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-peregrine-900 focus:border-transparent transition bg-slate-50/50" 
+                  autocomplete="tel" 
+                />
               </div>
-              <a href="#ai-partner" class="text-xs font-bold text-peregrine-900 hover:underline">
-                See How It Works &rarr;
-              </a>
+
+              <!-- Prominent CTA Button (Razorpay Verified Integration) -->
+              <div class="pt-3">
+                <button 
+                  type="submit" 
+                  id="submit-pay-btn" 
+                  class="w-full min-h-[48px] py-4 px-6 rounded-2xl text-sm sm:text-base font-bold text-white bg-peregrine-900 hover:bg-peregrine-950 active:scale-99 select-none transition flex items-center justify-center gap-2 shadow-md border border-peregrine-gold/40 focus:outline-none focus:ring-2 focus:ring-peregrine-700 focus:ring-offset-2"
+                >
+                  <span aria-hidden="true">🔒</span>
+                  <span id="btn-text">Choose a product first</span>
+                  <span id="btn-price-badge" class="hidden text-xs font-semibold px-2 py-0.5 rounded-full bg-peregrine-800 text-peregrine-goldLight font-mono"></span>
+                  <span aria-hidden="true">&rarr;</span>
+                </button>
+
+                <div class="flex items-center justify-center gap-3 text-[11px] text-slate-500 mt-3 flex-wrap">
+                  <span class="inline-flex items-center gap-1 font-medium">🔒 256-bit SSL</span>
+                  <span>•</span>
+                  <span class="inline-flex items-center gap-1 font-medium">⚡ Razorpay Verified</span>
+                </div>
+
+                <p style="margin-top:10px;padding:9px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:11.5px;line-height:1.45;color:#334155;text-align:center;">
+                  <strong>India:</strong> UPI or Card. <strong>Gulf &amp; International (UAE, Qatar, Oman, Saudi, Kuwait, Bahrain):</strong> choose <strong>Card (Visa/Mastercard)</strong> in the Razorpay window &mdash; Indian UPI typically times out from abroad. Netbanking is currently unreliable; please use UPI or Card.
+                </p>
+
+                <p class="text-xs text-slate-500 text-center mt-3 leading-relaxed">
+                  By proceeding with payment, you agree to our 
+                  <a href="/terms-and-conditions" target="_blank" class="text-peregrine-900 underline hover:text-black font-medium">Terms &amp; Conditions</a>, 
+                  <a href="/privacy-policy" target="_blank" class="text-peregrine-900 underline hover:text-black font-medium">Privacy Policy</a>, and 
+                  <a href="/refund-cancellation-policy" target="_blank" class="text-peregrine-900 underline hover:text-black font-medium">Refund Policy</a>.
+                </p>
+              </div>
+
+            </form>
+
+          </section>
+
+          <!-- Step 2: Post-Payment Truthful Access Hub (Hidden Initially) -->
+          <section id="checkout-success-section" class="hidden" aria-labelledby="success-heading">
+            
+            <div class="text-center py-2 mb-4">
+              <div class="w-14 h-14 bg-emerald-100 text-emerald-800 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl font-bold" aria-hidden="true">
+                ✓
+              </div>
+              <h2 id="success-heading" class="text-xl sm:text-2xl font-black text-slate-950 font-serif">Payment Verified!</h2>
+              <p id="success-summary" class="text-xs sm:text-sm text-slate-600 mt-1">Your purchase is active. Your access details are below and in your email.</p>
+              <div id="success-order-ref" class="text-[11px] font-mono text-slate-500 mt-1"></div>
             </div>
-          </div>
+
+            <div class="border-t border-slate-100 pt-4 mb-5">
+              <h3 class="text-xs font-black uppercase tracking-wider text-slate-700 mb-3">Your Product Entitlements</h3>
+              <div id="success-entitlements-list" class="space-y-3">
+                <!-- Dynamically populated from verified server response -->
+              </div>
+            </div>
+
+            <div class="bg-peregrine-warmIvory rounded-2xl p-4 text-[11px] text-slate-700 border border-slate-200 mb-4">
+              <strong>Support:</strong> Questions about course access or pronunciation audio? Contact our academic desk at <a href="mailto:hello@peregrinehub.com" class="text-peregrine-900 font-semibold underline focus:outline-none focus:ring-1 focus:ring-slate-900 rounded">hello@peregrinehub.com</a>.
+            </div>
+
+            <button onclick="location.reload()" class="w-full min-h-[44px] py-3 rounded-xl text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition text-center focus:outline-none focus:ring-2 focus:ring-slate-900">
+              Place Another Order / Refresh
+            </button>
+
+          </section>
 
         </div>
 
       </div>
+
     </section>
+
 
     <!-- 5. Deep-Dive Spotlight 1: The Spoken Arabic Digital Book & Reader (950 Audio Clips) -->
     <section id="digital-book" class="py-16 sm:py-24 bg-peregrine-ivory border-b border-slate-200/80" aria-labelledby="book-title">
@@ -634,7 +707,7 @@
               <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-2xs">
                 <div class="text-base font-extrabold text-slate-900 mb-1 flex items-center gap-2">
                   <span class="text-peregrine-gold">★</span>
-                  <span>Lifetime Cross-Platform Access</span>
+                  <span>Works on Phone, Tablet and Laptop</span>
                 </div>
                 <p class="text-xs text-slate-600 leading-relaxed">
                   After verified payment, the Reader activation link is displayed on the confirmation screen. Open it in a browser to link your account; no app store download is required.
@@ -645,7 +718,7 @@
 
             <!-- Book CTA Row -->
             <div class="flex items-center gap-4 flex-wrap">
-              <a href="#checkout-terminal" class="min-h-[44px] px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-peregrine-900 hover:bg-peregrine-950 transition flex items-center gap-2 shadow-xs">
+              <a href="/?product=reader" class="min-h-[44px] px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-peregrine-900 hover:bg-peregrine-950 transition flex items-center gap-2 shadow-xs">
                 <span>Enroll with Book (<span data-live-price="SKU_BOOK_KHALIJI_STORIES">₹499</span>)</span>
                 <span aria-hidden="true">&rarr;</span>
               </a>
@@ -799,8 +872,8 @@
             </div>
 
             <div class="flex items-center gap-4 flex-wrap">
-              <a href="#checkout-terminal" class="min-h-[44px] px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-peregrine-tealDark hover:bg-peregrine-teal transition flex items-center gap-2 shadow-xs">
-                <span><span data-main-cta-label>Unlock Complete Package</span> (<span data-live-price="SKU_BUNDLE_ALL_IN_ONE" data-main-cta-price>₹1,998</span>)</span>
+              <a href="/?product=reader" class="min-h-[44px] px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-peregrine-tealDark hover:bg-peregrine-teal transition flex items-center gap-2 shadow-xs">
+                <span>See the Digital Reader</span>
                 <span aria-hidden="true">&rarr;</span>
               </a>
               <a href="https://arabic.peregrineacademy.in/#ai-tutor" target="_blank" rel="noopener noreferrer" class="min-h-[44px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 transition flex items-center gap-1.5">
@@ -883,498 +956,30 @@
       </div>
     </section>
 
-    <!-- 8. Academic Leadership & Institutional Credibility -->
-    <section id="academic-leadership" class="py-16 sm:py-24 bg-white border-b border-slate-200/80" aria-labelledby="faculty-title">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6">
-        
-        <div class="bg-gradient-to-br from-peregrine-navy to-peregrine-navyDark rounded-3xl p-8 sm:p-12 text-white shadow-xl relative overflow-hidden">
-          
-          <!-- Subtle Background Watermark Seal -->
-          <img 
-            src="/images/peregrine-academy-seal-480.webp" 
-            alt="" 
-            aria-hidden="true"
-            width="480" height="268" loading="lazy" decoding="async"
-            class="absolute -right-20 -bottom-20 w-96 h-auto opacity-10 pointer-events-none filter blur-xs"
-          />
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
-            
-            <div class="lg:col-span-8 text-left">
-              <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-peregrine-gold/20 text-peregrine-goldLight border border-peregrine-gold/30 mb-4">
-                Academic Direction &amp; Faculty
-              </span>
 
-              <h2 id="faculty-title" class="text-2xl sm:text-3xl md:text-4xl font-black font-serif tracking-tight mb-4 leading-tight">
-                Led by Dr. Muhammed Swalih T (PhD, EFLU Hyderabad)
-              </h2>
-
-              <p class="text-sm sm:text-base text-slate-300 leading-relaxed mb-4">
-                Peregrine Academy was founded to bridge the gap between abstract academic linguistics and the practical dialectal communication required for social, commercial, and governmental success across the United Arab Emirates.
-              </p>
-
-              <p class="text-xs sm:text-sm text-slate-400 leading-relaxed mb-6">
-                Peregrine Academy operates as the specialized language education initiative of <strong>Peregrine Training &amp; Consulting</strong>. The Reader and course are prepared under the academic direction of Dr. Muhammed Swalih T (PhD, The English and Foreign Languages University - EFLU, Hyderabad).
-              </p>
-
-              <div class="flex items-center gap-6 pt-2 border-t border-slate-700/80 flex-wrap">
-                <div>
-                  <span class="block text-base font-bold text-white">EFLU Hyderabad</span>
-                  <span class="block text-[11px] text-slate-400">Doctor of Philosophy (PhD)</span>
-                </div>
-                <div class="h-8 w-px bg-slate-700 hidden sm:block"></div>
-                <div>
-                  <span class="block text-base font-bold text-white">Peregrine Innovation LLP</span>
-                  <span class="block text-[11px] text-slate-400">Institutional Training Division</span>
-                </div>
-                <div class="h-8 w-px bg-slate-700 hidden sm:block"></div>
-                <div>
-                  <span class="block text-base font-bold text-white">Structured Course</span>
-                  <span class="block text-[11px] text-slate-400">Higher Education Standards</span>
-                </div>
-              </div>
-
-            </div>
-
-            <!-- Right Column Seal Badge -->
-            <div class="lg:col-span-4 flex justify-center">
-              <div class="text-center p-6 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm max-w-xs">
-                <img 
-                  src="/images/peregrine-academy-seal-480.webp"
-                  width="480" height="268" loading="lazy" decoding="async" 
-                  alt="Official Seal of Peregrine Academy" 
-                  class="w-32 sm:w-36 h-auto mx-auto mb-3 object-contain drop-shadow-md"
-                />
-                <span class="block text-xs font-extrabold uppercase tracking-widest text-peregrine-goldLight">Academic Seal</span>
-                <span class="block text-[11px] text-slate-300 mt-0.5">Peregrine Training &amp; Consulting</span>
-              </div>
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
-    </section>
-
-    <!-- 9. Primary Checkout Terminal & Commerce Engine -->
-    <section id="checkout-terminal" class="py-16 sm:py-24 bg-peregrine-warmIvory border-b border-slate-200/80" aria-labelledby="checkout-heading">
-      
-      <div class="max-w-2xl mx-auto px-4 sm:px-6">
-        
-        <!-- Section Header -->
-        <div class="text-center mb-8 sm:mb-10">
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-peregrine-900/5 border border-peregrine-900/15 text-[11px] font-bold text-peregrine-900 mb-3">
-            <span>Direct Student Enrollment</span>
-            <span class="text-slate-300">•</span>
-            <span>Non-Recurring Payment</span>
-          </div>
-          
-          <h2 id="checkout-heading" class="text-2xl sm:text-3xl font-black text-peregrine-navy font-serif tracking-tight leading-tight">
-            Complete Your Arabic Learning Package
-          </h2>
-          
-          <p class="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto mt-2 leading-relaxed">
-            Select your preferred package below. Digital claim tokens and LMS course enrollment are issued after payment verification.
-          </p>
-        </div>
-
-        <!-- The Elevated Checkout Card Container -->
-        <div id="checkout" class="bg-white rounded-3xl border border-slate-200 shadow-book p-4 sm:p-7 md:p-8 transition-all">
-          
-          <!-- Step 1: Active Order Screen -->
-          <section id="checkout-order-section" aria-labelledby="package-selection-heading">
-            <div id="sales-paused-notice" class="hidden mb-4 text-sm text-amber-900 bg-amber-50 p-3.5 rounded-xl border border-amber-200 font-medium leading-relaxed" role="status" aria-live="polite"></div>
-            
-            <h3 id="package-selection-heading" class="sr-only">Choose Your Package</h3>
-
-            <!-- Product Selection Radio Cards -->
-            <div class="mb-5 sm:mb-6">
-              <label class="block text-xs font-black uppercase tracking-wider text-slate-800 mb-2.5">
-                Select Your Package
-              </label>
-
-              <div class="space-y-3" role="radiogroup" aria-label="Select Learning Package">
-                
-                <!-- Option 1: Complete Learning Package (Bundle: Book + Course) -->
-                <label id="card-bundle" class="relative block p-4 sm:p-5 rounded-2xl border-2 border-peregrine-800 bg-peregrine-50/60 shadow-xs cursor-pointer transition">
-                  <input type="radio" name="product-sku" value="SKU_BUNDLE_ALL_IN_ONE" checked class="sr-only" onchange="selectProduct('SKU_BUNDLE_ALL_IN_ONE')" />
-                  <div class="flex items-start justify-between gap-3">
-                    <div class="flex items-start gap-3 min-w-0">
-                      <span id="radio-dot-bundle" class="w-5 h-5 rounded-full border-2 border-peregrine-800 bg-peregrine-800 flex items-center justify-center flex-shrink-0 mt-0.5 text-white text-xs font-bold">✓</span>
-                      <div class="min-w-0">
-                        <div class="flex items-center gap-2 flex-wrap">
-                          <span class="text-xs sm:text-sm font-black text-slate-950">Complete Arabic Learning Package (Book + Course)</span>
-                          </div>
-                        <p class="text-[11px] sm:text-xs text-slate-600 mt-1 leading-relaxed">
-                          Includes <strong>Spoken Arabic LMS Course</strong> (1 Year Access) + <strong>Spoken Arabic Digital Reader</strong> with 950 available audio clips (Lifetime Access).
-                        </p>
-                        <div class="mt-2 flex items-center gap-2 text-xs text-peregrine-900 font-semibold flex-wrap">
-                          <span>✓ Access after verified payment</span>
-                          <span>•</span>
-                          <span>✓ Single One-Time Payment (No Auto-Debit)</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="text-right flex-shrink-0 pl-1">
-                      <div class="text-sm sm:text-base font-black text-slate-950 font-mono" data-live-price="SKU_BUNDLE_ALL_IN_ONE" data-show-was>₹1,998</div>
-                      </div>
-                  </div>
-                </label>
-
-                <!-- Option 2: Spoken Arabic LMS Course -->
-                <label id="card-lms" class="relative block p-4 sm:p-5 rounded-2xl border border-slate-200 bg-white shadow-xs cursor-pointer transition hover:border-slate-400">
-                  <input type="radio" name="product-sku" value="SKU_LMS_SPOKEN_ARABIC" class="sr-only" onchange="selectProduct('SKU_LMS_SPOKEN_ARABIC')" />
-                  <div class="flex items-start justify-between gap-3">
-                    <div class="flex items-start gap-3 min-w-0">
-                      <span id="radio-dot-lms" class="w-5 h-5 rounded-full border border-slate-300 bg-white flex items-center justify-center flex-shrink-0 mt-0.5 text-white text-xs font-bold"></span>
-                      <div class="min-w-0">
-                        <span class="text-xs sm:text-sm font-bold text-slate-900 block">Spoken Arabic LMS Course</span>
-                        <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                          Video lessons taught in Malayalam. One year of access on <code>learn.peregrineacademy.in</code>.
-                        </p>
-                      </div>
-                    </div>
-                    <div class="text-right flex-shrink-0 pl-1">
-                      <div class="text-sm sm:text-base font-extrabold text-slate-900 font-mono" data-live-price="SKU_LMS_SPOKEN_ARABIC" data-show-was>₹1,499</div>
-                      </div>
-                  </div>
-                </label>
-
-                <!-- Option 3: Spoken Arabic Digital Book -->
-                <label id="card-book" class="relative block p-4 sm:p-5 rounded-2xl border border-slate-200 bg-white shadow-xs cursor-pointer transition hover:border-slate-400">
-                  <input type="radio" name="product-sku" value="SKU_BOOK_KHALIJI_STORIES" class="sr-only" onchange="selectProduct('SKU_BOOK_KHALIJI_STORIES')" />
-                  <div class="flex items-start justify-between gap-3">
-                    <div class="flex items-start gap-3 min-w-0">
-                      <span id="radio-dot-book" class="w-5 h-5 rounded-full border border-slate-300 bg-white flex items-center justify-center flex-shrink-0 mt-0.5 text-white text-xs font-bold"></span>
-                      <div class="min-w-0">
-                        <span class="text-xs sm:text-sm font-bold text-slate-900 block">Spoken Arabic Digital Reader (Digital Reader)</span>
-                        <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                          40 story lessons with 950 Emirati-dialect audio clips using AI neural voices, plus grammar glosses. Lifetime digital access on <code>arabic.peregrineacademy.in</code>.
-                        </p>
-                      </div>
-                    </div>
-                    <div class="text-right flex-shrink-0 pl-1">
-                      <div class="text-sm sm:text-base font-extrabold text-slate-900 font-mono" data-live-price="SKU_BOOK_KHALIJI_STORIES" data-show-was>₹499</div>
-                      </div>
-                  </div>
-                </label>
-
-              </div>
-
-              <!-- AI Speaking Partner Informational Disclosure Card -->
-              <div class="mt-3.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-3 text-xs leading-relaxed">
-                <div class="flex items-start gap-2.5 min-w-0">
-                  <div class="w-8 h-8 rounded-xl bg-peregrine-900 text-peregrine-gold flex items-center justify-center flex-shrink-0 mt-0.5" aria-hidden="true">
-                    🎙️
-                  </div>
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <strong class="font-bold text-slate-900">AI Speaking Partner (Rashid &amp; Maryam)</strong>
-                      <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Preview Available</span>
-                      </div>
-                    <p class="text-xs text-slate-600 mt-1">
-                      Limited conversational Emirati practice preview grounded in the Reader curriculum. This optional preview is not part of the paid package.
-                    </p>
-                  </div>
-                </div>
-                <a href="https://arabic.peregrineacademy.in/#ai-tutor" target="_blank" rel="noopener noreferrer" class="text-peregrine-900 hover:text-black font-bold whitespace-nowrap self-center text-[11px] underline flex-shrink-0">
-                  Explore &rarr;
-                </a>
-              </div>
-
-            </div>
-
-            <!-- Total Payable Summary Box -->
-            <div class="p-4 sm:p-5 rounded-2xl bg-peregrine-warmIvory border border-slate-200 mb-6">
-              <div class="flex items-baseline justify-between gap-2">
-                <div>
-                  <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700">Total Payable</span>
-                  <div id="package-breakdown-display" class="text-xs text-slate-600 mt-0.5">
-                    (₹1,499 Course + ₹499 Book • One-time Payment)
-                  </div>
-                </div>
-                <div class="text-right">
-                  <span id="package-total-display" class="text-2xl sm:text-3xl font-black text-slate-950 font-mono">₹1,998</span>
-                </div>
-              </div>
-              <div class="mt-3 pt-3 border-t border-slate-200/80 text-[11px] text-slate-600 leading-tight flex items-center gap-2">
-                <span>🔒</span>
-                <span><strong>Digital delivery:</strong> The Reader activation link appears on the payment confirmation screen. LMS enrollment is created after payment verification; new LMS learners receive an invitation email when LMS email delivery is configured.</span>
-              </div>
-            </div>
-
-            <!-- Error / Notification Alert Message Box -->
-            <div id="checkout-error" class="hidden mb-4 text-xs text-red-800 bg-red-50 p-3.5 rounded-xl border border-red-200 font-medium leading-relaxed" role="alert" aria-live="polite"></div>
-
-            <!-- Customer Details Form -->
-            <form id="order-form" onsubmit="handleCheckoutSubmit(event)" class="space-y-3.5 sm:space-y-4" novalidate>
-              <div>
-                <label for="cust-name" class="block text-xs font-bold text-slate-700 mb-1">
-                  Full Name <span class="text-red-500" aria-hidden="true">*</span>
-                </label>
-                <input 
-                  type="text" 
-                  id="cust-name" 
-                  required 
-                  placeholder="e.g. Sultan Al-Dhaheri" 
-                  class="w-full min-h-[44px] px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-peregrine-900 focus:border-transparent transition bg-slate-50/50" 
-                  autocomplete="name" 
-                />
-              </div>
-
-              <div>
-                <label for="cust-email" class="block text-xs font-bold text-slate-700 mb-1">
-                  Email Address <span class="text-red-500" aria-hidden="true">*</span> 
-                  <span class="text-slate-500 font-normal text-xs">(Used for your order and LMS invitation)</span>
-                </label>
-                <input 
-                  type="email" 
-                  id="cust-email" 
-                  required 
-                  placeholder="scholar@example.com" 
-                  class="w-full min-h-[44px] px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-peregrine-900 focus:border-transparent transition bg-slate-50/50" 
-                  autocomplete="email" 
-                />
-              </div>
-
-              <div>
-                <label for="cust-phone" class="block text-xs font-bold text-slate-700 mb-1">
-                  Mobile / WhatsApp 
-                  <span class="text-slate-500 font-normal text-xs">(Optional)</span>
-                </label>
-                <input 
-                  type="tel" 
-                  id="cust-phone" 
-                  placeholder="+971 50 000 0000" 
-                  class="w-full min-h-[44px] px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-peregrine-900 focus:border-transparent transition bg-slate-50/50" 
-                  autocomplete="tel" 
-                />
-              </div>
-
-              <!-- Prominent CTA Button (Razorpay Verified Integration) -->
-              <div class="pt-3">
-                <button 
-                  type="submit" 
-                  id="submit-pay-btn" 
-                  class="w-full min-h-[48px] py-4 px-6 rounded-2xl text-sm sm:text-base font-bold text-white bg-peregrine-900 hover:bg-peregrine-950 active:scale-99 select-none transition flex items-center justify-center gap-2 shadow-md border border-peregrine-gold/40 focus:outline-none focus:ring-2 focus:ring-peregrine-700 focus:ring-offset-2"
-                >
-                  <span aria-hidden="true">🔒</span>
-                  <span id="btn-text">Proceed to Secure Payment</span>
-                  <span id="btn-price-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-peregrine-800 text-peregrine-goldLight font-mono">₹1,998</span>
-                  <span aria-hidden="true">&rarr;</span>
-                </button>
-
-                <div class="flex items-center justify-center gap-3 text-[11px] text-slate-500 mt-3 flex-wrap">
-                  <span class="inline-flex items-center gap-1 font-medium">🔒 256-bit SSL</span>
-                  <span>•</span>
-                  <span class="inline-flex items-center gap-1 font-medium">⚡ Razorpay Verified</span>
-                  <span>•</span>
-                  <span class="inline-flex items-center gap-1 font-medium">✨ Instant Digital Delivery</span>
-                </div>
-
-                <p style="margin-top:10px;padding:9px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:11.5px;line-height:1.45;color:#334155;text-align:center;">
-                  <strong>India:</strong> UPI or Card. <strong>Gulf &amp; International (UAE, Qatar, Oman, Saudi, Kuwait, Bahrain):</strong> choose <strong>Card (Visa/Mastercard)</strong> in the Razorpay window &mdash; Indian UPI typically times out from abroad. Netbanking is currently unreliable; please use UPI or Card.
-                </p>
-
-                <p class="text-xs text-slate-500 text-center mt-3 leading-relaxed">
-                  By proceeding with payment, you agree to our 
-                  <a href="/terms-and-conditions" target="_blank" class="text-peregrine-900 underline hover:text-black font-medium">Terms &amp; Conditions</a>, 
-                  <a href="/privacy-policy" target="_blank" class="text-peregrine-900 underline hover:text-black font-medium">Privacy Policy</a>, and 
-                  <a href="/refund-cancellation-policy" target="_blank" class="text-peregrine-900 underline hover:text-black font-medium">Refund Policy</a>.
-                </p>
-              </div>
-
-            </form>
-
-          </section>
-
-          <!-- Step 2: Post-Payment Truthful Access Hub (Hidden Initially) -->
-          <section id="checkout-success-section" class="hidden" aria-labelledby="success-heading">
-            
-            <div class="text-center py-2 mb-4">
-              <div class="w-14 h-14 bg-emerald-100 text-emerald-800 rounded-full flex items-center justify-center mx-auto mb-3 text-3xl font-bold" aria-hidden="true">
-                ✓
-              </div>
-              <h2 id="success-heading" class="text-xl sm:text-2xl font-black text-slate-950 font-serif">Payment Verified!</h2>
-              <p id="success-summary" class="text-xs sm:text-sm text-slate-600 mt-1">Your purchase is active. Your access details are below and in your email.</p>
-              <div id="success-order-ref" class="text-[11px] font-mono text-slate-500 mt-1"></div>
-            </div>
-
-            <div class="border-t border-slate-100 pt-4 mb-5">
-              <h3 class="text-xs font-black uppercase tracking-wider text-slate-700 mb-3">Your Product Entitlements</h3>
-              <div id="success-entitlements-list" class="space-y-3">
-                <!-- Dynamically populated from verified server response -->
-              </div>
-            </div>
-
-            <div class="bg-peregrine-warmIvory rounded-2xl p-4 text-[11px] text-slate-700 border border-slate-200 mb-4">
-              <strong>Support:</strong> Questions about course access or pronunciation audio? Contact our academic desk at <a href="mailto:hello@peregrinehub.com" class="text-peregrine-900 font-semibold underline focus:outline-none focus:ring-1 focus:ring-slate-900 rounded">hello@peregrinehub.com</a>.
-            </div>
-
-            <button onclick="location.reload()" class="w-full min-h-[44px] py-3 rounded-xl text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition text-center focus:outline-none focus:ring-2 focus:ring-slate-900">
-              Place Another Order / Refresh
-            </button>
-
-          </section>
-
-        </div>
-
-      </div>
-
-    </section>
-
-    <!-- 10. Optional Product Exploration Section (Verified Links & Navigation) -->
-    <section class="py-16 sm:py-20 bg-white border-b border-slate-200/80" aria-labelledby="explore-package-heading">
-      <div class="max-w-4xl mx-auto px-4 sm:px-6">
-        
-        <div class="mb-8 text-center sm:text-left">
-          <h2 id="explore-package-heading" class="text-lg sm:text-xl font-bold text-slate-900 uppercase tracking-wider font-serif">
-            Explore Your Learning Package
-          </h2>
-          <p class="text-xs sm:text-sm text-slate-600 mt-1">
-            Review the individual curriculum components and access portals:
-          </p>
-        </div>
-
-        <div class="space-y-4">
-          
-          <!-- Exploration Item 1: LMS Course -->
-          <article class="p-4 sm:p-5 rounded-2xl bg-peregrine-warmIvory border border-slate-200 shadow-2xs hover:border-slate-300 transition">
-            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div class="flex items-start gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-peregrine-navy text-peregrine-goldLight flex items-center justify-center flex-shrink-0 mt-0.5" aria-hidden="true">
-                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.950 11.950 0 0012 20.055a11.950 11.950 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 14v7" />
-                  </svg>
-                </div>
-                <div class="min-w-0">
-                  <h3 class="text-sm sm:text-base font-bold text-slate-900">Spoken Arabic Course</h3>
-                  <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                    Video lessons taught in Malayalam, with quizzes and assignments, on the Peregrine LMS platform.
-                  </p>
-                </div>
-              </div>
-              <a href="https://learn.peregrineacademy.in/" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center text-xs font-bold text-peregrine-900 hover:text-black whitespace-nowrap self-end sm:self-center flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-peregrine-700 rounded-md px-2">
-                Learn more &rarr;
-              </a>
-            </div>
-          </article>
-
-          <!-- Exploration Item 2: Spoken Arabic Digital Book -->
-          <article class="p-4 sm:p-5 rounded-2xl bg-peregrine-warmIvory border border-slate-200 shadow-2xs hover:border-slate-300 transition">
-            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div class="flex items-start gap-3 min-w-0">
-                <img loading="lazy" sizes="40px" decoding="async" height="600" width="400" 
-                  src="/images/khaliji-front-cover-400.webp" srcset="/images/khaliji-front-cover-400.webp 400w, /images/khaliji-front-cover-800.webp 800w" 
-                  alt="Khaliji Arabic Book Cover" 
-                  class="w-10 h-14 object-cover rounded-lg shadow-xs border border-slate-300 flex-shrink-0 mt-0.5"
-                />
-                <div class="min-w-0">
-                  <h3 class="text-sm sm:text-base font-bold text-slate-900">Spoken Arabic Digital Book</h3>
-                  <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                    40 story lessons in Emirati dialect with 950 Emirati-dialect audio clips using AI neural voices.
-                  </p>
-                </div>
-              </div>
-              <a href="https://arabic.peregrineacademy.in/" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center text-xs font-bold text-amber-900 hover:text-black whitespace-nowrap self-end sm:self-center flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-amber-700 rounded-md px-2">
-                Explore the book &rarr;
-              </a>
-            </div>
-          </article>
-
-          <!-- Exploration Item 3: AI Speaking Partner -->
-          <article class="p-4 sm:p-5 rounded-2xl bg-peregrine-warmIvory border border-slate-200 shadow-2xs hover:border-slate-300 transition">
-            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div class="flex items-start gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-xl bg-peregrine-tealDark text-white flex items-center justify-center flex-shrink-0 mt-0.5" aria-hidden="true">
-                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z" />
-                  </svg>
-                </div>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <h3 class="text-sm sm:text-base font-bold text-slate-900">AI Speaking Partner</h3>
-                  </div>
-                  <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                    Explore the optional AI tutor preview in the Arabic Reader.
-                  </p>
-                </div>
-              </div>
-              <a href="https://arabic.peregrineacademy.in/#ai-tutor" target="_blank" rel="noopener noreferrer" class="min-h-[44px] inline-flex items-center text-xs font-bold text-peregrine-tealDark hover:text-black whitespace-nowrap self-end sm:self-center flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-emerald-700 rounded-md px-2" title="Opens the verified AI Tutor showcase on the Reader app">
-                View on Reader &rarr;
-              </a>
-            </div>
-          </article>
-
-        </div>
-
-      </div>
-    </section>
 
     <!-- 11. Institutional FAQ: Student Safeguards & Academic Policies -->
-    <section class="py-16 sm:py-20 bg-peregrine-warmIvory border-b border-slate-200/80" aria-labelledby="faq-heading">
-      <div class="max-w-4xl mx-auto px-4 sm:px-6">
-        
-        <div class="text-center max-w-xl mx-auto mb-10">
-          <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-slate-100 text-slate-700 mb-2">
-            Student Guidance
-          </span>
-          <h2 id="faq-heading" class="text-2xl sm:text-3xl font-black text-peregrine-navy font-serif tracking-tight">
-            Frequently Asked Academic Questions
-          </h2>
-        </div>
-
-        <div class="space-y-4">
-          
-          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-            <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-2">
-              How does the digital delivery and access claim process work?
-            </h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              After payment verification, your Reader activation link appears on the confirmation screen. Use it to link your account at <code>arabic.peregrineacademy.in</code> for lifetime Reader access. LMS enrollment is created automatically; new LMS learners receive an invitation email when the LMS email service is configured. Existing LMS learners can sign in with their current account. Save the Reader link before leaving the confirmation screen.
-            </p>
-          </div>
-
-          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-            <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-2">
-              Is this a recurring subscription or a one-time purchase?
-            </h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Regular prices are ₹1,998 for the Complete Package, ₹1,499 for the LMS Course and ₹499 for the Digital Book. When an offer is running, the lower price is shown at checkout. Every purchase is a single, non-recurring payment. There are zero auto-debits, recurring subscriptions, or hidden charges.
-            </p>
-          </div>
-
-          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-            <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-2">
-              What are the terms of the AI Speaking Partner preview?
-            </h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Rashid &amp; Maryam are available as an optional limited preview in the Reader app, subject to AI provider availability. The preview is not a paid product and is not required to use the Reader or LMS.
-            </p>
-          </div>
-
-          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-            <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-2">
-              Who can I contact if I require technical assistance or institutional billing?
-            </h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              You can contact our academic desk directly at <a href="mailto:hello@peregrinehub.com" class="text-peregrine-900 underline font-semibold">hello@peregrinehub.com</a> or call our academic coordination line at <a href="tel:+917012756374" class="text-peregrine-900 underline font-semibold">+91 7012756374</a>.
-            </p>
+    <section data-home aria-labelledby="faq-heading">
+      <div data-wrap>
+        <h2 id="faq-heading" class="font-serif">Questions and answers</h2>
+        <details><summary>Should I choose the Reader or the Course?</summary><p>Choose the Course if you are starting from zero: it is taught in Malayalam. Choose the Reader if you can already read Arabic and want to speak and understand Gulf Arabic.</p></details>
+        <details><summary>What is in the Complete Package?</summary><p>The Spoken Arabic Course and the Digital Reader, with one payment.</p></details>
+        <details><summary>How long does access last?</summary><p>One year from the day your payment is verified, for every product. There is no automatic renewal. Earlier customers keep the access they bought.</p></details>
+        <details><summary>What does it cost?</summary><p>Regular prices are ₹499 for the Digital Reader, ₹1,499 for the Course and ₹1,998 for the Complete Package. When an offer is running, the lower price is shown at checkout. Every purchase is one payment.</p></details>
+        <details><summary>What happens after I pay?</summary><p>Your access link appears on the page and is sent to your email. For the Reader, open the link and sign in with the same email. For the Course, new learners also receive an invitation email to choose a password.</p></details>
+        <details><summary>Where do I find my course?</summary><p>At <a href="https://learn.peregrineacademy.in/">learn.peregrineacademy.in</a>. Sign in with the email you used to pay.</p></details>
+        <details><summary>What if I do not receive my email?</summary><p>Check your Spam folder first. Then use <a href="#recover-access">Get your access links again</a> at the bottom of this page, or message us on WhatsApp. Please do not pay a second time.</p></details>
+        <details><summary>Is there an AI tutor?</summary><p>The Reader app has an optional, limited AI conversation preview: the <a href="https://arabic.peregrineacademy.in/#ai-tutor">AI Speaking Partner (Rashid &amp; Maryam)</a>. It is free, may not always be available, and is not part of what you pay for.</p></details>
+        <details><summary>How can I contact you?</summary><p>Email <a href="mailto:hello@peregrinehub.com">hello@peregrinehub.com</a> or call <a href="tel:+917012756374">+91 7012756374</a>.</p>
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
               <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20have%20an%20enquiry%20about%20the%20Digital%20Arabic%20Reader%20%5BSEG%3AARABIC%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('arabic','faq_arabic')" style="display:inline-flex;align-items:center;min-height:40px;padding:7px 12px;border-radius:10px;background:#064e3b;color:#fff;font-size:12px;font-weight:700;text-decoration:none;">WhatsApp: Arabic Reader &amp; Course</a>
               <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20have%20an%20enquiry%20about%20Internships%20%5BSEG%3AINTERNSHIP%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('internship','faq_internship')" style="display:inline-flex;align-items:center;min-height:40px;padding:7px 12px;border-radius:10px;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;font-size:12px;font-weight:600;text-decoration:none;">WhatsApp: Internships</a>
               <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20have%20an%20enquiry%20about%20NET%2FJRF%2FPSC%20coaching%20%5BSEG%3AEXAM_PREP%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('exam_prep','faq_exam_prep')" style="display:inline-flex;align-items:center;min-height:40px;padding:7px 12px;border-radius:10px;background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;font-size:12px;font-weight:600;text-decoration:none;">WhatsApp: NET / JRF / PSC</a>
-            </div>
-          </div>
-
-        </div>
-
+            </div></details>
+        <p data-last><a href="#products" data-button>Explore Learning Products</a></p>
       </div>
     </section>
-
   </main>
 
   <!-- 12. Institutional Academic Footer -->
@@ -1481,7 +1086,8 @@
   <!-- 13. Authoritative Client-Side Commerce Script -->
   <script src="/yearend-sale.js"></script>
   <script>
-    let selectedSku = 'SKU_BUNDLE_ALL_IN_ONE';
+    let selectedSku = ''; // Nothing is chosen for the buyer: only a click, or the product named in the link.
+    let wantedSku = '';
     let unavailable = []; // SKUs the server reports as temporarily unavailable for new purchases
     const PRODUCTS = {
       'SKU_BUNDLE_ALL_IN_ONE': {
@@ -1493,7 +1099,7 @@
       },
       'SKU_LMS_SPOKEN_ARABIC': {
         sku: 'SKU_LMS_SPOKEN_ARABIC',
-        name: 'Spoken Arabic LMS Course',
+        name: 'Spoken Arabic Course',
         priceInr: 1499,
         breakdown: '(Video Course • 1 Year Access)',
         buttonBadge: '₹1,499'
@@ -1502,10 +1108,36 @@
         sku: 'SKU_BOOK_KHALIJI_STORIES',
         name: 'Spoken Arabic Digital Reader (Digital Reader)',
         priceInr: 499,
-        breakdown: '(40 Stories + 950 AI-Voice Audio Clips • Lifetime Access)',
+        breakdown: '(40 Stories + 950 AI-Voice Audio Clips • 1 Year Access)',
         buttonBadge: '₹499'
       }
     };
+
+    let salesPaused = false;
+    function setPayButton(ready) {
+      const btn = document.getElementById('submit-pay-btn'), label = document.getElementById('btn-text'), badge = document.getElementById('btn-price-badge');
+      ready = ready && !salesPaused;
+      if (btn) { btn.disabled = !ready; btn.setAttribute('aria-disabled', String(!ready)); }
+      if (label) label.innerText = ready ? 'Proceed to Secure Payment' : salesPaused ? 'Purchases are paused' : 'Choose a product first';
+      if (badge) badge.classList.toggle('hidden', !ready);
+    }
+    const CARD_IDS = { SKU_BUNDLE_ALL_IN_ONE: 'bundle', SKU_LMS_SPOKEN_ARABIC: 'lms', SKU_BOOK_KHALIJI_STORIES: 'book' };
+    // Leaves every product unticked. Used when the product a buyer asked for is closed, so we never swap it for another one.
+    function clearSelection() {
+      selectedSku = '';
+      window.paCurrentProduct = undefined;
+      Object.keys(CARD_IDS).forEach((sku) => {
+        const card = document.getElementById('card-' + CARD_IDS[sku]), dot = document.getElementById('radio-dot-' + CARD_IDS[sku]);
+        if (!card || !dot) return;
+        card.querySelector('input').checked = false;
+        card.className = 'relative block p-4 sm:p-5 rounded-2xl border border-slate-200 bg-white shadow-xs cursor-pointer transition hover:border-slate-400';
+        dot.className = 'w-5 h-5 rounded-full border border-slate-300 bg-white flex items-center justify-center flex-shrink-0 mt-0.5 text-white text-xs font-bold';
+        dot.innerText = '';
+      });
+      document.getElementById('package-total-display').innerText = '\u2014';
+      document.getElementById('package-breakdown-display').innerText = 'Choose a product above';
+      setPayButton(false);
+    }
 
     function selectProduct(sku, trackSelection = true) {
       if (!PRODUCTS[sku]) return;
@@ -1513,6 +1145,7 @@
       selectedSku = sku;
       const p = PRODUCTS[sku];
       window.paCurrentProduct = p;
+      setPayButton(true);
 
       // Update total display & button badge
       const totalDisplay = document.getElementById('package-total-display');
@@ -1562,7 +1195,7 @@
 
     // Campaign URLs can preselect an approved SKU, for example ?sku=SKU_BOOK_KHALIJI_STORIES.
     const requestedSku = new URLSearchParams(window.location.search).get('sku');
-    if (requestedSku && PRODUCTS[requestedSku]) selectedSku = requestedSku;
+    if (requestedSku && PRODUCTS[requestedSku]) selectedSku = wantedSku = requestedSku;
     // Initialize the radio, card styling, total, and product view without logging
     // an automatic selection event as if the visitor had clicked the card.
     // Deep links from the Reader/LMS (and ads): ?product=reader|course|bundle preselects the product.
@@ -1570,13 +1203,13 @@
       try {
         const wanted = { reader: 'SKU_BOOK_KHALIJI_STORIES', book: 'SKU_BOOK_KHALIJI_STORIES', course: 'SKU_LMS_SPOKEN_ARABIC', lms: 'SKU_LMS_SPOKEN_ARABIC', bundle: 'SKU_BUNDLE_ALL_IN_ONE' }[(new URLSearchParams(window.location.search).get('product') || '').toLowerCase()];
         if (wanted && PRODUCTS[wanted]) {
-          selectedSku = wanted;
+          selectedSku = wantedSku = wanted;
           const radio = document.querySelector(`input[name="product-sku"][value="${wanted}"]`);
           if (radio) radio.checked = true;
         }
       } catch (_) {}
     })();
-    selectProduct(selectedSku, false);
+    if (selectedSku) selectProduct(selectedSku, false); else clearSelection();
 
     // Public seasonal offer (World Arabic Language Day). The server decides whether it is live and at what
     // price; when it is not live this changes nothing. The order is still priced on the server from the code.
@@ -1599,13 +1232,6 @@
           el.prepend(was, ' ');
         }
       });
-    }
-    // Main buttons advertise the package only while it can be bought; otherwise they point to the Reader.
-    function paintMainCtas() {
-      const offered = unavailable.indexOf('SKU_BUNDLE_ALL_IN_ONE') === -1 ? 'SKU_BUNDLE_ALL_IN_ONE' : 'SKU_BOOK_KHALIJI_STORIES';
-      document.querySelectorAll('[data-main-cta-price]').forEach((el) => el.setAttribute('data-live-price', offered));
-      if (offered === 'SKU_BOOK_KHALIJI_STORIES') document.querySelectorAll('[data-main-cta-label]').forEach((el) => { el.textContent = 'Get the Digital Reader'; });
-      paintPrices();
     }
     function endPublicOffer() {
       if (!activePromoCode) return;
@@ -1644,7 +1270,7 @@
         activePromoCode = offer.code;
         paintPrices();
         const onSale = { endsAt: offer.endsAt, prices: Object.fromEntries(promoEligibleSkus.map((sku) => [sku, offer.prices[sku]])) };
-        const panel = window.paSale && window.paSale.build(onSale, () => '#checkout-terminal', (sku) => selectProduct(sku));
+        const panel = window.paSale && window.paSale.build(onSale, (sku) => '/?sku=' + sku);
         if (panel) document.getElementById('main-content').prepend(panel);
         selectProduct(selectedSku, false);
         // A page left open returns to regular prices when the offer ends.
@@ -1765,25 +1391,53 @@
     }
     function markUnavailable(skus, message) {
       unavailable = skus.filter((s) => PRODUCTS[s]);
-      const cardIds = { SKU_BUNDLE_ALL_IN_ONE: 'bundle', SKU_LMS_SPOKEN_ARABIC: 'lms', SKU_BOOK_KHALIJI_STORIES: 'book' };
       unavailable.forEach((sku) => {
-        const card = document.getElementById('card-' + cardIds[sku]);
+        const card = document.getElementById('card-' + CARD_IDS[sku]);
         if (!card || card.getAttribute('data-unavailable')) return;
         card.setAttribute('data-unavailable', 'true');
-        card.style.opacity = '0.55';
+        card.style.background = '#f1f5f9';
         card.style.cursor = 'not-allowed';
         const input = card.querySelector('input[name="product-sku"]');
         if (input) input.disabled = true;
+        const price = card.querySelector('[data-live-price]');
+        if (price) price.style.display = 'none';
         const note = document.createElement('p');
-        note.className = 'mt-2 text-xs font-semibold'; note.style.color = '#92400e';
-        note.textContent = 'Temporarily unavailable for new purchases. Existing learners keep full access.';
+        note.className = 'mt-2 text-sm font-semibold'; note.style.color = '#92400e';
+        note.textContent = 'Not open for new students right now. Existing learners keep their access.';
         card.appendChild(note);
+        card.parentElement.appendChild(card); // products that can be bought come first
       });
-      paintMainCtas();
-      if (unavailable.indexOf(selectedSku) !== -1) {
-        const fallback = ['SKU_BOOK_KHALIJI_STORIES', 'SKU_LMS_SPOKEN_ARABIC', 'SKU_BUNDLE_ALL_IN_ONE'].find((s) => unavailable.indexOf(s) === -1);
-        if (fallback) selectProduct(fallback, false); else showSalesPaused(message);
+      document.querySelectorAll('[data-product]').forEach((home) => {
+        if (unavailable.indexOf(home.getAttribute('data-product')) === -1 || home.hasAttribute('data-closed')) return;
+        home.setAttribute('data-closed', '');
+        const note = document.createElement('p');
+        note.setAttribute('data-note', '');
+        note.textContent = 'Not open for new students right now.';
+        home.querySelector('[data-price]').remove();
+        home.querySelector('a').replaceWith(note);
+        home.parentElement.appendChild(home);
+      });
+      paintPrices();
+      if (unavailable.length === Object.keys(PRODUCTS).length) { clearSelection(); showSalesPaused(message); return; }
+      if (unavailable.indexOf(selectedSku) !== -1 || unavailable.indexOf(wantedSku) !== -1) {
+        const closed = PRODUCTS[unavailable.indexOf(wantedSku) !== -1 ? wantedSku : selectedSku];
+        if (unavailable.indexOf(selectedSku) !== -1) clearSelection();
+        if (wantedSku === closed.sku) showClosedNotice(closed);
       }
+    }
+    function showClosedNotice(product) {
+      const notice = document.getElementById('sales-paused-notice');
+      if (!notice) return;
+      const title = document.createElement('strong');
+      title.style.display = 'block';
+      title.textContent = 'The ' + product.name + ' is not open for new students right now.';
+      const ml = document.createElement('span');
+      ml.lang = 'ml'; ml.style.display = 'block';
+      ml.textContent = '\u0d07\u0d24\u0d3f\u0d32\u0d47\u0d15\u0d4d\u0d15\u0d4d \u0d07\u0d2a\u0d4d\u0d2a\u0d4b\u0d7e \u0d2a\u0d41\u0d24\u0d3f\u0d2f \u0d05\u0d21\u0d4d\u0d2e\u0d3f\u0d37\u0d7b \u0d07\u0d32\u0d4d\u0d32.';
+      const rest = document.createElement('span');
+      rest.textContent = 'You have not been charged. Below, you can see what is open today.';
+      notice.replaceChildren(title, ml, rest);
+      notice.classList.remove('hidden');
     }
     // Check if the buyer arrived from a WhatsApp campaign or needs Card payment help after an interrupted attempt.
     function renderPaymentMethodHint() {
@@ -1795,15 +1449,12 @@
     renderPaymentMethodHint();
     function showSalesPaused(message) {
       const notice = document.getElementById('sales-paused-notice');
-      const btn = document.getElementById('submit-pay-btn');
       if (notice) {
         notice.textContent = message || 'New purchases are paused for a short while. Existing learners keep full access.';
         notice.classList.remove('hidden');
       }
-      if (btn) {
-        btn.disabled = true;
-        btn.setAttribute('aria-disabled', 'true');
-      }
+      salesPaused = true;
+      setPayButton(false);
     }
     // Owner acceptance test: a code saved by /owner-uat.html. The server alone decides whether it is valid.
     function ownerUatCode() { try { return sessionStorage.getItem('peregrineOwnerUat') || ''; } catch (_) { return ''; } }
@@ -1848,7 +1499,13 @@
         return;
       }
 
-      const activeProduct = PRODUCTS[selectedSku] || PRODUCTS['SKU_BUNDLE_ALL_IN_ONE'];
+      const activeProduct = PRODUCTS[selectedSku];
+      if (!activeProduct) {
+        errBox.classList.remove('hidden');
+        errBox.innerText = 'Please choose a product first.';
+        document.getElementById('checkout-terminal').scrollIntoView();
+        return;
+      }
       checkoutInFlight = true;
       submitBtn.disabled = true;
       submitBtn.innerText = 'Initiating Secure Order...';
@@ -1878,17 +1535,17 @@
         const createData = await createRes.json().catch(() => ({ error: 'Checkout is temporarily unavailable. You have not been charged. Please try again in a few minutes.' }));
         if (!createRes.ok || !createData.success) {
           if (createData && createData.code === 'PRODUCT_UNAVAILABLE') {
-            markUnavailable(unavailable.concat([activeProduct.sku]), createData.error);
             errBox.textContent = createData.error;
             errBox.classList.remove('hidden');
             checkoutInFlight = false;
-            submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${PRODUCTS[selectedSku].buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+            submitBtn.innerHTML = '<span id="btn-text"></span> <span id="btn-price-badge" class="text-amber-200 font-mono"></span>';
+            markUnavailable(unavailable.concat([activeProduct.sku]), createData.error);
             return;
           }
           if (createData && createData.code === 'SALES_PAUSED') {
             showSalesPaused(createData.error);
             checkoutInFlight = false;
-            submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+            submitBtn.innerHTML = `<span id="btn-text">Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
             return;
           }
           if (createData && (createData.code === 'ALREADY_PURCHASED' || createData.code === 'DELIVERY_PENDING')) {
@@ -1901,7 +1558,7 @@
             errBox.appendChild(recoverLink);
             checkoutInFlight = false;
             submitBtn.disabled = false;
-            submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+            submitBtn.innerHTML = `<span id="btn-text">Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
             return;
           }
           if (createData && createData.code === 'PROMO_EXPIRED') {
@@ -1910,7 +1567,7 @@
             errBox.textContent = createData.error + ' The regular price is now ' + PRODUCTS[activeProduct.sku].buttonBadge + '. Press Proceed again if you would like to continue.';
             errBox.classList.remove('hidden');
             submitBtn.disabled = false;
-            submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${PRODUCTS[activeProduct.sku].buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+            submitBtn.innerHTML = `<span id="btn-text">Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${PRODUCTS[activeProduct.sku].buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
             return;
           }
           const createErr = new Error(createData.error || 'Failed to create order on server.');
@@ -1982,14 +1639,14 @@
               } finally {
                 checkoutInFlight = false;
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+                submitBtn.innerHTML = `<span id="btn-text">Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
               }
             },
             modal: {
               ondismiss: function () {
                 checkoutInFlight = false;
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+                submitBtn.innerHTML = `<span id="btn-text">Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
               }
             }
           };
@@ -2001,7 +1658,7 @@
             errBox.innerHTML = `<strong>Payment Failed:</strong> ${desc} If your account was debited, please contact <a href="mailto:hello@peregrinehub.com" class="underline font-semibold">hello@peregrinehub.com</a> with your payment reference so we can check the transaction.`;
             checkoutInFlight = false;
             submitBtn.disabled = false;
-            submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+            submitBtn.innerHTML = `<span id="btn-text">Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
           });
           rzpInstance.open();
         } else {
@@ -2010,7 +1667,7 @@
           errBox.innerHTML = `<strong>Checkout Notice:</strong> Razorpay Checkout script could not be loaded from CDN. Internal Order <code>${createData.order.orderNumber}</code> created with Gateway Order ID <code>${createData.razorpayOrderId}</code>.`;
           checkoutInFlight = false;
           submitBtn.disabled = false;
-          submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+          submitBtn.innerHTML = `<span id="btn-text">Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
         }
 
       } catch (err) {
@@ -2019,7 +1676,7 @@
         errBox.innerHTML = `<strong>Checkout Notice:</strong> ${err.message || 'An error occurred during order processing.'}${refSuffix} If you need assistance, please contact our academic desk at <a href="mailto:hello@peregrinehub.com" class="underline font-semibold">hello@peregrinehub.com</a>.`;
         checkoutInFlight = false;
         submitBtn.disabled = false;
-        submitBtn.innerHTML = `<span>Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+        submitBtn.innerHTML = `<span id="btn-text">Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
       }
     }
 

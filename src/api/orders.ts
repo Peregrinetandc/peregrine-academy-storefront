@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { PRODUCT_CATALOG } from '../config/products.ts';
+import { PRODUCT_CATALOG, readerAccessTerms } from '../config/products.ts';
 import { automaticPublicOffer, resolvePromotion, type PromotionResult } from '../config/promotions.ts';
 import { type StorefrontOrder, type OrderItem, transitionOrder } from '../lib/order-state-machine.ts';
 import {
@@ -512,6 +512,7 @@ export async function handleCreateOrder(
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     metadata: {
+      ...(items.some((i) => i.targetPlatform === 'BOOK_READER') ? { readerAccess: readerAccessTerms() } : {}),
       // Client input is never trusted for internal flags: only known attribution keys are stored.
       // Offer orders carry the offer's own attribution (consent kept), never client ad identifiers.
       attribution: promo && !promo.promotion.keepClientAttribution

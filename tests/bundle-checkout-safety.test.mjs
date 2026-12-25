@@ -86,7 +86,6 @@ describe('Bundle Checkout Readiness & Production Safety Invariants', () => {
       assert.match(html, /id="card-lms"/, 'LMS Course purchase card must be present');
       assert.match(html, /id="card-book"/, 'Digital Book purchase card must be present');
       assert.match(html, /AI Speaking Partner/, 'AI Speaking Partner information must be present');
-      assert.match(html, /Preview Available/, 'AI Speaking Partner preview badge must be present');
     });
   });
 

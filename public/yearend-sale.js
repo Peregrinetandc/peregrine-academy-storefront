@@ -1,7 +1,7 @@
 /* Year-end sale panel shared by the home and pricing pages. Prices, products and the end time come only from /api/offer. */
 (function () {
   var NAMES = {
-    SKU_BOOK_KHALIJI_STORIES: ['Digital Reader', 'Lifetime access'],
+    SKU_BOOK_KHALIJI_STORIES: ['Digital Reader', 'One year of access'],
     SKU_LMS_SPOKEN_ARABIC: ['Spoken Arabic Course', 'One year, taught in Malayalam'],
     SKU_BUNDLE_ALL_IN_ONE: ['Complete Package', 'Reader and Course together']
   };

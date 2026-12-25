@@ -73,14 +73,14 @@ if (!htmlContent.includes('PEREGRINE ACADEMY') || !htmlContent.includes('<!DOCTY
 }
 
 // 2. Verify concise heading
-if (!htmlContent.includes('Complete Your Arabic Learning Package')) {
-  console.error('[build error] Heading "Complete Your Arabic Learning Package" is missing in public/index.html!');
+if (!htmlContent.includes('Choose your product')) {
+  console.error('[build error] Heading "Choose your product" is missing in public/index.html!');
   process.exit(1);
 }
 
 // 3. Verify the three products and commercial pricing
 const requiredChecks = [
-  { label: 'Spoken Arabic LMS Course', pattern: /Spoken Arabic LMS Course/ },
+  { label: 'Spoken Arabic Course', pattern: /Spoken Arabic Course/ },
   { label: 'LMS Course price ₹1,499', pattern: /₹1,499/ },
   { label: 'Spoken Arabic Digital Reader', pattern: /Spoken Arabic Digital Reader/ },
   { label: 'Book price ₹499', pattern: /₹499/ },
@@ -98,10 +98,6 @@ for (const check of requiredChecks) {
 }
 
 // 4. Verify optional product exploration section below checkout
-if (!htmlContent.includes('Explore Your Learning Package')) {
-  console.error('[build error] Heading "Explore Your Learning Package" is missing in public/index.html!');
-  process.exit(1);
-}
 
 const requiredExplorationLinks = [
   'https://learn.peregrineacademy.in/',
@@ -178,7 +174,7 @@ if (/\b(?:₹2,498|₹2,499|₹999)\b/.test(htmlContent) || /FREE for the first 
 }
 
 console.log('✔ public/index.html validated successfully.');
-console.log('✔ Concise heading verified: "Complete Your Arabic Learning Package".');
+console.log('✔ Concise heading verified: "Choose your product".');
 console.log('✔ Three product prices verified: LMS=₹1,499, Reader=₹499, Package=₹1,998.');
 console.log('✔ Total payable verified: ₹1,998 with prominent "Proceed to Secure Payment" CTA.');
 console.log('✔ Optional product exploration section verified below checkout.');
