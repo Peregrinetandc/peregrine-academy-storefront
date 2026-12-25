@@ -34,7 +34,7 @@ export async function runFulfilmentCheck(code: string, email: string, options: P
     id: orderIdFor(code), orderNumber: `PRGN-CHECK-${orderIdFor(code).slice(0, 8).toUpperCase()}`,
     customerEmail: email, customerName: 'Internal Delivery Check', sku: 'SKU_BUNDLE_ALL_IN_ONE',
     items: [item('check-lms', 'SKU_LMS_SPOKEN_ARABIC', 'Spoken Arabic LMS Course', 'LMS'), item('check-book', 'SKU_BOOK_KHALIJI_STORIES', 'Spoken Arabic Digital Reader', 'BOOK_READER')],
-    amountInr: 0, currency: 'INR', status: 'paid', createdAt: now, updatedAt: now, metadata: { internalCheck: true }
+    amountInr: 0, currency: 'INR', status: 'paid', createdAt: now, updatedAt: now, paymentVerifiedAt: now, metadata: { internalCheck: true }
   };
   const view = (o: StorefrontOrder) => ({ status: o.status, items: o.items.map((i) => ({ platform: i.targetPlatform, status: i.provisioningStatus, attempts: i.retryCount, error: i.lastError?.slice(0, 160) })) });
 

@@ -538,10 +538,11 @@
                 <button 
                   type="submit" 
                   id="submit-pay-btn" 
+                  disabled aria-disabled="true"
                   class="w-full min-h-[48px] py-4 px-6 rounded-2xl text-sm sm:text-base font-bold text-white bg-peregrine-900 hover:bg-peregrine-950 active:scale-99 select-none transition flex items-center justify-center gap-2 shadow-md border border-peregrine-gold/40 focus:outline-none focus:ring-2 focus:ring-peregrine-700 focus:ring-offset-2"
                 >
                   <span aria-hidden="true">🔒</span>
-                  <span id="btn-text">Choose a product first</span>
+                  <span id="btn-text">Checking availability…</span>
                   <span id="btn-price-badge" class="hidden text-xs font-semibold px-2 py-0.5 rounded-full bg-peregrine-800 text-peregrine-goldLight font-mono"></span>
                   <span aria-hidden="true">&rarr;</span>
                 </button>
@@ -1089,6 +1090,8 @@
     let selectedSku = ''; // Nothing is chosen for the buyer: only a click, or the product named in the link.
     let wantedSku = '';
     let unavailable = []; // SKUs the server reports as temporarily unavailable for new purchases
+    // Payment stays off until the server has confirmed that the exact selected product is open. No answer means closed.
+    let availability = 'checking', openSkus = [];
     const PRODUCTS = {
       'SKU_BUNDLE_ALL_IN_ONE': {
         sku: 'SKU_BUNDLE_ALL_IN_ONE',
@@ -1114,15 +1117,23 @@
     };
 
     let salesPaused = false;
-    function setPayButton(ready) {
+    function canPay() { return !salesPaused && availability === 'confirmed' && Boolean(selectedSku) && openSkus.indexOf(selectedSku) !== -1; }
+    function setPayButton() {
       const btn = document.getElementById('submit-pay-btn'), label = document.getElementById('btn-text'), badge = document.getElementById('btn-price-badge');
-      ready = ready && !salesPaused;
+      const ready = canPay();
       if (btn) { btn.disabled = !ready; btn.setAttribute('aria-disabled', String(!ready)); }
-      if (label) label.innerText = ready ? 'Proceed to Secure Payment' : salesPaused ? 'Purchases are paused' : 'Choose a product first';
+      if (label) label.innerText = ready ? 'Proceed to Secure Payment' : salesPaused ? 'Purchases are paused' : availability === 'checking' ? 'Checking availability…' : availability === 'failed' ? 'Payment is off: could not check availability' : 'Choose a product first';
       if (badge) badge.classList.toggle('hidden', !ready);
     }
     const CARD_IDS = { SKU_BUNDLE_ALL_IN_ONE: 'bundle', SKU_LMS_SPOKEN_ARABIC: 'lms', SKU_BOOK_KHALIJI_STORIES: 'book' };
     // Leaves every product unticked. Used when the product a buyer asked for is closed, so we never swap it for another one.
+    // Puts the button back after an attempt, in whatever state the last availability answer allows.
+    function resetPayButton() {
+      const p = PRODUCTS[selectedSku];
+      document.getElementById('submit-pay-btn').innerHTML = '<span id="btn-text"></span> <span id="btn-price-badge" class="text-amber-200 font-mono"></span> <span aria-hidden="true">&rarr;</span>';
+      document.getElementById('btn-price-badge').innerText = p ? p.buttonBadge : '';
+      setPayButton();
+    }
     function clearSelection() {
       selectedSku = '';
       window.paCurrentProduct = undefined;
@@ -1138,7 +1149,7 @@
       document.getElementById('package-breakdown-display').innerText = 'Choose a product above';
       const btnBadge = document.getElementById('btn-price-badge');
       if (btnBadge) btnBadge.innerText = '';
-      setPayButton(false);
+      setPayButton();
     }
 
     function selectProduct(sku, trackSelection = true) {
@@ -1147,7 +1158,7 @@
       selectedSku = sku;
       const p = PRODUCTS[sku];
       window.paCurrentProduct = p;
-      setPayButton(true);
+      setPayButton();
 
       // Update total display & button badge
       const totalDisplay = document.getElementById('package-total-display');
@@ -1197,21 +1208,17 @@
 
     // Campaign URLs can preselect an approved SKU, for example ?sku=SKU_BOOK_KHALIJI_STORIES.
     const requestedSku = new URLSearchParams(window.location.search).get('sku');
-    if (requestedSku && PRODUCTS[requestedSku]) selectedSku = wantedSku = requestedSku;
+    if (requestedSku && PRODUCTS[requestedSku]) wantedSku = requestedSku;
     // Initialize the radio, card styling, total, and product view without logging
     // an automatic selection event as if the visitor had clicked the card.
     // Deep links from the Reader/LMS (and ads): ?product=reader|course|bundle preselects the product.
     (function () {
       try {
         const wanted = { reader: 'SKU_BOOK_KHALIJI_STORIES', book: 'SKU_BOOK_KHALIJI_STORIES', course: 'SKU_LMS_SPOKEN_ARABIC', lms: 'SKU_LMS_SPOKEN_ARABIC', bundle: 'SKU_BUNDLE_ALL_IN_ONE', package: 'SKU_BUNDLE_ALL_IN_ONE' }[(new URLSearchParams(window.location.search).get('product') || '').toLowerCase()];
-        if (wanted && PRODUCTS[wanted]) {
-          selectedSku = wantedSku = wanted;
-          const radio = document.querySelector(`input[name="product-sku"][value="${wanted}"]`);
-          if (radio) radio.checked = true;
-        }
+        if (wanted && PRODUCTS[wanted]) wantedSku = wanted;
       } catch (_) {}
     })();
-    if (selectedSku) selectProduct(selectedSku, false); else clearSelection();
+    clearSelection(); // the product named in the link is ticked only once the server confirms that it is open
 
     // Public seasonal offer (World Arabic Language Day). The server decides whether it is live and at what
     // price; when it is not live this changes nothing. The order is still priced on the server from the code.
@@ -1420,6 +1427,7 @@
         home.parentElement.appendChild(home);
       });
       paintPrices();
+      openSkus = openSkus.filter((s) => unavailable.indexOf(s) === -1);
       if (unavailable.length === Object.keys(PRODUCTS).length) { clearSelection(); showSalesPaused(message); return; }
       if (unavailable.indexOf(selectedSku) !== -1 || unavailable.indexOf(wantedSku) !== -1) {
         const closed = PRODUCTS[unavailable.indexOf(wantedSku) !== -1 ? wantedSku : selectedSku];
@@ -1456,17 +1464,48 @@
         notice.classList.remove('hidden');
       }
       salesPaused = true;
-      setPayButton(false);
+      setPayButton();
     }
     // Owner acceptance test: a code saved by /owner-uat.html. The server alone decides whether it is valid.
     function ownerUatCode() { try { return sessionStorage.getItem('peregrineOwnerUat') || ''; } catch (_) { return ''; } }
-    fetch('/api/storefront/status', { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (status) {
-        if (status && status.salesEnabled === false && !ownerUatCode()) showSalesPaused(status.message);
-        if (status && Array.isArray(status.unavailableSkus)) markUnavailable(status.unavailableSkus, status.unavailableMessage);
-      })
-      .catch(function () {});
+    let checkRun = 0;
+    async function checkAvailability() {
+      const run = ++checkRun, notice = document.getElementById('sales-paused-notice');
+      availability = 'checking'; openSkus = [];
+      setPayButton();
+      let status = null;
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      let timer;
+      try {
+        const answer = fetch('/api/storefront/status', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined }).then((r) => (r.ok ? r.json() : null));
+        status = await Promise.race([answer, new Promise((_, no) => { timer = setTimeout(() => { if (ctrl) ctrl.abort(); no(new Error('timeout')); }, 8000); })]);
+      } catch (_) { status = null; } finally { clearTimeout(timer); }
+      if (run !== checkRun) return; // a newer check has started
+      const skuList = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string');
+      if (!status || typeof status.salesEnabled !== 'boolean' || !skuList(status.unavailableSkus) || !skuList(status.availableSkus)) {
+        availability = 'failed';
+        const retry = document.createElement('button');
+        retry.type = 'button'; retry.id = 'retry-availability'; retry.textContent = 'Try again';
+        retry.style.cssText = 'display:block;min-height:44px;text-decoration:underline;font-weight:700';
+        retry.addEventListener('click', checkAvailability);
+        notice.replaceChildren('We could not check what is open for purchase, so payment is switched off. You have not been charged.', retry);
+        notice.classList.remove('hidden');
+        setPayButton();
+        return;
+      }
+      if (document.getElementById('retry-availability')) { notice.replaceChildren(); notice.classList.add('hidden'); }
+      availability = 'confirmed';
+      openSkus = status.availableSkus.filter((s) => PRODUCTS[s] && status.unavailableSkus.indexOf(s) === -1);
+      if (status.salesEnabled === false && !ownerUatCode()) showSalesPaused(status.message);
+      // Anything the server did not name as open is closed.
+      const closed = Object.keys(PRODUCTS).filter((s) => openSkus.indexOf(s) === -1);
+      if (closed.length) markUnavailable(closed, status.unavailableMessage);
+      if (!selectedSku && wantedSku && openSkus.indexOf(wantedSku) !== -1) selectProduct(wantedSku, false);
+      setPayButton();
+    }
+    checkAvailability();
+    // Back or Forward can restore an old copy of this page: ask again before payment is possible.
+    window.addEventListener('pageshow', (e) => { if (e.persisted && !checkoutInFlight) checkAvailability(); });
 
     async function handleCheckoutSubmit(e) {
       if (e && e.preventDefault) e.preventDefault();
@@ -1508,6 +1547,11 @@
         document.getElementById('checkout-terminal').scrollIntoView();
         return;
       }
+      if (!canPay()) {
+        errBox.classList.remove('hidden');
+        errBox.innerText = 'We have not been able to confirm that this product is open. You have not been charged.';
+        return;
+      }
       checkoutInFlight = true;
       submitBtn.disabled = true;
       submitBtn.innerText = 'Initiating Secure Order...';
@@ -1540,14 +1584,14 @@
             errBox.textContent = createData.error;
             errBox.classList.remove('hidden');
             checkoutInFlight = false;
-            submitBtn.innerHTML = '<span id="btn-text"></span> <span id="btn-price-badge" class="text-amber-200 font-mono"></span>';
+            resetPayButton();
             markUnavailable(unavailable.concat([activeProduct.sku]), createData.error);
             return;
           }
           if (createData && createData.code === 'SALES_PAUSED') {
             showSalesPaused(createData.error);
             checkoutInFlight = false;
-            submitBtn.innerHTML = `<span id="btn-text">Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+            resetPayButton();
             return;
           }
           if (createData && (createData.code === 'ALREADY_PURCHASED' || createData.code === 'DELIVERY_PENDING')) {
@@ -1559,8 +1603,7 @@
             recoverLink.textContent = 'Email my access links';
             errBox.appendChild(recoverLink);
             checkoutInFlight = false;
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = `<span id="btn-text">Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+            resetPayButton();
             return;
           }
           if (createData && createData.code === 'PROMO_EXPIRED') {
@@ -1568,8 +1611,7 @@
             endPublicOffer();
             errBox.textContent = createData.error + ' The regular price is now ' + PRODUCTS[activeProduct.sku].buttonBadge + '. Press Proceed again if you would like to continue.';
             errBox.classList.remove('hidden');
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = `<span id="btn-text">Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${PRODUCTS[activeProduct.sku].buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+            resetPayButton();
             return;
           }
           const createErr = new Error(createData.error || 'Failed to create order on server.');
@@ -1640,15 +1682,13 @@
                 errBox.innerHTML = `<strong>Verification Notice:</strong> ${verifyErr.message || 'Payment verification failed.'}${refSuffix} Please contact <a href="mailto:hello@peregrinehub.com" class="underline font-semibold">hello@peregrinehub.com</a> for assistance.`;
               } finally {
                 checkoutInFlight = false;
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = `<span id="btn-text">Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+                resetPayButton();
               }
             },
             modal: {
               ondismiss: function () {
                 checkoutInFlight = false;
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = `<span id="btn-text">Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+                resetPayButton();
               }
             }
           };
@@ -1659,8 +1699,7 @@
             const desc = resp.error?.description || 'Transaction declined.';
             errBox.innerHTML = `<strong>Payment Failed:</strong> ${desc} If your account was debited, please contact <a href="mailto:hello@peregrinehub.com" class="underline font-semibold">hello@peregrinehub.com</a> with your payment reference so we can check the transaction.`;
             checkoutInFlight = false;
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = `<span id="btn-text">Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+            resetPayButton();
           });
           rzpInstance.open();
         } else {
@@ -1668,8 +1707,7 @@
           errBox.classList.remove('hidden');
           errBox.innerHTML = `<strong>Checkout Notice:</strong> Razorpay Checkout script could not be loaded from CDN. Internal Order <code>${createData.order.orderNumber}</code> created with Gateway Order ID <code>${createData.razorpayOrderId}</code>.`;
           checkoutInFlight = false;
-          submitBtn.disabled = false;
-          submitBtn.innerHTML = `<span id="btn-text">Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+          resetPayButton();
         }
 
       } catch (err) {
@@ -1677,8 +1715,7 @@
         const refSuffix = err.supportRef ? ` (Ref: ${err.supportRef})` : '';
         errBox.innerHTML = `<strong>Checkout Notice:</strong> ${err.message || 'An error occurred during order processing.'}${refSuffix} If you need assistance, please contact our academic desk at <a href="mailto:hello@peregrinehub.com" class="underline font-semibold">hello@peregrinehub.com</a>.`;
         checkoutInFlight = false;
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = `<span id="btn-text">Proceed to Secure Payment</span> <span id="btn-price-badge" class="text-amber-200 font-mono">${activeProduct.buttonBadge}</span> <span aria-hidden="true">&rarr;</span>`;
+        resetPayButton();
       }
     }
 

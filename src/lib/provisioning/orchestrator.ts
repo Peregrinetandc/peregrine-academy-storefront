@@ -1,4 +1,4 @@
-import { readerAccessExpiresAt } from '../../config/products.ts';
+import { needsPaymentTime, oneYearFromPayment, readerAccessExpiresAt } from '../../config/products.ts';
 import { type StorefrontOrder, type OrderItem, transitionOrder } from '../order-state-machine.ts';
 import { provisionLmsCourse } from './lms-adapter.ts';
 import { provisionBookReader } from './book-adapter.ts';
@@ -74,6 +74,9 @@ export async function executeOrderProvisioning(
 
   // Must be in 'paid' or 'partially_provisioned' to start provisioning
   let currentOrder = transitionOrder(order, 'provisioning');
+  // Recoverable hold: nothing is granted and no end date is guessed. The order stays paid and undelivered, support is
+  // alerted, and the normal delivery retry completes it once payment_verified_at is recorded.
+  const held = needsPaymentTime(currentOrder);
   const updatedItems: OrderItem[] = [];
   const itemResults: OrchestrationResult['itemResults'] = [];
   let provisionedCount = 0;
@@ -99,6 +102,7 @@ export async function executeOrderProvisioning(
     };
 
     try {
+      if (held) throw new Error('HELD_NO_PAYMENT_TIME: the verified payment time is missing or invalid. Record it, then retry delivery.');
       if (item.targetPlatform === 'LMS') {
         const result = await provisionLmsCourse(
           {
@@ -114,6 +118,7 @@ export async function executeOrderProvisioning(
           itemCopy.accessGrantedAt = new Date().toISOString();
           itemCopy.claimUrl = result.courseUrl;
           itemCopy.externalRefId = result.enrollmentId;
+          itemCopy.accessExpiresAt = oneYearFromPayment(currentOrder);
           itemCopy.lastError = undefined;
           provisionedCount++;
           itemResults.push({ sku: item.sku, targetPlatform: item.targetPlatform, success: true });

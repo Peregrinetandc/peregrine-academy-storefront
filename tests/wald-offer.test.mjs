@@ -64,7 +64,7 @@ describe('WALD public offer', () => {
   test('student offer is independent: unaffected by WALD switch, WALD code cannot unlock ₹130', () => {
     assert.equal(resolvePromotion('MESREADER130', READER, IN_WINDOW, {}).payableInr, 130);
     assert.equal(resolvePromotion('MESREADER130', READER, IN_WINDOW, { WALD_OFFER_ENABLED: 'false' }).payableInr, 130);
-    assert.equal(PROMOTIONS.find((p) => p.code === 'MESREADER130').endsAt, null);
+    assert.equal(PROMOTIONS.find((p) => p.code === 'MESREADER130').endsAt, '2026-12-31T23:59:59.999+05:30');
     assert.equal(resolvePromotion('MESREADER130', LMS, IN_WINDOW, {}).code, 'PROMO_WRONG_PRODUCT');
   });
 

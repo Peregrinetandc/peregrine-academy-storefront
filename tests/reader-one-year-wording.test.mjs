@@ -50,9 +50,9 @@ test('earlier customers and unpaid orders created earlier keep lifetime access',
 
 test('a one-year order states its end date by email and can be bought again only after it ends', () => {
   for (const sku of [READER, BUNDLE]) {
-  const o = order(sku, '2026-12-26T10:00:00.000Z', { readerAccess: 'one_year' });
-  assert.equal(readerAccessExpiresAt(o), '2027-12-26T10:00:00.000Z');
-  for (const part of ['text', 'html']) { assert.match(buildOrderEmail(o)[part], /access until 26 December 2027/); assert.doesNotMatch(buildOrderEmail(o)[part], /lifetime/i); }
+  const o = order(sku, '2026-12-20T10:00:00.000Z', { readerAccess: 'one_year' });
+  assert.equal(readerAccessExpiresAt(o), '2027-12-20T10:00:00.000Z');
+  for (const part of ['text', 'html']) { assert.match(buildOrderEmail(o)[part], /access until 20 December 2027/); assert.doesNotMatch(buildOrderEmail(o)[part], /lifetime/i); }
   assert.equal(findOwnershipConflict([o], ['BOOK_READER'], READER, new Date('2027-12-01')).kind, 'owned');
   assert.equal(findOwnershipConflict([o], ['BOOK_READER'], READER, new Date('2028-02-01')).kind, 'none');
   }

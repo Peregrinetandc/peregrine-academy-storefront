@@ -4,7 +4,7 @@
  * All functions are pure (no I/O); callers persist the returned order. Records are idempotent by
  * Razorpay payment id / refund id, so replayed webhooks never double count.
  */
-import { readerAccessExpiresAt } from '../config/products.ts';
+import { oneYearFromPayment, readerAccessExpiresAt } from '../config/products.ts';
 import { toPaise } from './money.ts';
 import { canTransitionOrder, type StorefrontOrder } from './order-state-machine.ts';
 
@@ -123,8 +123,6 @@ export type OwnershipConflict =
   | { kind: 'owned'; message: string }
   | { kind: 'delivery_pending'; message: string; orderNumber: string };
 
-const LMS_ACCESS_DAYS = 365;
-
 /**
  * Blocks accidental repeat purchases by the same email:
  *  - every product in the new purchase is already owned (Reader lifetime, or within its year for one-year orders; LMS within its year), or
@@ -155,9 +153,9 @@ export function findOwnershipConflict(
         const readerEnds = readerAccessExpiresAt(o);
         return !readerEnds || new Date(readerEnds).getTime() > now.getTime();
       }
-      const paidAt = new Date(o.paymentVerifiedAt || o.createdAt).getTime();
-      const expires = item.accessExpiresAt ? new Date(item.accessExpiresAt).getTime() : paidAt + LMS_ACCESS_DAYS * 86400000;
-      return expires > now.getTime();
+      // No recorded payment time: treat the course as owned, so the buyer is sent to support instead of being charged twice.
+      const expires = item.accessExpiresAt || oneYearFromPayment(o);
+      return !expires || new Date(expires).getTime() > now.getTime();
     });
   const paidPlatforms = requestedPlatforms.filter((p) => p !== 'AIAS') as Array<'LMS' | 'BOOK_READER'>;
   if (paidPlatforms.length > 0 && paidPlatforms.every((p) => owns(p))) {

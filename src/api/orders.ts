@@ -1600,10 +1600,12 @@ export async function handleAdminRetry(
   };
 }
 
-/** Public storefront status for the page (no secrets, no environment details). */
-export function storefrontStatus(unavailable: string[] = unavailableSkus()): { salesEnabled: boolean; message: string | null; unavailableSkus: string[]; unavailableMessage: string } {
+const CHECKOUT_SKUS = ['SKU_BOOK_KHALIJI_STORIES', 'SKU_LMS_SPOKEN_ARABIC', 'SKU_BUNDLE_ALL_IN_ONE'];
+
+/** Public storefront status for the page (no secrets, no environment details). The page allows payment only for availableSkus. */
+export function storefrontStatus(unavailable: string[] = unavailableSkus()): { salesEnabled: boolean; message: string | null; availableSkus: string[]; unavailableSkus: string[]; unavailableMessage: string } {
   const enabled = salesEnabled();
-  return { salesEnabled: enabled, message: enabled ? null : SALES_PAUSED_MESSAGE, unavailableSkus: unavailable, unavailableMessage: PRODUCT_UNAVAILABLE_MESSAGE };
+  return { salesEnabled: enabled, message: enabled ? null : SALES_PAUSED_MESSAGE, availableSkus: CHECKOUT_SKUS.filter((s) => !unavailable.includes(s)), unavailableSkus: unavailable, unavailableMessage: PRODUCT_UNAVAILABLE_MESSAGE };
 }
 
 /** The same status with the live LMS check: Course and Package close by themselves while the LMS cannot enrol buyers. */

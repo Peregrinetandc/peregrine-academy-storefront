@@ -1,11 +1,11 @@
-// MES student offer: Digital Reader at ₹130 (13000 paise) via MESREADER130; open until explicitly closed via STUDENT_OFFER_ENABLED.
+// MES student offer: Digital Reader at ₹130 (13000 paise) via MESREADER130; closes after 31 December 2026 IST, or earlier via STUDENT_OFFER_ENABLED.
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { handleCreateOrder, handleVerifyPayment, handleRazorpayWebhook, memoryOrderLedger } from '../src/api/orders.ts';
 import { SupabaseOrderRepository } from '../src/lib/storage/supabase-order-repository.ts';
-import { resolvePromotion, isPromotionEnabled, PROMOTIONS } from '../src/config/promotions.ts';
+import { publicOfferStatus, resolvePromotion, isPromotionEnabled, PROMOTIONS } from '../src/config/promotions.ts';
 import { PRODUCT_CATALOG } from '../src/config/products.ts';
 import { findOwnershipConflict } from '../src/lib/payment-ledger.ts';
 import { reportVerifiedPurchase } from '../src/lib/conversions.ts';
@@ -110,19 +110,23 @@ describe('MES student Reader offer', () => {
     assert.deepEqual(bundle.order.items.map((i) => i.targetPlatform), ['LMS', 'BOOK_READER']);
   });
 
-  test('no automatic date expiry: valid on 15 Dec, 19 Dec, and future dates while enabled', async () => {
-    assert.equal(PROMOTIONS[0].endsAt, null);
-    for (const ts of ['2026-12-15T07:41:00+05:30', '2026-12-18T23:59:59+05:30', '2026-12-19T00:00:00+05:30', '2027-06-01T00:00:00+05:30', '2030-01-01T00:00:00Z']) {
-      const r = resolvePromotion('MESREADER130', READER, new Date(ts), {});
-      assert.equal(r.ok, true, ts);
-      assert.equal(r.payableInr, 130);
+  test('closes by itself after 31 December 2026, 23:59:59 IST, on the server', async () => {
+    const last = new Date('2026-12-31T23:59:59+05:30'), after = new Date('2027-01-01T00:00:00+05:30');
+    for (const env of [{}, { STUDENT_OFFER_ENABLED: 'true' }]) {
+      for (const ts of ['2026-12-15T07:41:00+05:30', last, '2026-12-31T23:59:59.999+05:30']) assert.equal(resolvePromotion('MESREADER130', READER, new Date(ts), env).payableInr, 130, String(ts));
+      for (const ts of [after, '2027-06-01T00:00:00+05:30']) assert.equal(resolvePromotion('MESREADER130', READER, new Date(ts), env).code, 'PROMO_EXPIRED', String(ts));
     }
-
-    const gw = gateway();
-    const futureOrder = await withNow(new Date('2027-01-15T12:00:00+05:30'), () => createOffer({}, { fetchFn: gw.fetchFn }));
-    assert.equal(futureOrder.success, true);
-    assert.equal(futureOrder.amountInSubunits, 13000);
-    assert.equal(gw.calls.length, 1);
+    const inTime = await withNow(last, () => createOffer()); assert.equal(inTime.amountInSubunits, 13000);
+    // An order made in time is honoured when its payment is confirmed after the deadline.
+    const pid = 'pay_so_late_' + crypto.randomBytes(3).toString('hex');
+    const paidLate = { id: pid, order_id: inTime.razorpayOrderId, amount: 13000, currency: 'INR', status: 'captured' };
+    const done = await withNow(new Date('2027-01-01T00:02:00+05:30'), () => handleVerifyPayment({ orderId: inTime.order.id, razorpayOrderId: inTime.razorpayOrderId, razorpayPaymentId: pid, razorpaySignature: crypto.createHmac('sha256', KEY_SECRET).update(inTime.razorpayOrderId + '|' + pid).digest('hex') },
+      { razorpayKeyId: KEY_ID, razorpayKeySecret: KEY_SECRET, fetchFn: async (url) => ({ ok: true, status: 200, json: async () => (String(url).includes('/payments/') ? paidLate : { items: [paidLate] }) }) }));
+    assert.equal(done.paymentVerified, true, done.error); assert.equal(done.order.amountInr, 130);
+    const gw = gateway(); const late = await withNow(after, () => createOffer({}, { fetchFn: gw.fetchFn }));
+    assert.equal(late.success, false); assert.equal(late.code, 'PROMO_EXPIRED'); assert.equal(gw.calls.length, 0, 'no payment order is created'); assert.match(late.error, /not been charged/);
+    assert.equal(publicOfferStatus('MESREADER130', last, {}, []).prices[READER].payableInr, 130);
+    assert.deepEqual(publicOfferStatus('MESREADER130', after, {}, []), { active: false });
   });
 
   test('server-side kill switch (STUDENT_OFFER_ENABLED): closes new discounted orders without falling back', async () => {
@@ -308,9 +312,9 @@ describe('MES student Reader offer', () => {
     assert.match(html, /Buy Now — ₹130/);
     assert.match(html, /₹499/);
     assert.match(html, /Special student edition — ₹130 one-time for one year of access/);
-    assert.doesNotMatch(html, /Offer ends|ENDS_AT|11 December 2026|18 December 2026/, 'no outdated deadline or countdown');
+    assert.match(html, /Ends 31 December 2026, 11:59 PM IST/); assert.doesNotMatch(html, /11 December 2026|18 December 2026/, 'no outdated deadline');
+    assert.match(html, /<button id="pay" type="submit" disabled>/, 'payment is off until the server confirms the offer');
     assert.match(html, /PROMO_DISABLED/);
-    assert.equal(PROMOTIONS[0].endsAt, null);
     assert.match(html, /'SKU_BOOK_KHALIJI_STORIES'/);
     assert.match(html, /'MESREADER130'/);
     assert.doesNotMatch(html, /pages\.css/, 'no unused render-blocking stylesheet');

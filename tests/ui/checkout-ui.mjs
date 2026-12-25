@@ -24,7 +24,7 @@ async function run(name, { offerSkus, unavailable }, steps) {
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.route('**/*', (r) => { const u = r.request().url(); return u.startsWith(base) ? r.continue() : r.abort(); });
   await page.route('**/api/offer**', (r) => r.fulfill({ json: offerSkus.length ? { active: true, code: 'WALD2026', endsAt: '2026-12-31T23:59:59+05:30', prices: Object.fromEntries(offerSkus.map((s) => [s, PRICES[s]])) } : { active: false } }));
-  await page.route('**/api/storefront/status', (r) => r.fulfill({ json: { salesEnabled: true, message: null, unavailableSkus: unavailable, unavailableMessage: 'Temporarily unavailable' } }));
+  await page.route('**/api/storefront/status', (r) => r.fulfill({ json: { salesEnabled: true, message: null, unavailableSkus: unavailable, availableSkus: Object.keys(PRICES).filter((s) => !unavailable.includes(s)), unavailableMessage: 'Temporarily unavailable' } }));
   await page.route('**/api/order/create', (r) => { orders.push(JSON.parse(r.request().postData())); return r.fulfill({ status: 503, json: { success: false, error: 'test stop' } }); });
   await page.goto(base, { waitUntil: 'load' });
   await page.waitForTimeout(600);

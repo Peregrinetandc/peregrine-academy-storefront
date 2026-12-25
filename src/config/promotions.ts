@@ -60,7 +60,7 @@ export const PROMOTIONS: Promotion[] = [
     enabled: true,
     enabledEnvVar: 'STUDENT_OFFER_ENABLED',
     startsAt: '2026-12-07T00:00:00+05:30',
-    endsAt: null,
+    endsAt: '2026-12-31T23:59:59.999+05:30', // founder decision, 25 Dec 2026: closes with the year-end offer
     oncePerCustomer: true,
     attribution: {
       utm_source: 'student_offer',
@@ -174,7 +174,7 @@ export function resolvePromotion(
 /** Public, cache-safe view of an offer for landing pages: prices only when the offer is live right now. */
 export function publicOfferStatus(rawCode: unknown, now: Date = new Date(), env: Record<string, string | undefined> = process.env, unavailable: string[] = unavailableSkus(env)) {
   const code = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
-  const entries = PROMOTIONS.filter((p) => p.code === code && p.keepClientAttribution);
+  const entries = PROMOTIONS.filter((p) => p.code === code);
   const prices: Record<string, { originalPriceInr: number; payableInr: number }> = {};
   for (const p of entries) {
     if (unavailable.includes(p.sku)) continue; // never advertise an offer on a product that cannot be bought
