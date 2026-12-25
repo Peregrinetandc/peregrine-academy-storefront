@@ -167,7 +167,7 @@
     // Old links such as /?sku=... and /#checkout-terminal keep working.
     function paView() {
       const q = new URLSearchParams(location.search), hash = location.hash;
-      const views = { reader: 'reader', book: 'reader', course: 'course', lms: 'course', bundle: 'bundle', SKU_BOOK_KHALIJI_STORIES: 'reader', SKU_LMS_SPOKEN_ARABIC: 'course', SKU_BUNDLE_ALL_IN_ONE: 'bundle', '#digital-book': 'reader', '#lms-curriculum': 'course', '#ai-partner': 'ai', '#checkout-terminal': 'choose' };
+      const views = { reader: 'reader', book: 'reader', course: 'course', lms: 'course', bundle: 'bundle', package: 'bundle', SKU_BOOK_KHALIJI_STORIES: 'reader', SKU_LMS_SPOKEN_ARABIC: 'course', SKU_BUNDLE_ALL_IN_ONE: 'bundle', '#digital-book': 'reader', '#lms-curriculum': 'course', '#ai-partner': 'ai', '#checkout-terminal': 'choose' };
       const view = views[(q.get('product') || '').toLowerCase()] || views[q.get('sku')] || views[hash];
       if (view) document.documentElement.setAttribute('data-buying', view); else document.documentElement.removeAttribute('data-buying');
     }
@@ -1136,6 +1136,8 @@
       });
       document.getElementById('package-total-display').innerText = '\u2014';
       document.getElementById('package-breakdown-display').innerText = 'Choose a product above';
+      const btnBadge = document.getElementById('btn-price-badge');
+      if (btnBadge) btnBadge.innerText = '';
       setPayButton(false);
     }
 
@@ -1201,7 +1203,7 @@
     // Deep links from the Reader/LMS (and ads): ?product=reader|course|bundle preselects the product.
     (function () {
       try {
-        const wanted = { reader: 'SKU_BOOK_KHALIJI_STORIES', book: 'SKU_BOOK_KHALIJI_STORIES', course: 'SKU_LMS_SPOKEN_ARABIC', lms: 'SKU_LMS_SPOKEN_ARABIC', bundle: 'SKU_BUNDLE_ALL_IN_ONE' }[(new URLSearchParams(window.location.search).get('product') || '').toLowerCase()];
+        const wanted = { reader: 'SKU_BOOK_KHALIJI_STORIES', book: 'SKU_BOOK_KHALIJI_STORIES', course: 'SKU_LMS_SPOKEN_ARABIC', lms: 'SKU_LMS_SPOKEN_ARABIC', bundle: 'SKU_BUNDLE_ALL_IN_ONE', package: 'SKU_BUNDLE_ALL_IN_ONE' }[(new URLSearchParams(window.location.search).get('product') || '').toLowerCase()];
         if (wanted && PRODUCTS[wanted]) {
           selectedSku = wantedSku = wanted;
           const radio = document.querySelector(`input[name="product-sku"][value="${wanted}"]`);
