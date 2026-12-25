@@ -1,0 +1,15 @@
+title = "Peregrine gitleaks config"
+
+[extend]
+useDefault = true
+
+# Reviewed 2026-12-05: test fixtures use fake secrets; the *_KEY constants are
+# localStorage key names, not credentials.
+[[allowlists]]
+description = "Test fixtures"
+paths = ['''^tests/''']
+
+[[allowlists]]
+description = "Browser storage key names"
+regexTarget = "line"
+regexes = ['''\b(CONSENT|ATTRIBUTION|STORAGE)_KEY\w*\s*=''']
