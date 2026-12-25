@@ -58,7 +58,7 @@
       <span id="price-was">₹499</span>
       <span id="save">You save ₹369</span>
     </div>
-    <p id="deadline">Special student edition — ₹130 one-time for one year of access</p>
+    <p id="deadline">Special student edition — ₹130 one-time for one year of access. Ends 31 December 2026, 11:59 PM IST.</p>
     <ul>
       <li>40 story-based lessons</li>
       <li>950 Emirati-dialect audio clips using AI neural voices</li>
@@ -76,7 +76,7 @@
       <p id="hint">Already have a Peregrine Reader account? Use the same email and sign in with it when you open the Reader; no second account is needed.</p>
       <label for="phone">Phone (optional)</label>
       <input id="phone" type="tel" inputmode="tel" autocomplete="tel">
-      <button id="pay" type="submit">Buy Now — ₹130</button>
+      <button id="pay" type="submit" disabled>Checking availability…</button>
       <div id="err" role="alert"></div>
     </form>
   </section>
@@ -103,10 +103,11 @@
   var REQUEST_TIMEOUT_MS = 25000;
 
   function showError(html) { err.innerHTML = html; err.style.display = 'block'; }
-  function reset() { busy = false; btn.disabled = false; btn.textContent = LABEL; }
+  var open = false; // true only after the server confirms that the offer and the Reader are open
+  function reset() { busy = false; btn.disabled = !open; btn.textContent = open ? LABEL : 'Offer closed'; }
   function esc(s) { return String(s || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ended(message) {
-    btn.disabled = true; btn.textContent = 'Offer closed';
+    open = false; btn.disabled = true; btn.textContent = 'Offer closed';
     document.getElementById('deadline').textContent = message || 'This student offer is currently closed.';
   }
 
@@ -161,9 +162,32 @@
     }
   }
 
+  function checkOffer() {
+    open = false; btn.disabled = true; btn.textContent = 'Checking availability…';
+    var read = function (url) { return fetchWithTimeout(url, { cache: 'no-store' }, 8000).then(function (r) { if (!r.ok) throw new Error('status'); return r.json(); }); };
+    var late = new Promise(function (_, no) { setTimeout(function () { no(new Error('timeout')); }, 9000); });
+    Promise.race([Promise.all([read('/api/offer?offer=' + PROMO_CODE), read('/api/storefront/status')]), late]).then(function (a) {
+      var offer = a[0], status = a[1];
+      if (!offer || typeof offer.active !== 'boolean' || !status || typeof status.salesEnabled !== 'boolean' || !Array.isArray(status.availableSkus)) throw new Error('invalid');
+      var price = offer.active && offer.prices && offer.prices[SKU];
+      if (!price || price.payableInr !== 130) { ended('This student offer has ended.'); return; }
+      if (!status.salesEnabled || status.availableSkus.indexOf(SKU) === -1) { ended('The Digital Reader is not open for new purchases right now.'); return; }
+      open = true; err.style.display = 'none'; if (!busy) reset();
+      var left = Date.parse(offer.endsAt) - Date.now();
+      if (left < 2147483647) setTimeout(function () { ended('This student offer has ended.'); }, Math.max(left + 1, 0));
+    }).catch(function () {
+      if (open) return;
+      btn.textContent = 'Payment is off';
+      showError('We could not check whether this offer is open. You have not been charged. <button type="button" id="again" style="min-height:44px;font-weight:700;text-decoration:underline;background:none;border:0;color:inherit">Try again</button>');
+      document.getElementById('again').addEventListener('click', checkOffer);
+    });
+  }
+  checkOffer();
+  window.addEventListener('pageshow', function (e) { if (e.persisted && !busy) checkOffer(); });
+
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || !open) return;
     err.style.display = 'none';
     var name = document.getElementById('name').value.trim();
     var email = document.getElementById('email').value.trim();

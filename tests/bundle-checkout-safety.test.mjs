@@ -60,9 +60,9 @@ describe('Bundle Checkout Readiness & Production Safety Invariants', () => {
     const htmlPath = path.join(__dirname, '..', 'public', 'index.html');
     const html = fs.readFileSync(htmlPath, 'utf8');
 
-    test('Button is enabled and active in HTML for immediate customer purchases', () => {
-      assert.doesNotMatch(html, /<button[^>]*id="submit-pay-btn"[^>]*disabled/, 'Button must not have disabled attribute');
-      assert.doesNotMatch(html, /aria-disabled="true"/, 'Button must not have aria-disabled');
+    test('Payment button is off in the page as delivered; only a confirmed availability check turns it on', () => {
+      assert.match(html, /<button[^>]*id="submit-pay-btn"[^>]*\sdisabled aria-disabled="true"/, 'Button must be disabled from the first render');
+      assert.doesNotMatch(html, /submitBtn\.disabled = false/, 'no path may switch the button on without canPay()');
       assert.doesNotMatch(html, /cursor-not-allowed/, 'Button must not have cursor-not-allowed');
       assert.match(html, /Proceed to Secure Payment/, 'Button must retain "Proceed to Secure Payment" label');
       assert.match(html, /₹1,998/, 'Button must display active package price ₹1,998');

@@ -114,7 +114,7 @@ describe('year-end offer', () => {
 
   describe('paid but undelivered orders are retried', () => {
     const paid = (over = {}) => ({ id: crypto.randomUUID(), orderNumber: 'PRGN-20261224-' + crypto.randomBytes(3).toString('hex').toUpperCase(), customerEmail: email(), customerName: 'B', sku: BUNDLE, amountInr: 999, currency: 'INR',
-      status: 'partially_provisioned', razorpayPaymentId: 'pay_' + crypto.randomBytes(5).toString('hex'), razorpayOrderId: 'order_' + crypto.randomBytes(5).toString('hex'), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), metadata: {},
+      status: 'partially_provisioned', razorpayPaymentId: 'pay_' + crypto.randomBytes(5).toString('hex'), razorpayOrderId: 'order_' + crypto.randomBytes(5).toString('hex'), createdAt: new Date().toISOString(), paymentVerifiedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), metadata: {},
       items: [['LMS', 'failed'], ['BOOK_READER', 'granted']].map(([p, st]) => ({ id: crypto.randomUUID(), sku: p === 'LMS' ? LMS : READER, name: p, targetPlatform: p, unitPriceInr: 1, quantity: 1, provisioningStatus: st, claimToken: p === 'LMS' ? undefined : 'keep-me', retryCount: 1 })), ...over });
     const later = new Date(Date.now() + 20 * 60 * 1000);
     const run = async (orders, simulate = true) => {

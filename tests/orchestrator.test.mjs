@@ -38,6 +38,7 @@ describe('Provisioning Orchestrator & Multi-Product Fulfillment', () => {
       currency: 'INR',
       status: 'paid',
       createdAt: new Date().toISOString(),
+      paymentVerifiedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
   }

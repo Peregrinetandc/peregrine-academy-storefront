@@ -191,10 +191,24 @@ export function readerAccessTerms(): 'one_year' {
   return 'one_year';
 }
 
-/** End of Reader access for an order, or undefined for lifetime access. Counted from the verified payment. */
-export function readerAccessExpiresAt(order: { sku: string; createdAt: string; paymentVerifiedAt?: string; metadata?: Record<string, any> }): string | undefined {
-  if (order.metadata?.readerAccess !== 'one_year') return undefined;
-  const end = new Date(order.paymentVerifiedAt || order.createdAt);
+type DatedOrder = { paymentVerifiedAt?: string; metadata?: Record<string, any> };
+
+/** One year from the verified payment. Undefined when no valid payment time is recorded: a date is never invented from the order time. */
+export function oneYearFromPayment(order: DatedOrder): string | undefined {
+  const paid = Date.parse(order.paymentVerifiedAt || '');
+  if (Number.isNaN(paid) || paid > Date.now() + 3600000) return undefined;
+  const end = new Date(paid);
   end.setUTCFullYear(end.getUTCFullYear() + 1);
   return end.toISOString();
+}
+
+/** End of Reader access for a one-year order. Undefined for lifetime access, and while a one-year order has no valid payment time (see needsPaymentTime). */
+export function readerAccessExpiresAt(order: DatedOrder): string | undefined {
+  return order.metadata?.readerAccess === 'one_year' ? oneYearFromPayment(order) : undefined;
+}
+
+/** True when this order sells dated access but has no valid payment time: hold delivery until the time is recorded. */
+export function needsPaymentTime(order: DatedOrder & { items?: Array<{ targetPlatform: string }> }): boolean {
+  const dated = order.metadata?.readerAccess === 'one_year' || (order.items || []).some((i) => i.targetPlatform === 'LMS');
+  return dated && !oneYearFromPayment(order);
 }
