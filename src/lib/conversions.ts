@@ -104,8 +104,11 @@ export async function reportQualifiedLead(lead: { ref: string; phone: string; co
 
 function normalizePhone(phone?: string): string | undefined {
   if (!phone) return undefined;
-  const digits = phone.replace(/\D/g, '');
-  return digits.length >= 7 ? digits : undefined;
+  const digits = phone.replace(/\D/g, '').replace(/^0+/, '');
+  // Meta matches only numbers with a country code. A bare 10-digit number starting 6-9 is an Indian mobile; any other
+  // number without + or a code is ambiguous, so it is left out rather than sent wrong.
+  if (/^[6-9]\d{9}$/.test(digits) && !phone.trim().startsWith('+')) return `91${digits}`;
+  return digits.length >= 11 && digits.length <= 15 ? digits : undefined;
 }
 
 export function buildMetaPurchasePayload(order: StorefrontOrder, nowSeconds = Math.floor(Date.now() / 1000)) {
