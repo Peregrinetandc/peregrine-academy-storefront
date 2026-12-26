@@ -25,7 +25,7 @@ describe('Razorpay Website Verification Legal & Compliance Pages', () => {
     {
       route: 'pricing',
       title: 'Pricing',
-      expectedKeywords: ['₹499', '₹1,499', '₹1,998', 'Complete Learning Package']
+      expectedKeywords: ['₹499', '₹1,499', '₹1,799', 'Complete Learning Package']
     },
     {
       route: 'terms-and-conditions',
@@ -159,7 +159,7 @@ describe('Razorpay Website Verification Legal & Compliance Pages', () => {
     // Check specific pricing items
     assert.ok(res.body.includes('₹499'), 'Pricing must list Book at ₹499');
     assert.ok(res.body.includes('₹1,499'), 'Pricing must list Course at ₹1,499');
-    assert.ok(res.body.includes('₹1,998'), 'Pricing must list Bundle at ₹1,998');
+    assert.ok(res.body.includes('₹1,799'), 'Pricing must list Bundle at ₹1,799');
     assert.ok(/Optional AI preview/i.test(res.body), 'AI Speaking Partner should be identified as an optional preview');
     assert.ok(/Limited daily turns/i.test(res.body), 'AI preview should explain its usage limit');
   });

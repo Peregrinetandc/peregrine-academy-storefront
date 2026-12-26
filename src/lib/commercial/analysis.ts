@@ -9,7 +9,7 @@ import { LAUNCH_AT, LAUNCH_DATE, type AdDay, type Env, type MetaSnapshot, type M
 export const GST = 0.18;
 export const TARGETS = { roas: 3, ctr: 1.5, cpc: 10, cpaMax: 800, lowBalance: 600, dailyCap: 525, testAllocation: 3000 };
 export const SKU_LABEL: Record<string, string> = { SKU_BOOK_KHALIJI_STORIES: 'Digital Reader', SKU_LMS_SPOKEN_ARABIC: 'Spoken Arabic Course', SKU_BUNDLE_ALL_IN_ONE: 'Complete Learning Package', SKU_AIAS_TUTOR_PASS: 'AI Tutor Pass' };
-export const SKU_PRICE: Record<string, number> = { SKU_BOOK_KHALIJI_STORIES: 499, SKU_LMS_SPOKEN_ARABIC: 1499, SKU_BUNDLE_ALL_IN_ONE: 1998 };
+export const SKU_PRICE: Record<string, number> = { SKU_BOOK_KHALIJI_STORIES: 499, SKU_LMS_SPOKEN_ARABIC: 1499, SKU_BUNDLE_ALL_IN_ONE: 1799 };
 export const EXPECTED_PLATFORMS: Record<string, string[]> = { SKU_BOOK_KHALIJI_STORIES: ['BOOK_READER'], SKU_LMS_SPOKEN_ARABIC: ['LMS'], SKU_BUNDLE_ALL_IN_ONE: ['LMS', 'BOOK_READER'], SKU_AIAS_TUTOR_PASS: ['AIAS'] };
 const PAID = new Set(['paid', 'provisioning', 'fulfilled', 'partially_provisioned', 'failed', 'refund_pending', 'refunded']);
 const META_SOURCE = /facebook|^fb$|instagram|^ig$|meta|audience_network|messenger/i;

@@ -737,7 +737,7 @@ describe('Real Razorpay Checkout Integration & Security Rules', () => {
     assert.match(createRes.error || '', /Invalid SKU/);
   });
 
-  test('Complete Learning Package: Order creation at ₹1,998 and authoritative multi-platform fulfillment', async () => {
+  test('Complete Learning Package: Order creation at ₹1,799 and authoritative multi-platform fulfillment', async () => {
     const createRes = await handleCreateOrder(
       {
         sku: 'SKU_BUNDLE_ALL_IN_ONE',
@@ -751,14 +751,14 @@ describe('Real Razorpay Checkout Integration & Security Rules', () => {
         fetchFn: async () => ({
           ok: true,
           status: 200,
-          json: async () => ({ id: 'order_bundle_pkg_001', entity: 'order', status: 'created', amount: 199800 })
+          json: async () => ({ id: 'order_bundle_pkg_001', entity: 'order', status: 'created', amount: 179900 })
         })
       }
     );
 
     assert.equal(createRes.success, true);
-    assert.equal(createRes.order.amountInr, 1998);
-    assert.equal(createRes.amountInSubunits, 199800);
+    assert.equal(createRes.order.amountInr, 1799);
+    assert.equal(createRes.amountInSubunits, 179900);
     assert.equal(createRes.order.items.length, 2);
 
     const lmsItem = createRes.order.items.find(i => i.targetPlatform === 'LMS');
@@ -793,7 +793,7 @@ describe('Real Razorpay Checkout Integration & Security Rules', () => {
 
     assert.equal(verifyRes.success, true);
     assert.equal(verifyRes.order?.status, 'fulfilled');
-    assert.equal(verifyRes.order?.amountInr, 1998);
+    assert.equal(verifyRes.order?.amountInr, 1799);
 
     const fulfilledLms = verifyRes.order?.items.find(i => i.targetPlatform === 'LMS');
     const fulfilledBook = verifyRes.order?.items.find(i => i.targetPlatform === 'BOOK_READER');

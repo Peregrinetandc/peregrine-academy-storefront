@@ -15,7 +15,7 @@ const srv = http.createServer(async (req, res) => {
 }).listen(0);
 const base = `http://127.0.0.1:${srv.address().port}/`;
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
-const PRICES = { SKU_BOOK_KHALIJI_STORIES: { originalPriceInr: 499, payableInr: 249.5 }, SKU_LMS_SPOKEN_ARABIC: { originalPriceInr: 1499, payableInr: 749.5 }, SKU_BUNDLE_ALL_IN_ONE: { originalPriceInr: 1998, payableInr: 999 } };
+const PRICES = { SKU_BOOK_KHALIJI_STORIES: { originalPriceInr: 499, payableInr: 249.5 }, SKU_LMS_SPOKEN_ARABIC: { originalPriceInr: 1499, payableInr: 749.5 }, SKU_BUNDLE_ALL_IN_ONE: { originalPriceInr: 1799, payableInr: 999 } };
 async function run(name, { offerSkus, unavailable }, steps) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.addInitScript(() => { window.Razorpay = function (o) { return { open() { if (window.__pay) o.handler({ razorpay_order_id: 'order_t', razorpay_payment_id: 'pay_t', razorpay_signature: 's' }); }, on() {} }; }; });
@@ -81,7 +81,7 @@ try {
     await page.evaluate(() => endPublicOffer());
     assert.equal(await page.$('#pa-public-offer-banner'), null);
     assert.ok((await page.$$eval('[data-live-price="SKU_BOOK_KHALIJI_STORIES"]', (els) => els.map((e) => e.textContent))).every((t) => t === '\u20b9499'));
-    assert.equal(await page.textContent('#btn-price-badge'), '\u20b91,998');
+    assert.equal(await page.textContent('#btn-price-badge'), '\u20b91,799');
     assert.equal((await buy('SKU_BOOK_KHALIJI_STORIES')).promoCode, undefined);
   });
   await run('server says the offer expired: buyer sees the new price and must press again', { offerSkus: Object.keys(PRICES), unavailable: [] }, async ({ page, orders }) => {
@@ -110,7 +110,7 @@ try {
   await run('sale panel: headline, Malayalam line, struck-out prices, deadline, and a tap selects the product', { offerSkus: Object.keys(PRICES), unavailable: [] }, async ({ page }) => {
     const t = await page.innerText('#pa-public-offer-banner');
     assert.match(t, /GRAND YEAR-END SALE \u2014 50%\sOFF ALL THREE PRODUCTS/); assert.match(t, /\u0d2a\u0d15\u0d41\u0d24\u0d3f/); assert.match(t, /31 December 2026, 11:59 PM IST/);
-    assert.deepEqual(await page.$$eval('#pa-public-offer-banner s', (e) => e.map((x) => x.textContent)), ['\u20b9499', '\u20b91,499', '\u20b91,998']);
+    assert.deepEqual(await page.$$eval('#pa-public-offer-banner s', (e) => e.map((x) => x.textContent)), ['\u20b9499', '\u20b91,499', '\u20b91,799']);
     await page.click('[data-sale-sku="SKU_LMS_SPOKEN_ARABIC"]'); assert.equal(await page.evaluate(() => selectedSku), 'SKU_LMS_SPOKEN_ARABIC');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   });
