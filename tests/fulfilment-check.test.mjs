@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { fulfilmentCheckAllowed, runFulfilmentCheck } from '../src/lib/fulfilment-check.ts';
+import { fulfilmentCheckAllowed, runFulfilmentCheck, runRefundCheck } from '../src/lib/fulfilment-check.ts';
 import handler from '../netlify/functions/fulfilment-check.ts';
 
 const code = 'c'.repeat(48);
@@ -44,5 +44,28 @@ test('partial failure, recovery and repeat: Reader granted once, one enrolment, 
     assert.equal(calls.filter((c) => c[0] === 'reader').length, 1);
     assert.equal(new Set(calls.map((c) => c[2])).size, 1);
     assert.doesNotMatch(JSON.stringify(out), /real-lms-key|ssss|token=/);
+  } finally { globalThis.fetch = real; }
+});
+
+test('refund step removes both accesses for the same order and fails if either can be granted again', async () => {
+  const real = globalThis.fetch;
+  const opts = { lmsApiUrl: 'https://learn.peregrineacademy.in', lmsApiKey: 'real-lms-key', readerApiUrl: 'https://arabic.peregrineacademy.in', handoffSecret: 's'.repeat(40) };
+  try {
+    for (const blocksRegrant of [true, false]) {
+      const revoked = [];
+      const fake = async (url, init) => {
+        const u = String(url); const body = JSON.parse(init.body);
+        if (u.includes('/api/bundles/revoke')) { revoked.push(['lms', body.order_id]); return Response.json({ success: true, outcome: 'revoked' }); }
+        if (u.includes('action=revoke')) { revoked.push(['reader', body.order_id]); return Response.json({ ok: true, revoked: true }); }
+        if (blocksRegrant) return Response.json({ error: 'revoked' }, { status: 409 });
+        return Response.json({ success: true, enrollment_id: 'e', ok: true, entitlement_id: 'x', status: 'granted' });
+      };
+      globalThis.fetch = fake;
+      const out = await runRefundCheck(code, 'check@example.com', opts, fake);
+      assert.equal(out.passed, blocksRegrant);
+      assert.deepEqual(out.items.map((i) => i.removed), [true, true]);
+      assert.deepEqual(revoked.map((r) => r[0]), ['lms', 'reader']);
+      assert.equal(new Set(revoked.map((r) => r[1])).size, 1);
+    }
   } finally { globalThis.fetch = real; }
 });
