@@ -34,7 +34,7 @@ describe('Provisioning Orchestrator & Multi-Product Fulfillment', () => {
       customerName: 'Fatima Al-Nuaimi',
       sku: 'SKU_BUNDLE_ALL_IN_ONE',
       items,
-      amountInr: 1998,
+      amountInr: 1799,
       currency: 'INR',
       status: 'paid',
       createdAt: new Date().toISOString(),

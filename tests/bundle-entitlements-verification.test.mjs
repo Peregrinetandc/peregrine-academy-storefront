@@ -18,7 +18,7 @@ describe('Complete Learning Package (Bundle) Entitlement Grant Verification', ()
 
     assert.equal(createRes.success, true);
     assert.equal(createRes.order.status, 'pending_payment');
-    assert.equal(createRes.order.amountInr, 1998);
+    assert.equal(createRes.order.amountInr, 1799);
 
     // Verify neither item has granted status or claim token
     for (const item of createRes.order.items) {
@@ -56,7 +56,7 @@ describe('Complete Learning Package (Bundle) Entitlement Grant Verification', ()
             id: paymentId,
             entity: 'payment',
             order_id: rzpOrderId,
-            amount: 199800,
+            amount: 179900,
             currency: 'INR',
             status: 'captured'
           })
@@ -190,7 +190,7 @@ describe('Complete Learning Package (Bundle) Entitlement Grant Verification', ()
           id: paymentId,
           entity: 'payment',
           order_id: rzpOrderId,
-          amount: 199800,
+          amount: 179900,
           currency: 'INR',
           status: 'captured'
         })

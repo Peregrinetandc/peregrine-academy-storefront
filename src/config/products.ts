@@ -6,7 +6,7 @@
  * 2. Spoken Arabic Book: ₹499 (SKU_BOOK_KHALIJI_STORIES)
  * 3. AI Speaking Partner: limited optional preview, not a paid storefront product
  * 
- * Approved total payable: ₹1,998 (SKU_BUNDLE_ALL_IN_ONE)
+ * Approved total payable: ₹1,799 (SKU_BUNDLE_ALL_IN_ONE)
  */
 
 export interface ProductCatalogItem {
@@ -114,10 +114,10 @@ export const PRODUCT_CATALOG: Record<string, ProductCatalogItem> = {
     id: 'book-course-bundle',
     name: 'Complete Arabic Learning Package (Book + Course)',
     arabicName: 'الباقة المتكاملة: الكتاب ودورة المحادثة',
-    badge: 'Complete Package • ₹1,998',
-    headline: 'Spoken Arabic LMS Course (₹1,499) + Spoken Arabic Digital Book (₹499)',
+    badge: 'Complete Package • ₹1,799',
+    headline: 'Spoken Arabic Course and Digital Reader together, ₹199 less than buying both',
     description: 'Complete learning package combining the Spoken Arabic LMS Course and the 40-Lesson Spoken Arabic Digital Reader with 950 Emirati-dialect audio clips using AI neural voices. Multi-platform activation after verified payment.',
-    priceInr: 1998,
+    priceInr: 1799,
     isBundle: true,
     includedSkus: ['SKU_LMS_SPOKEN_ARABIC', 'SKU_BOOK_KHALIJI_STORIES'],
     accessDurationMonths: 12,
@@ -131,7 +131,7 @@ export const PRODUCT_CATALOG: Record<string, ProductCatalogItem> = {
     specs: [
       { label: 'LMS Course', value: '₹1,499 (1 Year Access)' },
       { label: 'Spoken Book', value: '₹499 (1 Year Access)' },
-      { label: 'Total Payable', value: '₹1,998 (One-time payment)' },
+      { label: 'Total Payable', value: '₹1,799 (One-time payment)' },
       { label: 'Optional preview', value: 'Limited AI practice on Reader, subject to availability' }
     ],
     isLaunchReady: true,

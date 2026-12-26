@@ -65,7 +65,7 @@ describe('Bundle Checkout Readiness & Production Safety Invariants', () => {
       assert.doesNotMatch(html, /submitBtn\.disabled = false/, 'no path may switch the button on without canPay()');
       assert.doesNotMatch(html, /cursor-not-allowed/, 'Button must not have cursor-not-allowed');
       assert.match(html, /Proceed to Secure Payment/, 'Button must retain "Proceed to Secure Payment" label');
-      assert.match(html, /₹1,998/, 'Button must display active package price ₹1,998');
+      assert.match(html, /₹1,799/, 'Button must display active package price ₹1,799');
     });
 
     test('Obsolete pause banners and disabled checkout notices are removed from UI', () => {
@@ -81,7 +81,7 @@ describe('Bundle Checkout Readiness & Production Safety Invariants', () => {
       assert.match(html, /id="cust-phone"/, 'Phone / WhatsApp field must be preserved');
     });
 
-    test('Presents clear purchase options for Bundle (₹1,998), LMS Course (₹1,499), and Book (₹499)', () => {
+    test('Presents clear purchase options for Bundle (₹1,799), LMS Course (₹1,499), and Book (₹499)', () => {
       assert.match(html, /id="card-bundle"/, 'Bundle purchase card must be present');
       assert.match(html, /id="card-lms"/, 'LMS Course purchase card must be present');
       assert.match(html, /id="card-book"/, 'Digital Book purchase card must be present');
@@ -91,7 +91,7 @@ describe('Bundle Checkout Readiness & Production Safety Invariants', () => {
 
   // 2. Active Bundle Order Creation & Processing
   describe('Server-Side Order Creation for Active Bundle', () => {
-    test('handleCreateOrder successfully creates order for SKU_BUNDLE_ALL_IN_ONE at ₹1,998', async () => {
+    test('handleCreateOrder successfully creates order for SKU_BUNDLE_ALL_IN_ONE at ₹1,799', async () => {
       const res = await handleCreateOrder({
         sku: 'SKU_BUNDLE_ALL_IN_ONE',
         customerEmail: 'scholar.bundle@peregrineacademy.in',
@@ -102,8 +102,8 @@ describe('Bundle Checkout Readiness & Production Safety Invariants', () => {
       assert.equal(res.success, true);
       assert.equal(res.isPaused, undefined);
       assert.ok(res.order);
-      assert.equal(res.order.amountInr, 1998);
-      assert.equal(res.amountInSubunits, 199800);
+      assert.equal(res.order.amountInr, 1799);
+      assert.equal(res.amountInSubunits, 179900);
       assert.ok(res.razorpayOrderId);
       assert.equal(res.order.items.length, 2, 'Bundle must contain LMS Course and Spoken Book');
       assert.ok(res.order.items.some(i => i.sku === 'SKU_LMS_SPOKEN_ARABIC'));
@@ -119,7 +119,7 @@ describe('Bundle Checkout Readiness & Production Safety Invariants', () => {
 
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
-      assert.equal(res.body.order.amountInr, 1998);
+      assert.equal(res.body.order.amountInr, 1799);
     });
 
     test('handleCreateOrder rejects orders with invalid or non-existent SKUs', async () => {
@@ -187,7 +187,7 @@ describe('Bundle Checkout Readiness & Production Safety Invariants', () => {
         customerEmail: 'paused@example.com',
         customerName: 'Paused Customer',
         sku: 'SKU_BUNDLE_ALL_IN_ONE',
-        amountInr: 1998,
+        amountInr: 1799,
         currency: 'INR',
         status: 'pending_payment',
         razorpayOrderId: 'order_paused_rzp_99',

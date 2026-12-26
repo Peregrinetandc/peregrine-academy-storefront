@@ -8,6 +8,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkCompiledCss } from './scripts/check-compiled-css.mjs';
 
+// The 2027 prices must not reach production while the year-end offer is running.
+if (process.env.CONTEXT === 'production' && process.env.JAN_2027_BUILD_TEST !== 'true' && Date.now() < Date.parse('2027-01-01T00:00:00+05:30')) {
+  console.error('[build error] This release starts on 1 January 2027, 12:00 AM IST. Do not deploy it to production earlier.');
+  process.exit(1);
+}
+
 const modulePath = fileURLToPath(import.meta.url);
 const moduleDir = path.dirname(modulePath);
 
@@ -86,7 +92,7 @@ const requiredChecks = [
   { label: 'Book price ₹499', pattern: /₹499/ },
   { label: 'AI speaking partner is clearly described as optional preview', pattern: /optional, limited AI conversation preview/i },
   { label: 'Reader audio count matches available files', pattern: /950 (?:available |synchronized )?(?:native )?audio (?:clips|recordings)/i },
-  { label: 'Proposed Package Total ₹1,998', pattern: /₹1,998/ },
+  { label: 'Proposed Package Total ₹1,799', pattern: /₹1,799/ },
   { label: 'Prominent CTA Proceed to Secure Payment', pattern: /Proceed to Secure Payment/ }
 ];
 
@@ -175,8 +181,8 @@ if (/\b(?:₹2,498|₹2,499|₹999)\b/.test(htmlContent) || /FREE for the first 
 
 console.log('✔ public/index.html validated successfully.');
 console.log('✔ Concise heading verified: "Choose your product".');
-console.log('✔ Three product prices verified: LMS=₹1,499, Reader=₹499, Package=₹1,998.');
-console.log('✔ Total payable verified: ₹1,998 with prominent "Proceed to Secure Payment" CTA.');
+console.log('✔ Three product prices verified: LMS=₹1,499, Reader=₹499, Package=₹1,799.');
+console.log('✔ Total payable verified: ₹1,799 with prominent "Proceed to Secure Payment" CTA.');
 console.log('✔ Optional product exploration section verified below checkout.');
 console.log('✔ All 9 Razorpay legal & compliance pages verified with direct files and aliases.');
 console.log('✔ Official Razorpay checkout.js integration validated.');

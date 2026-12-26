@@ -12,7 +12,7 @@ const RUNTIME = { PATH: process.env.PATH, AWS_LAMBDA_FUNCTION_NAME: 'fn', LAMBDA
 function tierAfterBuild(context) {
   const dir = mkdtempSync(path.join(tmpdir(), 'ctx-'));
   for (const p of ['build.js', 'scripts', 'src', 'public', 'package.json', 'netlify.toml']) cpSync(p, path.join(dir, p), { recursive: true });
-  execFileSync('node', ['build.js'], { cwd: dir, env: { PATH: process.env.PATH, ...(context ? { CONTEXT: context } : {}) }, stdio: 'pipe' });
+  execFileSync('node', ['build.js'], { cwd: dir, env: { PATH: process.env.PATH, JAN_2027_BUILD_TEST: 'true', ...(context ? { CONTEXT: context } : {}) }, stdio: 'pipe' });
   return execFileSync('node', ['--experimental-strip-types', '--input-type=module', '-e',
     "const m = await import(process.cwd() + '/src/lib/environment.ts'); process.stdout.write(m.deploymentTier())"],
     { cwd: dir, env: RUNTIME, stdio: ['ignore', 'pipe', 'pipe'] }).toString();
