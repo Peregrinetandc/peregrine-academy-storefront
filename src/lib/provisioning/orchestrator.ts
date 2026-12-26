@@ -108,7 +108,8 @@ export async function executeOrderProvisioning(
           {
             orderId: currentOrder.id,
             customerEmail: currentOrder.customerEmail,
-            customerName: currentOrder.customerName
+            customerName: currentOrder.customerName,
+            accessExpiresAt: oneYearFromPayment(currentOrder)
           },
           options
         );
@@ -118,7 +119,8 @@ export async function executeOrderProvisioning(
           itemCopy.accessGrantedAt = new Date().toISOString();
           itemCopy.claimUrl = result.courseUrl;
           itemCopy.externalRefId = result.enrollmentId;
-          itemCopy.accessExpiresAt = oneYearFromPayment(currentOrder);
+          // Record the date the LMS confirmed, not only the date we asked for.
+          itemCopy.accessExpiresAt = result.accessExpiresAt ?? oneYearFromPayment(currentOrder);
           itemCopy.lastError = undefined;
           provisionedCount++;
           itemResults.push({ sku: item.sku, targetPlatform: item.targetPlatform, success: true });
@@ -133,7 +135,8 @@ export async function executeOrderProvisioning(
           {
             orderId: currentOrder.id,
             customerEmail: currentOrder.customerEmail,
-            customerName: currentOrder.customerName
+            customerName: currentOrder.customerName,
+            accessExpiresAt: readerAccessExpiresAt(currentOrder)
           },
           options
         );
