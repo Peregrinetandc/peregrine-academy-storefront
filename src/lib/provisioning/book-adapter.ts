@@ -20,6 +20,8 @@ export interface BookProvisioningParams {
   customerName?: string;
   lmsUserId?: string;
   productKey?: string;
+  /** End of access. Omitted only for earlier orders, which keep the access they were sold with. */
+  accessExpiresAt?: string;
 }
 
 export interface BookProvisioningResult {
@@ -47,6 +49,7 @@ export function generateReaderClaimToken(params: {
   secret: string;
   lmsUserId?: string;
   expiresInDays?: number;
+  accessExpiresAt?: string;
 }): { token: string; expiresAt: string } {
   const expiresInDays = params.expiresInDays || 365;
   const nowSeconds = Math.floor(Date.now() / 1000);
@@ -61,7 +64,8 @@ export function generateReaderClaimToken(params: {
     email: normalizeEmail(params.email),
     jti: crypto.randomUUID(),
     iat: nowSeconds,
-    exp: expSeconds
+    exp: expSeconds,
+    ...(params.accessExpiresAt ? { access_expires_at: params.accessExpiresAt } : {})
   };
 
   const payloadBase64 = Buffer.from(JSON.stringify(payload)).toString('base64url');
@@ -85,6 +89,7 @@ export function computeBundleRequestSignature(params: {
   email: string;
   productKey: string;
   secret: string;
+  accessExpiresAt?: string;
 }): string {
   const canonical = [
     params.timestamp,
@@ -92,7 +97,9 @@ export function computeBundleRequestSignature(params: {
     params.orderId,
     params.lmsUserId,
     normalizeEmail(params.email),
-    params.productKey
+    params.productKey,
+    // Signed only when present, so lifetime grants keep exactly the signature they have today.
+    ...(params.accessExpiresAt ? [`access_expires_at=${params.accessExpiresAt}`] : [])
   ].join('\n');
 
   return crypto.createHmac('sha256', params.secret).update(canonical).digest('hex');
@@ -140,7 +147,8 @@ export async function provisionBookReader(
     orderId: params.orderId,
     email: normalizedEmail,
     secret: secret || 'local-only-simulation-secret',
-    lmsUserId
+    lmsUserId,
+    accessExpiresAt: params.accessExpiresAt
   });
 
   const claimUrl = `${readerBaseUrl}/claim?token=${encodeURIComponent(token)}`;
@@ -166,7 +174,8 @@ export async function provisionBookReader(
       lmsUserId,
       email: normalizedEmail,
       productKey,
-      secret
+      secret,
+      accessExpiresAt: params.accessExpiresAt
     });
 
     const res = await fetch(`${readerBaseUrl}/api/bundle?action=grant`, {
@@ -182,7 +191,8 @@ export async function provisionBookReader(
         order_id: params.orderId,
         lms_user_id: lmsUserId,
         email: normalizedEmail,
-        product_key: productKey
+        product_key: productKey,
+        ...(params.accessExpiresAt ? { access_expires_at: params.accessExpiresAt } : {})
       })
     });
 
@@ -201,6 +211,10 @@ export async function provisionBookReader(
     const data = await res.json();
     if (data?.ok !== true || !data.entitlement_id || !['pending', 'granted'].includes(data.status)) {
       throw new Error('Reader did not confirm an active or pending entitlement');
+    }
+    // A one-year order is delivered only when the Reader confirms the same end date.
+    if (params.accessExpiresAt && data.access_expires_at !== params.accessExpiresAt) {
+      throw new Error('Reader did not confirm the access end date');
     }
     return {
       success: true,
