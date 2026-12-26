@@ -8,9 +8,9 @@ import { LAUNCH_AT, LAUNCH_DATE, type AdDay, type Env, type MetaSnapshot, type M
 
 export const GST = 0.18;
 export const TARGETS = { roas: 3, ctr: 1.5, cpc: 10, cpaMax: 800, lowBalance: 600, dailyCap: 525, testAllocation: 3000 };
-export const SKU_LABEL: Record<string, string> = { SKU_BOOK_KHALIJI_STORIES: 'Digital Reader', SKU_LMS_COURSE: 'Spoken Arabic Course', SKU_BUNDLE_ALL_IN_ONE: 'Complete Learning Package', SKU_AIAS_TUTOR_PASS: 'AI Tutor Pass' };
-export const SKU_PRICE: Record<string, number> = { SKU_BOOK_KHALIJI_STORIES: 499, SKU_LMS_COURSE: 1499, SKU_BUNDLE_ALL_IN_ONE: 1998 };
-export const EXPECTED_PLATFORMS: Record<string, string[]> = { SKU_BOOK_KHALIJI_STORIES: ['BOOK_READER'], SKU_LMS_COURSE: ['LMS'], SKU_BUNDLE_ALL_IN_ONE: ['LMS', 'BOOK_READER'], SKU_AIAS_TUTOR_PASS: ['AIAS'] };
+export const SKU_LABEL: Record<string, string> = { SKU_BOOK_KHALIJI_STORIES: 'Digital Reader', SKU_LMS_SPOKEN_ARABIC: 'Spoken Arabic Course', SKU_BUNDLE_ALL_IN_ONE: 'Complete Learning Package', SKU_AIAS_TUTOR_PASS: 'AI Tutor Pass' };
+export const SKU_PRICE: Record<string, number> = { SKU_BOOK_KHALIJI_STORIES: 499, SKU_LMS_SPOKEN_ARABIC: 1499, SKU_BUNDLE_ALL_IN_ONE: 1998 };
+export const EXPECTED_PLATFORMS: Record<string, string[]> = { SKU_BOOK_KHALIJI_STORIES: ['BOOK_READER'], SKU_LMS_SPOKEN_ARABIC: ['LMS'], SKU_BUNDLE_ALL_IN_ONE: ['LMS', 'BOOK_READER'], SKU_AIAS_TUTOR_PASS: ['AIAS'] };
 const PAID = new Set(['paid', 'provisioning', 'fulfilled', 'partially_provisioned', 'failed', 'refund_pending', 'refunded']);
 const META_SOURCE = /facebook|^fb$|instagram|^ig$|meta|audience_network|messenger/i;
 
@@ -20,11 +20,25 @@ export function istParts(now: Date) { const ist = new Date(now.getTime() + 330 *
 export function addDays(d: string, k: number) { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); }
 export const inr = (x: number) => `₹${(Math.round(x * 100) / 100).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
-export type Classified = RzpPayment & { classification: 'genuine' | 'duplicate' | 'owner_test' | 'failed' | 'not_captured' | 'other'; orderNumber: string | null; sku: string | null; metaTagged: boolean; utmContent: string | null; consent: string | null };
+export type Classified = RzpPayment & { classification: 'genuine' | 'duplicate' | 'owner_test' | 'failed' | 'not_captured' | 'other'; orderNumber: string | null; sku: string | null; metaTagged: boolean; channel: Channel; utmContent: string | null; consent: string | null };
 export type FulfilmentRec = { orderNumber: string; sku: string; orderStatus: string; paidAt: string | null; platforms: Record<string, string>; emailDelivered: boolean | null; ok: boolean; issues: string[] };
 
 export function isMetaTagged(o: Pick<OrderRec, 'attribution'>) {
   const a = o.attribution || {}; return META_SOURCE.test(a.utm_source || '') || Boolean(a.fbclid);
+}
+
+export type Channel = 'meta_paid' | 'meta_unconfirmed' | 'whatsapp' | 'other_tagged' | 'unknown';
+/**
+ * Where a sale came from, on recorded evidence only. A Facebook or Instagram visit counts as paid only when the link says so:
+ * ordinary posts also carry fbclid. No evidence is 'unknown', never 'organic'.
+ */
+export function channelOf(o: Pick<OrderRec, 'attribution'>): Channel {
+  const a = o.attribution || {};
+  const paid = /^(paid|cpc|ppc|cpm|ads?)([_-].*)?$|paid[_-]?social/i.test(a.utm_medium || '');
+  if (isMetaTagged(o) && paid) return 'meta_paid';
+  if (a.lead_ref || /whatsapp|^wa$/i.test(a.utm_source || '')) return 'whatsapp';
+  if (isMetaTagged(o)) return 'meta_unconfirmed';
+  return a.utm_source ? 'other_tagged' : 'unknown';
 }
 
 /** Classify every Razorpay payment against storefront orders. First captured payment per order is the sale; later ones are duplicates. */
@@ -43,7 +57,7 @@ export function classifyPayments(rzp: RazorpayData, orders: OrdersData): Classif
     else if (!captured) classification = 'not_captured';
     else if (seen.has(o.id)) classification = 'duplicate';
     else { classification = 'genuine'; seen.add(o.id); }
-    return { ...p, classification, orderNumber: o?.orderNumber || null, sku: o?.sku || null, metaTagged: o ? isMetaTagged(o) : false, utmContent: o?.attribution?.utm_content || null, consent: o?.attribution?.consent || null };
+    return { ...p, classification, orderNumber: o?.orderNumber || null, sku: o?.sku || null, metaTagged: o ? isMetaTagged(o) : false, channel: o ? channelOf(o) : 'unknown', utmContent: o?.attribution?.utm_content || null, consent: o?.attribution?.consent || null };
   });
 }
 
@@ -96,7 +110,9 @@ export function computeDay(date: string, inp: Inputs, env: Env, now = new Date()
     const feesEstimated = g.some((p) => p.feeInr === null);
     const bySku: Record<string, { orders: number; revenue: number }> = {};
     for (const p of g) { const k = p.sku || 'unknown'; (bySku[k] ||= { orders: 0, revenue: 0 }); bySku[k].orders++; bySku[k].revenue += p.amountInr; }
-    return { orders: g.length, gross, refunded, net: gross - refunded, fees, feesEstimated, bySku, metaTagged: g.filter((p) => p.metaTagged).length, unattributed: g.filter((p) => !p.metaTagged).length,
+    const byChannel: Record<string, { orders: number; revenue: number }> = {};
+    for (const p of g) { (byChannel[p.channel] ||= { orders: 0, revenue: 0 }); byChannel[p.channel].orders++; byChannel[p.channel].revenue += p.amountInr; }
+    return { byChannel, orders: g.length, gross, refunded, net: gross - refunded, fees, feesEstimated, bySku, metaTagged: g.filter((p) => p.metaTagged).length, unattributed: g.filter((p) => !p.metaTagged).length,
       failed: pays.filter((p) => p.classification === 'failed' && filter(p.createdAt)).length, duplicates: pays.filter((p) => p.classification === 'duplicate' && filter(p.createdAt)).length,
       ownerTests: pays.filter((p) => p.classification === 'owner_test' && filter(p.createdAt)).length, other: pays.filter((p) => p.classification === 'other' && filter(p.createdAt)).length,
       consenting: g.filter((p) => p.consent === 'granted').length };
@@ -231,7 +247,7 @@ export function buildReport(d: Day, inp: Inputs, alerts: Alert[], now = new Date
     spendToday: a?.today.spend ?? null, spendCum: a?.cum.spend ?? null, ordersToday: s?.today.orders ?? null, ordersCum: s?.cum.orders ?? null,
     netToday: s?.today.net ?? null, netCum: s?.cum.net ?? null, grossCum: s?.cum.gross ?? null, refundedCum: s?.cum.refunded ?? null, metaRevenueCum: a?.cum.purchaseValue ?? null,
     roas: d.metrics.roas, blended: d.metrics.blended, cpaMeta: d.metrics.cpaMeta, cpaBlended: d.metrics.cpaBlended, contribution: d.metrics.contribution,
-    balance: d.balance, runwayDays: d.runwayDays, bySku: s?.cum.bySku ?? null,
+    balance: d.balance, runwayDays: d.runwayDays, bySku: s?.cum.bySku ?? null, byChannel: s?.cum.byChannel ?? null,
     funnel: a ? { impressions: a.cum.impressions, linkClicks: a.cum.linkClicks, lpv: a.cum.lpv, checkouts: a.cum.checkouts, metaPurchases: a.cum.purchases, genuineOrders: s?.cum.orders ?? null } : null,
     perAd: a?.perAd.map((x) => ({ name: x.name, status: x.status, today: x.today, cum: x.cum })) ?? null,
     fulfilment: d.fulfilment.map((f) => ({ orderNumber: f.orderNumber, sku: f.sku, ok: f.ok, issues: f.issues })),

@@ -36,6 +36,7 @@ async function handleStandardRequest(req: Request): Promise<Response> {
     try {
       const body = await req.json();
       const result = await handleCreateOrder(body, {
+        userAgent: req.headers.get('user-agent'),
         razorpayKeyId: process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET
       });
@@ -202,6 +203,7 @@ async function handleEventRequest(event: any, _context: any) {
     try {
       const payload = JSON.parse(event.body || '{}');
       const result = await handleCreateOrder(payload, {
+        userAgent: event.headers?.['user-agent'] || null,
         razorpayKeyId: process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET
       });

@@ -14,6 +14,8 @@
   }
 
   const CAMPAIGN_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+  // A random enquiry reference (not a person): shown in the WhatsApp message and carried by the payment link we send back.
+  const LEAD_REF = /^[A-HJ-NP-Z2-9]{6}$/;
   const CLICK_ID_KEYS = ['gclid', 'gbraid', 'wbraid', 'fbclid'];
 
   function cookie(name) {
@@ -34,6 +36,8 @@
         const value = current.get(key);
         if (value && !attribution[key]) attribution[key] = value.slice(0, 200);
       }
+      const lead = (current.get('lead') || '').toUpperCase();
+      if (LEAD_REF.test(lead)) attribution.lead_ref = lead;
       if (!attribution.landing_page) attribution.landing_page = (window.location.origin + window.location.pathname).slice(0, 200);
       if (consent === 'granted') {
         if (attribution.fbclid && !attribution.fbc) attribution.fbc = 'fb.1.' + Date.now() + '.' + attribution.fbclid;
@@ -315,6 +319,29 @@
     window.addEventListener('pagehide', handleAbandon);
   }
 
+  // Adds "(Ref K7Q2MX a4-founder)" to WhatsApp enquiry links, so an enquiry can be matched to its ad and later order.
+  function tagWhatsAppLink(link) {
+    try {
+      const url = new URL(link.href);
+      const text = url.searchParams.get('text') || '';
+      if (/\(Ref [A-Z0-9]{6}/.test(text)) return;
+      const attribution = JSON.parse(sessionStorage.getItem(ATTRIBUTION_KEY) || '{}');
+      if (!LEAD_REF.test(attribution.lead_ref || '')) {
+        const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        attribution.lead_ref = Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => letters[n % 32]).join('');
+        sessionStorage.setItem(ATTRIBUTION_KEY, JSON.stringify(attribution));
+      }
+      const source = String(attribution.utm_content || attribution.utm_campaign || '').replace(/[^\w-]+/g, '-').slice(0, 24);
+      url.searchParams.set('text', `${text} (Ref ${attribution.lead_ref}${source ? ' ' + source : ''})`.trim());
+      link.href = url.toString();
+    } catch (_) { /* the plain link still works */ }
+  }
+  if (document.addEventListener) document.addEventListener('click', (e) => {
+    const link = e.target && e.target.closest && e.target.closest('a[href^="https://wa.me/"]');
+    if (link) tagWhatsAppLink(link);
+  }, true);
+
+  window.paTagWhatsAppLink = tagWhatsAppLink;
   window.paTrack = track;
   window.paTrackEvent = trackCustom;
   window.paTrackWhatsApp = trackWhatsApp;
