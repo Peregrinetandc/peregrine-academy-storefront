@@ -247,7 +247,7 @@ export function buildReport(d: Day, inp: Inputs, alerts: Alert[], now = new Date
     spendToday: a?.today.spend ?? null, spendCum: a?.cum.spend ?? null, ordersToday: s?.today.orders ?? null, ordersCum: s?.cum.orders ?? null,
     netToday: s?.today.net ?? null, netCum: s?.cum.net ?? null, grossCum: s?.cum.gross ?? null, refundedCum: s?.cum.refunded ?? null, metaRevenueCum: a?.cum.purchaseValue ?? null,
     roas: d.metrics.roas, blended: d.metrics.blended, cpaMeta: d.metrics.cpaMeta, cpaBlended: d.metrics.cpaBlended, contribution: d.metrics.contribution,
-    balance: d.balance, runwayDays: d.runwayDays, bySku: s?.cum.bySku ?? null,
+    balance: d.balance, runwayDays: d.runwayDays, bySku: s?.cum.bySku ?? null, byChannel: s?.cum.byChannel ?? null,
     funnel: a ? { impressions: a.cum.impressions, linkClicks: a.cum.linkClicks, lpv: a.cum.lpv, checkouts: a.cum.checkouts, metaPurchases: a.cum.purchases, genuineOrders: s?.cum.orders ?? null } : null,
     perAd: a?.perAd.map((x) => ({ name: x.name, status: x.status, today: x.today, cum: x.cum })) ?? null,
     fulfilment: d.fulfilment.map((f) => ({ orderNumber: f.orderNumber, sku: f.sku, ok: f.ok, issues: f.issues })),

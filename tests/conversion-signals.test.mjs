@@ -96,3 +96,9 @@ test('WhatsApp links carry one stable reference and the ad name, without needing
   assert.match(text, /^Hi there \[SEG:ARABIC\] \(Ref [A-HJ-NP-Z2-9]{6} A4-founder\)$/); assert.equal(a.href, once); assert.equal(b.href, a.href);
   assert.equal(window.paGetAttribution().lead_ref, text.match(/Ref (\w{6})/)[1]);
 });
+
+test('the dashboard receives sale sources and labels every product code sold', () => {
+  const analysis = fs.readFileSync(new URL('../src/lib/commercial/analysis.ts', import.meta.url), 'utf8'), page = fs.readFileSync(new URL('../public/ops/commercial.html', import.meta.url), 'utf8');
+  assert.match(analysis, /byChannel: s\?\.cum\.byChannel \?\? null/); assert.match(page, /n\.byChannel/);
+  for (const sku of ['SKU_BOOK_KHALIJI_STORIES', 'SKU_LMS_SPOKEN_ARABIC', 'SKU_BUNDLE_ALL_IN_ONE']) assert.ok(page.includes(sku), sku);
+});
