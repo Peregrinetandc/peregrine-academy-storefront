@@ -11,7 +11,7 @@ import { courseSalesReady, liveUnavailableSkus, resetCourseCheckForTesting } fro
 const READER = 'SKU_BOOK_KHALIJI_STORIES', LMS = 'SKU_LMS_SPOKEN_ARABIC', BUNDLE = 'SKU_BUNDLE_ALL_IN_ONE';
 const ON = { WALD_OFFER_ENABLED: 'true' };
 const LAST_MS = new Date('2026-12-31T23:59:59.999+05:30'), NEW_YEAR = new Date('2027-01-01T00:00:00.000+05:30');
-const PRICES = { [READER]: [249.5, 499], [LMS]: [749.5, 1499], [BUNDLE]: [999, 1998] };
+const PRICES = { [READER]: [249.5, 499], [LMS]: [749.5, 1499], [BUNDLE]: [999, 1799] };
 const email = () => `ye.${crypto.randomBytes(5).toString('hex')}@example.com`;
 async function at(date, fn) { mock.timers.enable({ apis: ['Date'], now: date }); try { return await fn(); } finally { mock.timers.reset(); } }
 const UP = async (url) => url.endsWith('/api/bundles/enroll') ? { status: 400, text: async () => '{"error":"Missing or invalid order_id."}' } : { status: 200 };

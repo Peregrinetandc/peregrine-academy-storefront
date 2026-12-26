@@ -45,7 +45,7 @@ describe('MES student Reader offer', () => {
     assert.equal(PRODUCT_CATALOG.BOOK_READER.sku, READER);
     assert.equal(PRODUCT_CATALOG.BOOK_READER.priceInr, 499);
     assert.equal(PRODUCT_CATALOG.LMS_COURSE.priceInr, 1499);
-    assert.equal(PRODUCT_CATALOG.ALL_IN_ONE_BUNDLE.priceInr, 1998);
+    assert.equal(PRODUCT_CATALOG.ALL_IN_ONE_BUNDLE.priceInr, 1799);
   });
 
   test('offer order is ₹130, Razorpay gets 13000 paise INR, Reader item only, offer recorded', async () => {
@@ -97,7 +97,7 @@ describe('MES student Reader offer', () => {
     assert.equal(res.code, 'PROMO_INVALID');
   });
 
-  test('regular checkout without a code still charges ₹499 / ₹1,499 / ₹1,998', async () => {
+  test('regular checkout without a code still charges ₹499 / ₹1,499 / ₹1,799', async () => {
     const gw = gateway();
     const reader = await withNow(IN_WINDOW, () => handleCreateOrder({ sku: READER, customerEmail: email(), customerName: 'Regular' }, { razorpayKeyId: KEY_ID, razorpayKeySecret: KEY_SECRET, fetchFn: gw.fetchFn }));
     assert.equal(reader.order.amountInr, 499);
@@ -106,7 +106,7 @@ describe('MES student Reader offer', () => {
     const lms = await handleCreateOrder({ sku: 'SKU_LMS_SPOKEN_ARABIC', customerEmail: email(), customerName: 'Regular' });
     assert.equal(lms.order.amountInr, 1499);
     const bundle = await handleCreateOrder({ sku: 'SKU_BUNDLE_ALL_IN_ONE', customerEmail: email(), customerName: 'Regular' });
-    assert.equal(bundle.order.amountInr, 1998);
+    assert.equal(bundle.order.amountInr, 1799);
     assert.deepEqual(bundle.order.items.map((i) => i.targetPlatform), ['LMS', 'BOOK_READER']);
   });
 
@@ -152,7 +152,7 @@ describe('MES student Reader offer', () => {
       assert.equal(closed.order, null);
       assert.equal(gw.calls.length, 0, 'no gateway order when disabled');
 
-      // Regular ₹499 Reader, ₹1,499 LMS, and ₹1,998 bundle remain unaffected.
+      // Regular ₹499 Reader, ₹1,499 LMS, and ₹1,799 bundle remain unaffected.
       const regularAfter = await withNow(IN_WINDOW, () =>
         handleCreateOrder({ sku: READER, customerEmail: email(), customerName: 'Regular' }, { razorpayKeyId: KEY_ID, razorpayKeySecret: KEY_SECRET, fetchFn: gw.fetchFn }));
       assert.equal(regularAfter.success, true);
@@ -160,7 +160,7 @@ describe('MES student Reader offer', () => {
       const lms = await handleCreateOrder({ sku: 'SKU_LMS_SPOKEN_ARABIC', customerEmail: email(), customerName: 'Regular' });
       assert.equal(lms.order.amountInr, 1499);
       const bundle = await handleCreateOrder({ sku: 'SKU_BUNDLE_ALL_IN_ONE', customerEmail: email(), customerName: 'Regular' });
-      assert.equal(bundle.order.amountInr, 1998);
+      assert.equal(bundle.order.amountInr, 1799);
     } finally {
       if (prev === undefined) delete process.env.STUDENT_OFFER_ENABLED; else process.env.STUDENT_OFFER_ENABLED = prev;
     }

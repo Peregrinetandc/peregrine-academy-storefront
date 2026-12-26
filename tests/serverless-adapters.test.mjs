@@ -32,7 +32,7 @@ describe('Serverless Deployment Adapters (Netlify & Vercel)', () => {
       assert.equal(data.success, true);
     });
 
-    test('order-create function processes bundle request for Complete Package at ₹1,998', async () => {
+    test('order-create function processes bundle request for Complete Package at ₹1,799', async () => {
       const req = new Request('https://example.com/.netlify/functions/order-create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -46,8 +46,8 @@ describe('Serverless Deployment Adapters (Netlify & Vercel)', () => {
       assert.equal(res.status, 200);
       const data = await res.json();
       assert.equal(data.success, true);
-      assert.equal(data.amountInSubunits, 199800);
-      assert.equal(data.order.amountInr, 1998);
+      assert.equal(data.amountInSubunits, 179900);
+      assert.equal(data.order.amountInr, 1799);
     });
 
     test('order-create function strictly fails closed for invalid or unready SKU with 400', async () => {
@@ -219,8 +219,8 @@ describe('Serverless Deployment Adapters (Netlify & Vercel)', () => {
       assert.equal(res.status, 200);
       const data = await res.json();
       assert.equal(data.success, true);
-      assert.equal(data.amountInSubunits, 199800);
-      assert.equal(data.order.amountInr, 1998);
+      assert.equal(data.amountInSubunits, 179900);
+      assert.equal(data.order.amountInr, 1799);
     });
 
     test('POST /api/order/create strictly fails closed for invalid SKU with 400', async () => {
@@ -319,7 +319,7 @@ describe('Serverless Deployment Adapters (Netlify & Vercel)', () => {
       assert.equal(res.body.amountInSubunits, 49900);
     });
 
-    test('POST /api/order/create creates ₹1,998 bundle order', async () => {
+    test('POST /api/order/create creates ₹1,799 bundle order', async () => {
       const res = await dispatchVercel('POST', '/api/order/create', {
         sku: 'SKU_BUNDLE_ALL_IN_ONE',
         customerEmail: 'vercel.bundle@peregrineacademy.in',
@@ -327,7 +327,7 @@ describe('Serverless Deployment Adapters (Netlify & Vercel)', () => {
       });
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
-      assert.equal(res.body.amountInSubunits, 199800);
+      assert.equal(res.body.amountInSubunits, 179900);
     });
 
     test('POST /api/order/create rejects invalid SKU with 400', async () => {

@@ -6,7 +6,7 @@ import { handleResendAccess, setOrderRepositoryForTesting } from '../src/api/ord
 function order(overrides = {}) {
   return {
     id: 'ord-1', orderNumber: 'PRGN-20261126-AAA111', customerEmail: 'buyer@example.com', customerName: 'Test <Buyer>',
-    sku: 'SKU_BUNDLE_ALL_IN_ONE', amountInr: 1998, currency: 'INR', status: 'fulfilled', razorpayPaymentId: 'pay_1',
+    sku: 'SKU_BUNDLE_ALL_IN_ONE', amountInr: 1799, currency: 'INR', status: 'fulfilled', razorpayPaymentId: 'pay_1',
     paymentVerifiedAt: new Date().toISOString(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     items: [
       { id: 'i1', sku: 'SKU_LMS_SPOKEN_ARABIC', name: 'LMS', targetPlatform: 'LMS', unitPriceInr: 1499, quantity: 1, provisioningStatus: 'granted', retryCount: 1, claimUrl: 'https://learn.peregrineacademy.in/courses/x' },
@@ -33,7 +33,7 @@ describe('Transactional email', () => {
     assert.match(m.subject, /access is ready/);
     assert.match(m.text, /claim\?token=abc/);
     assert.match(m.text, /learn\.peregrineacademy\.in/);
-    assert.match(m.text, /₹1,998/);
+    assert.match(m.text, /₹1,799/);
     assert.match(m.text, /#recover-access/);
     assert.ok(!m.html.includes('<Buyer>'), 'customer name must be escaped');
   });

@@ -47,7 +47,7 @@ describe('Storefront API Handlers (Orders, Payments, & Claims)', () => {
     assert.match(res.error, /limited preview/i);
   });
 
-  test('handleCreateOrder for Complete Learning Package creates pending order at ₹1,998 with 2 items', async () => {
+  test('handleCreateOrder for Complete Learning Package creates pending order at ₹1,799 with 2 items', async () => {
     const res = await handleCreateOrder({
       sku: 'SKU_BUNDLE_ALL_IN_ONE',
       customerEmail: 'bundle.scholar@peregrineacademy.in',
@@ -56,7 +56,7 @@ describe('Storefront API Handlers (Orders, Payments, & Claims)', () => {
 
     assert.equal(res.success, true);
     assert.ok(res.order);
-    assert.equal(res.order.amountInr, 1998);
+    assert.equal(res.order.amountInr, 1799);
     assert.equal(res.order.items.length, 2);
     assert.ok(res.order.items.some(i => i.sku === 'SKU_LMS_SPOKEN_ARABIC'));
     assert.ok(res.order.items.some(i => i.sku === 'SKU_BOOK_KHALIJI_STORIES'));
@@ -111,7 +111,7 @@ describe('Storefront API Handlers (Orders, Payments, & Claims)', () => {
           json: async () => ({
             id: rzpPaymentId,
             entity: 'payment',
-            amount: 199800,
+            amount: 179900,
             currency: 'INR',
             status: 'captured',
             order_id: rzpOrderId,
