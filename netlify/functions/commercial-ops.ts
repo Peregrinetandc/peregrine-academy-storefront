@@ -4,9 +4,11 @@
  *   GET  /api/commercial/summary            ADMIN_API_TOKEN: dashboard data (no customer contact details)
  *   POST /api/commercial/run                ADMIN_API_TOKEN: run the monitor now; ?preview=1 also emails a [TEST] report
  *   POST /api/commercial/test-notification  ADMIN_API_TOKEN: sends one test email to REPORT_EMAIL
+ *   POST /api/commercial/qualified-lead     ADMIN_API_TOKEN: { ref, phone, consent: true, sku? } reports one agreed WhatsApp prospect to Meta (phone hashed, nothing stored)
  */
 import crypto from 'node:crypto';
 import { readDashboard, readHealth, runCommercialMonitor } from '../../src/lib/commercial/monitor.ts';
+import { reportQualifiedLead } from '../../src/lib/conversions.ts';
 import { sendEmail } from '../../src/lib/email.ts';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
@@ -35,6 +37,11 @@ export default async function handler(req: Request) {
       const at = new Date().toISOString();
       const r = await sendEmail(process.env.REPORT_EMAIL || 'peregrine.ptc@gmail.com', { subject: '[TEST] Peregrine commercial monitoring notification', text: `Test notification from the cloud commercial monitor at ${at}. No action needed.` }, { idempotencyKey: `test-notification-${at}`, timeoutMs: 8000 });
       return json(r.sent ? 200 : 502, { sent: r.sent, reason: r.reason ?? null });
+    }
+    if (req.method === 'POST' && path === '/qualified-lead') {
+      const b: any = await req.json().catch(() => ({}));
+      const r = await reportQualifiedLead({ ref: String(b.ref || ''), phone: String(b.phone || ''), consent: b.consent === true, sku: typeof b.sku === 'string' && /^SKU_[A-Z_]{3,40}$/.test(b.sku) ? b.sku : undefined });
+      return json(r.sent ? 200 : 422, r);
     }
     return json(404, { error: 'Not found' });
   } catch (err: any) {
