@@ -3,12 +3,14 @@ import type { OrderItem, StorefrontOrder } from './order-state-machine.ts';
 import { executeOrderProvisioning, type ProvisioningOptions } from './provisioning/orchestrator.ts';
 import { SPOKEN_EMIRATI_COURSE_ID } from './provisioning/lms-adapter.ts';
 import { notifyOrderOutcome } from './email.ts';
+import { revokeRefundedOrder } from './provisioning/revocation.ts';
 
 /**
  * Free live check of Package delivery, using the same code as a paid order. Off unless all three server
  * settings exist: FULFILMENT_CHECK_SHA256 (hash of a long random code), FULFILMENT_CHECK_EMAIL and
  * FULFILMENT_CHECK_EXPIRES (ISO time, at most 24 hours ahead). It can grant access to that one email
  * only. Nothing is stored as an order and no payment is involved. Remove any setting to turn it off.
+ * A second step (runRefundCheck) removes that same access with the code a full refund uses.
  */
 export function fulfilmentCheckAllowed(code: unknown, env: Record<string, string | undefined> = process.env, now = Date.now()): string | null {
   const hash = (env.FULFILMENT_CHECK_SHA256 || '').trim().toLowerCase();
@@ -26,16 +28,31 @@ function orderIdFor(code: string): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
-export async function runFulfilmentCheck(code: string, email: string, options: ProvisioningOptions, fetchFn: typeof fetch = fetch) {
+function checkOrder(code: string, email: string): StorefrontOrder {
   const now = new Date().toISOString();
   const item = (id: string, sku: string, name: string, targetPlatform: OrderItem['targetPlatform']): OrderItem =>
     ({ id, sku, name, targetPlatform, unitPriceInr: 0, quantity: 1, provisioningStatus: 'pending', retryCount: 0 });
-  const order: StorefrontOrder = {
+  return {
     id: orderIdFor(code), orderNumber: `PRGN-CHECK-${orderIdFor(code).slice(0, 8).toUpperCase()}`,
     customerEmail: email, customerName: 'Internal Delivery Check', sku: 'SKU_BUNDLE_ALL_IN_ONE',
     items: [item('check-lms', 'SKU_LMS_SPOKEN_ARABIC', 'Spoken Arabic LMS Course', 'LMS'), item('check-book', 'SKU_BOOK_KHALIJI_STORIES', 'Spoken Arabic Digital Reader', 'BOOK_READER')],
     amountInr: 0, currency: 'INR', status: 'paid', createdAt: now, updatedAt: now, paymentVerifiedAt: now, metadata: { internalCheck: true }
   };
+}
+
+/** Removes the check's own access exactly as a full refund does, then proves the same order cannot be granted again. */
+export async function runRefundCheck(code: string, email: string, options: ProvisioningOptions, fetchFn: typeof fetch = fetch) {
+  const order = checkOrder(code, email);
+  const removed = await revokeRefundedOrder(order, options, fetchFn);
+  const regrant = await executeOrderProvisioning(order, options);
+  const items = removed.order.items.map((i, n) => ({
+    platform: i.targetPlatform, removed: i.provisioningStatus === 'revoked', regrantRefused: regrant.order.items[n].provisioningStatus === 'failed'
+  }));
+  return { passed: removed.failures.length === 0 && items.every((i) => i.removed && i.regrantRefused), orderNumber: order.orderNumber, items, failures: removed.failures };
+}
+
+export async function runFulfilmentCheck(code: string, email: string, options: ProvisioningOptions, fetchFn: typeof fetch = fetch) {
+  const order = checkOrder(code, email);
   const view = (o: StorefrontOrder) => ({ status: o.status, items: o.items.map((i) => ({ platform: i.targetPlatform, status: i.provisioningStatus, attempts: i.retryCount, error: i.lastError?.slice(0, 160) })) });
 
   // 1. The LMS refuses a wrong key: the Reader must still be granted and the order must stay open for retry.
