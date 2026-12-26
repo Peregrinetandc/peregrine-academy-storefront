@@ -145,12 +145,15 @@ export const SALES_PAUSED_MESSAGE =
   'New purchases are paused for a short while. Existing learners keep full access. For help with an earlier order, write to hello@peregrinehub.com. Please check back soon.';
 
 /**
- * Server-side advertising conversions run only in production. A non-production deployment may send
- * Meta Test Events only when META_CAPI_TEST_EVENT_CODE is set (those never count as conversions).
+ * Server-side advertising conversions run only in production. Meta does NOT drop events sent with a test
+ * code: they count like real ones. So a non-production deployment may send only with a test code AND only
+ * to a separate test dataset, never to the live one.
  */
+const LIVE_META_PIXEL_ID = '1155217400305990'; // public identifier
 export function serverConversionsAllowed(env: Env = process.env): boolean {
   const tier = deploymentTier(env);
   if (tier === 'production') return true;
+  if ((env.META_PIXEL_ID || env.NEXT_PUBLIC_META_PIXEL_ID) === LIVE_META_PIXEL_ID) return false;
   return Boolean(env.META_CAPI_TEST_EVENT_CODE && env.META_CAPI_TEST_EVENT_CODE.trim());
 }
 

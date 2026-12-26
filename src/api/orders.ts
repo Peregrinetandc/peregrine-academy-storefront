@@ -1238,7 +1238,7 @@ export async function handleRazorpayWebhook(
     const applied = applyRefund(order, { id: refund.id, payment_id: refund.payment_id, amount: refund.amount, status: refund.status });
     if (applied.isNew) {
       await repo.save(applied.order);
-      await reportRefund(applied.order, { id: refund.id, paymentId: refund.payment_id, amountPaise: refund.amount, at: refund.created_at }, { fetchFn: config?.fetchFn });
+      await reportRefund(applied.order, { id: refund.id, paymentId: refund.payment_id, amountPaise: refund.amount, at: refund.created_at }, { fetchFn: config?.fetchFn, timeoutMs: 1500 });
       await alertSupport(`Refund recorded: ${order.orderNumber}`, [
         `Order: ${order.orderNumber} (${order.sku})`,
         `Refund ${refund.id} for payment ${refund.payment_id}: ${Number(refund.amount || 0) / 100} ${refund.currency || order.currency}`,

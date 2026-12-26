@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import { buildMetaPurchasePayload, reportQualifiedLead, reportRefund, reportVerifiedPurchase } from '../src/lib/conversions.ts';
 import { handleCreateOrder, handleRazorpayWebhook, sanitizeAttribution, setOrderRepositoryForTesting } from '../src/api/orders.ts';
 import { LocalOrderRepository } from '../src/lib/storage/order-repository.ts';
+import { serverConversionsAllowed } from '../src/lib/environment.ts';
 import { channelOf, checkFulfilment } from '../src/lib/commercial/analysis.ts';
 
 const live = async (fn) => { const keep = { ...process.env }; Object.assign(process.env, { NODE_ENV: 'production', CONTEXT: 'production', META_PIXEL_ID: '1', META_CAPI_ACCESS_TOKEN: 't' }); delete process.env.META_CAPI_TEST_EVENT_CODE; try { return await fn(); } finally { for (const k in process.env) if (!(k in keep)) delete process.env[k]; Object.assign(process.env, keep); } };
@@ -108,4 +109,12 @@ test('the privacy policy describes what is really sent, in both copies', () => {
     const t = fs.readFileSync(new URL('../public/' + p, import.meta.url), 'utf8');
     for (const re of [/SHA-256 hashed/, /refund/i, /user agent/, /random reference/, /If you tell us that you agree/]) assert.match(t, re, p);
   }
+});
+
+test('a test deployment can never send to the live Meta dataset, because Meta counts test events', () => {
+  const env = { CONTEXT: 'deploy-preview', META_CAPI_TEST_EVENT_CODE: 'TEST1' };
+  assert.equal(serverConversionsAllowed({ ...env, META_PIXEL_ID: '1155217400305990' }), false);
+  assert.equal(serverConversionsAllowed({ ...env, NEXT_PUBLIC_META_PIXEL_ID: '1155217400305990' }), false);
+  assert.equal(serverConversionsAllowed({ ...env, META_PIXEL_ID: '42' }), true);
+  assert.equal(serverConversionsAllowed({ CONTEXT: 'production', NODE_ENV: 'production', META_PIXEL_ID: '1155217400305990' }), true);
 });
