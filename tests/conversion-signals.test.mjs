@@ -102,3 +102,10 @@ test('the dashboard receives sale sources and labels every product code sold', (
   assert.match(analysis, /byChannel: s\?\.cum\.byChannel \?\? null/); assert.match(page, /n\.byChannel/);
   for (const sku of ['SKU_BOOK_KHALIJI_STORIES', 'SKU_LMS_SPOKEN_ARABIC', 'SKU_BUNDLE_ALL_IN_ONE']) assert.ok(page.includes(sku), sku);
 });
+
+test('the privacy policy describes what is really sent, in both copies', () => {
+  for (const p of ['privacy-policy.html', 'privacy-policy/index.html']) {
+    const t = fs.readFileSync(new URL('../public/' + p, import.meta.url), 'utf8');
+    for (const re of [/SHA-256 hashed/, /refund/i, /user agent/, /random reference/, /If you tell us that you agree/]) assert.match(t, re, p);
+  }
+});
