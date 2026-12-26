@@ -40,7 +40,7 @@ test('a qualified lead needs agreement, a reference and a country code; only a h
   const n = net(), ok = { ref: 'K7Q2MX', phone: '+971 50 123 4567', consent: true };
   assert.equal((await reportQualifiedLead({ ...ok, consent: false }, n)).reason, 'consent_not_granted');
   assert.equal((await reportQualifiedLead({ ...ok, ref: 'x' }, n)).reason, 'invalid_ref');
-  assert.equal((await reportQualifiedLead({ ...ok, phone: '9876543210' }, n)).reason, 'phone_needs_country_code');
+  assert.equal((await reportQualifiedLead({ ...ok, phone: '501234567' }, n)).reason, 'phone_needs_country_code');
   assert.equal(n.sent.length, 0);
   assert.equal((await reportQualifiedLead(ok, n)).sent, true);
   const [e] = n.sent[0].body.data;
@@ -117,4 +117,18 @@ test('a test deployment can never send to the live Meta dataset, because Meta co
   assert.equal(serverConversionsAllowed({ ...env, NEXT_PUBLIC_META_PIXEL_ID: '1155217400305990' }), false);
   assert.equal(serverConversionsAllowed({ ...env, META_PIXEL_ID: '42' }), true);
   assert.equal(serverConversionsAllowed({ CONTEXT: 'production', NODE_ENV: 'production', META_PIXEL_ID: '1155217400305990' }), true);
+});
+
+test('phones are hashed with a country code, so Meta can match them; ambiguous numbers are left out', () => {
+  const ph = (customerPhone) => buildMetaPurchasePayload(sale(undefined, { customerPhone })).data[0].user_data.ph;
+  const h = (d) => [crypto.createHash('sha256').update(d).digest('hex')];
+  for (const p of ['9876543210', '98765 43210', '09876543210', '+91 98765 43210', '919876543210', '00919876543210']) assert.deepEqual(ph(p), h('919876543210'), p);
+  assert.deepEqual(ph('+965 5012 3456'), h('96550123456')); assert.deepEqual(ph('+971501234567'), h('971501234567'));
+  for (const p of ['50123456', '501234567', '', undefined]) assert.equal(ph(p), undefined);
+});
+
+test('browser and server send the same event name and id for one sale', async () => {
+  const [e] = buildMetaPurchasePayload(sale()).data; const tags = fs.readFileSync(new URL('../public/tracking.js', import.meta.url), 'utf8');
+  assert.equal(e.event_id, 'PRGN-20261226-AAAAAA'); assert.equal(e.event_name, 'Purchase');
+  assert.match(tags, /const transactionId = order\?\.orderNumber/); assert.match(tags, /fbq\('track', 'Purchase', pixelPayload, \{ eventID: transactionId \}\)/);
 });
