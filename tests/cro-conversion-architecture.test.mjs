@@ -17,7 +17,7 @@ test('CRO storefront preserves all three independent product journeys with compa
 
 test('real product previews are lazy-loaded, optimised, and free of stale lifetime videos', () => {
   const mediaFiles = fs.readdirSync(new URL('../public/media/', import.meta.url));
-  assert.deepEqual(mediaFiles.sort(), ['founder-intro-poster.jpg', 'lms-course-poster.jpg', 'reader-sample-poster.jpg']);
+  assert.deepEqual(mediaFiles.sort(), ['lms-course-poster.jpg', 'package-both.jpg', 'reader-sample-poster.jpg']);
   const section = html.match(/<section id="product-demos"[\s\S]*?<\/section>/)?.[0] || '';
   const imgs = section.match(/<img[^>]*>/g) || [];
   assert.equal(imgs.length, 3);
@@ -76,4 +76,28 @@ test('tracking.js emits device_type, custom demo events, and checkout_abandoned 
   assert.equal(demo[2].device_type, 'mobile');
   assert.equal(abandon[2].sku, 'SKU_BOOK_KHALIJI_STORIES');
   assert.equal(abandon[2].device_type, 'mobile');
+});
+
+test('claims stay true: no untested card promise, no saving the Package does not give, honest sample terms', () => {
+  assert.doesNotMatch(html, /Gulf cards|Best Combined Value|Best value|genuine learner feedback|Lessons 1–2 are free/i);
+  assert.match(html, /We ask for your email after the first pages/);
+});
+
+test('an unfinished checkout is never a purchase, and a finished one is never reported as abandoned', () => {
+  const run = (consent) => {
+    const calls = [], listeners = {}, local = new Map([['pa_measurement_consent_v1', consent]]), session = new Map();
+    const doc = { cookie: '', title: 'P', readyState: 'complete', querySelector: (s) => /meta-pixel-id/.test(s) ? { content: '1' } : null, createElement: () => ({ style: {}, setAttribute() {}, remove() {}, querySelectorAll: () => [] }), getElementsByTagName: () => [{ parentNode: { insertBefore() {} } }], getElementById: () => null, head: { appendChild() {} }, body: { appendChild() {} }, addEventListener() {} };
+    const win = { innerWidth: 390, location: { search: '', origin: 'https://x', pathname: '/', href: 'https://x/' }, addEventListener: (e, f) => { listeners[e] = f; }, document: doc };
+    const store = (m) => ({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) });
+    vm.runInNewContext(tracking, { window: win, document: doc, localStorage: store(local), sessionStorage: store(session), URLSearchParams, JSON, Date, RegExp, Math, Number, String, decodeURIComponent, encodeURIComponent });
+    if (win.fbq) win.fbq = (...a) => calls.push(a);
+    return { win, calls, leave: () => listeners.pagehide() };
+  };
+  const product = { sku: 'SKU_BOOK_KHALIJI_STORIES', name: 'Reader', priceInr: 249.5 }, names = (r) => r.calls.map((c) => c[1]);
+  const left = run('granted'); left.win.paTrack('begin_checkout', product); left.leave(); left.leave();
+  assert.deepEqual(names(left), ['InitiateCheckout', 'checkout_abandoned']);
+  const paid = run('granted'), order = { orderNumber: 'PRGN-1', sku: product.sku, amountInr: 249.5, items: [] }; paid.win.paTrack('begin_checkout', product); paid.win.paTrack('purchase', null, order); paid.win.paTrack('purchase', null, order); paid.leave();
+  assert.deepEqual(names(paid), ['InitiateCheckout', 'Purchase']); assert.equal(paid.calls[1][3].eventID, 'PRGN-1');
+  const no = run('denied'); no.win.paTrack('begin_checkout', product); no.win.paTrackEvent('sample_click', {}); no.win.paTrackWhatsApp('arabic', 'x'); no.win.paTrack('purchase', null, order); no.leave();
+  assert.equal(no.calls.length, 0);
 });

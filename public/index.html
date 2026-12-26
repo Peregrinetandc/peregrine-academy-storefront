@@ -175,6 +175,7 @@
     [data-cro="demo-media"]{position:relative;aspect-ratio:4/5;max-height:360px;background:#0b1a2d;overflow:hidden;display:flex;align-items:center;justify-content:center}
     [data-cro="demo-media"] video,[data-cro="demo-media"] img{width:100%;height:100%;object-fit:contain;object-position:top}
     [data-cro="demo-media"] img[data-fit="cover"]{object-fit:cover;object-position:top}
+    [data-cro="demo-media"] img[data-fit="contain-center"]{object-position:center}
     [data-cro="demo-body"]{padding:1rem 1.15rem;display:flex;flex-direction:column;gap:.45rem;flex:1}
     [data-cro="demo-body"] h3{font-size:1.05rem;font-weight:800;color:#0b1a2d;margin:0}
     [data-cro="demo-body"] p{font-size:.85rem;color:#475569;margin:0;line-height:1.45}
@@ -304,7 +305,7 @@
             <div data-cro="pills" aria-label="Key benefits">
               <span data-cro="pill">&#10003; One-time payment</span>
               <span data-cro="pill">&#10003; 1-year access</span>
-              <span data-cro="pill">&#10003; UPI &amp; Gulf cards</span>
+              <span data-cro="pill">&#10003; UPI &amp; cards</span>
               <span data-cro="pill">&#10003; Free Lesson 1 sample</span>
             </div>
             <div data-cro="ctas">
@@ -409,7 +410,7 @@
             <a href="/?product=course">Explore Spoken Arabic Course</a>
           </article>
           <article data-product="SKU_BUNDLE_ALL_IN_ONE">
-            <span data-cro="card-badge">Best Combined Value</span>
+            <span data-cro="card-badge">Course + Reader</span>
             <h3>Complete Package</h3>
             <p>The Course and the Reader together.</p>
             <p lang="ml">കോഴ്സും റീഡറും ഒരുമിച്ച്.</p>
@@ -419,7 +420,7 @@
           </article>
         </div>
 
-        <div data-cro="compare-wrap" aria-label="Compare Digital Reader, Spoken Arabic Course, and Complete Package">
+        <div data-cro="compare-wrap" role="region" tabindex="0" aria-label="Compare Digital Reader, Spoken Arabic Course, and Complete Package">
           <table data-cro="compare">
             <thead>
               <tr>
@@ -460,28 +461,28 @@
       </div>
     </section>
 
-    <!-- Real Product Previews (lazy-loaded: 216 KB total, 0 KB on initial above-the-fold paint; stale Dec 24 videos removed) -->
+    <!-- Real product screens, loaded only when scrolled to. No prices in the images, so they stay correct when prices change. -->
     <section id="product-demos" data-home aria-labelledby="demos-title">
       <div data-wrap>
         <h2 id="demos-title" class="font-serif">See what you get before you pay</h2>
         <div data-cro="demos">
           <article data-cro="demo">
             <div data-cro="demo-media">
-              <img src="/media/reader-sample-poster.jpg" alt="Digital Reader Lesson 1 mobile interface preview showing Khaliji Arabic Through Stories cover and audio controls" loading="lazy" decoding="async" />
+              <img src="/media/reader-sample-poster.jpg" width="640" height="830" alt="A Lesson 1 story page in the Digital Reader: Arabic dialogue with an English introduction and a Listen button" loading="lazy" decoding="async" />
             </div>
             <div data-cro="demo-body">
               <h3>Digital Reader — Inside Lesson 1</h3>
-              <p>Gulf Arabic stories with English meanings, Fusha comparisons, and AI neural voices. Lessons 1–2 are free to read and listen to.</p>
+              <p>Gulf Arabic stories with English meanings, Fusha comparisons, and AI neural voices. Lesson 1 is free. We ask for your email after the first pages.</p>
               <a href="https://arabic.peregrineacademy.in/sample" target="_blank" rel="noopener noreferrer" onclick="window.paTrackEvent && window.paTrackEvent('sample_click',{location:'demo_card'})">Open Free Live Sample &rarr;</a>
             </div>
           </article>
 
           <article data-cro="demo">
             <div data-cro="demo-media">
-              <img src="/media/lms-course-poster.jpg" alt="Spoken Emirati Arabic LMS course preview on mobile showing 8-week curriculum and Malayalam-medium lessons" loading="lazy" decoding="async" />
+              <img src="/media/lms-course-poster.jpg" width="500" height="444" data-fit="contain-center" alt="The Spoken Emirati Arabic syllabus: 26 lessons over 8 weeks, with a video, a quiz and an assignment in Module 1" loading="lazy" decoding="async" />
             </div>
             <div data-cro="demo-body">
-              <h3>Spoken Emirati Course — LMS Preview</h3>
+              <h3>Spoken Emirati Arabic Course — Syllabus</h3>
               <p>8-week structured curriculum taught in Malayalam with 10 video lessons, 8 quizzes, and 8 assignments. One year of access.</p>
               <a href="/?product=course">View 8-Week Syllabus &amp; Price &rarr;</a>
             </div>
@@ -489,7 +490,7 @@
 
           <article data-cro="demo">
             <div data-cro="demo-media">
-              <img src="/media/founder-intro-poster.jpg" data-fit="cover" alt="Dr. Muhammed Swalih T introducing Peregrine Academy" loading="lazy" decoding="async" />
+              <img src="/media/package-both.jpg" width="720" height="560" data-fit="contain-center" alt="The Digital Reader story page and the course syllabus side by side" loading="lazy" decoding="async" />
             </div>
             <div data-cro="demo-body">
               <h3>Complete Package — Both Together</h3>
@@ -514,7 +515,7 @@
         <div data-cro="founder">
           <strong class="font-serif" style="font-size:1.05rem">Directed by Dr. Muhammed Swalih T</strong>
           <p style="margin:0;font-size:.9rem;color:#334155;line-height:1.55">PhD, English and Foreign Languages University (EFLU), Hyderabad · Assistant Professor, MES Kalladi College (Autonomous), Mannarkkad. Built for Malayalam- and English-speaking learners working in or preparing for the Gulf.</p>
-          <p style="margin:0;font-size:.82rem;color:#64748b">We publish only verified course details and genuine learner feedback — no invented reviews or countdown pressure. <a href="/about-us">Read full academic profile &rarr;</a></p>
+          <p style="margin:0;font-size:.82rem;color:#475569"><a href="/about-us">About Peregrine Academy &rarr;</a></p>
         </div>
       </div>
     </section>
@@ -1108,8 +1109,8 @@
         <details><summary>Where do I find my course?</summary><p>At <a href="https://learn.peregrineacademy.in/">learn.peregrineacademy.in</a>. Sign in with the email you used to pay.</p></details>
         <details><summary>What if I do not receive my email?</summary><p>Check your Spam folder first. Then use <a href="#recover-access">Get your access links again</a> at the bottom of this page, or message us on WhatsApp. Please do not pay a second time.</p></details>
         <details><summary>Is there an AI tutor?</summary><p>The Reader app has an optional, limited AI conversation preview: the <a href="https://arabic.peregrineacademy.in/#ai-tutor">AI Speaking Partner (Rashid &amp; Maryam)</a>. It is free, may not always be available, and is not part of what you pay for.</p></details>
-        <details><summary>Can I pay from the UAE, Saudi Arabia, Qatar, Oman or other Gulf countries?</summary><p>Yes. International Visa and Mastercard payments are enabled through Razorpay (settled in INR). If Indian UPI times out on a Gulf phone number, please choose the <strong>Card</strong> option inside Razorpay checkout.</p></details>
-        <details><summary>What if a payment is debited or times out?</summary><p>Do not pay twice. If money is debited, our hourly reconciliation and Razorpay webhook automatically verify the payment and send your access link. If you need help, WhatsApp us with your order reference.</p></details>
+        <details><summary>Can I pay from the UAE, Saudi Arabia, Qatar, Oman or other Gulf countries?</summary><p>International Visa and Mastercard cards are enabled in our Razorpay checkout. The price is in Indian rupees, and your bank may add its own fee. If UPI does not work for you, choose the <strong>Card</strong> option. If your card is refused, message us on WhatsApp and do not pay twice.</p></details>
+        <details><summary>What if a payment is debited or times out?</summary><p>Do not pay twice. If the payment went through, we confirm it with Razorpay and email your access link, usually within minutes and at most about an hour. If it failed, your bank normally returns the money. For help, WhatsApp us with your order number.</p></details>
         <details><summary>Does the Digital Reader include Malayalam explanations?</summary><p>No — the Digital Reader provides Arabic stories, AI-voice audio, English meanings, vocabulary, and Fusha-to-Khaliji comparisons (for learners who can already read Arabic). For Malayalam-medium explanations, choose the Spoken Arabic Course or the Complete Package.</p></details>
         <details><summary>What is the refund policy?</summary><p>Please review our published <a href="/refund-cancellation-policy">Refund &amp; Cancellation Policy</a> before purchasing. Approved full refunds revoke access for that order.</p></details>
         <details><summary>How can I contact you?</summary><p>Email <a href="mailto:hello@peregrinehub.com">hello@peregrinehub.com</a> or call <a href="tel:+917012756374">+91 7012756374</a>.</p>
