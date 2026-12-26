@@ -42,10 +42,73 @@ function sha256(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
+/** Shared delivery to Meta: bounded, never throws, logs no personal data. */
+async function postEvents(body: object, label: string, options?: { fetchFn?: typeof fetch; timeoutMs?: number }): Promise<{ sent: boolean; reason?: string }> {
+  const pixelId = process.env.META_PIXEL_ID || process.env.NEXT_PUBLIC_META_PIXEL_ID;
+  const token = process.env.META_CAPI_ACCESS_TOKEN;
+  if (!pixelId || !token) return { sent: false, reason: 'not_configured' };
+  if (!serverConversionsAllowed()) return { sent: false, reason: 'not_production' };
+  try {
+    const res = await (options?.fetchFn || fetch)(`https://graph.facebook.com/${process.env.META_GRAPH_API_VERSION || 'v25.0'}/${encodeURIComponent(pixelId)}/events?access_token=${encodeURIComponent(token)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(options?.timeoutMs ?? 3000),
+      body: JSON.stringify({ ...body, ...(process.env.META_CAPI_TEST_EVENT_CODE ? { test_event_code: process.env.META_CAPI_TEST_EVENT_CODE } : {}) })
+    });
+    if (!res.ok) { console.error(`[conversions] Meta rejected ${label}: HTTP ${res.status}`); return { sent: false, reason: `http_${res.status}` }; }
+    return { sent: true };
+  } catch (err: any) {
+    console.error(`[conversions] Meta error for ${label}: ${err?.name || 'Error'}`);
+    return { sent: false, reason: 'error' };
+  }
+}
+
+/** The reason an order must not be reported to advertising platforms, or null. Same rules for Purchase and Refund. */
+export function notReportable(order: StorefrontOrder): string | null {
+  if (!order.razorpayPaymentId) return 'not_verified';
+  if (order.amountInr <= 0) return 'zero_value';
+  if (isOwnerUatOrder(order)) return 'owner_uat';
+  if (isPrivateOfferOrder(order)) return 'private_offer';
+  const consent = ((order.metadata as any)?.attribution || {}).consent;
+  return consent === 'granted' ? null : consent === 'denied' ? 'consent_denied' : 'consent_not_granted';
+}
+
+/**
+ * Refund of a reported sale. Meta has no standard refund event and does not subtract it from Purchase value, so this is a
+ * custom event for reporting. Sent once per Razorpay refund id, only for the sale's own payment, never for a duplicate charge.
+ */
+export async function reportRefund(order: StorefrontOrder, refund: { id: string; paymentId: string; amountPaise: number; at?: number }, options?: { fetchFn?: typeof fetch; timeoutMs?: number }): Promise<{ sent: boolean; reason?: string }> {
+  const skip = refund.paymentId !== order.razorpayPaymentId ? 'duplicate_charge' : notReportable(order);
+  if (skip) return { sent: false, reason: skip };
+  const [purchase] = buildMetaPurchasePayload(order).data;
+  const now = Math.floor(Date.now() / 1000);
+  return postEvents({ data: [{ ...purchase, event_name: 'Refund', event_id: refund.id, event_time: Math.min(refund.at || now, now), custom_data: { ...purchase.custom_data, value: refund.amountPaise / 100 } }] }, `refund ${order.orderNumber}`, options);
+}
+
+/** Reference shown in a WhatsApp enquiry and carried by the payment link. Random: it identifies an enquiry, not a person. */
+export const LEAD_REF = /^[A-HJ-NP-Z2-9]{6}$/;
+
+/**
+ * A WhatsApp enquiry the operator has judged to be a real prospect. Only a hashed phone number leaves the server, only when
+ * the operator confirms the person agreed, and never any message text. Nothing is stored here.
+ */
+export async function reportQualifiedLead(lead: { ref: string; phone: string; consent: boolean; sku?: string }, options?: { fetchFn?: typeof fetch; timeoutMs?: number }): Promise<{ sent: boolean; reason?: string }> {
+  if (lead.consent !== true) return { sent: false, reason: 'consent_not_granted' };
+  if (!LEAD_REF.test(lead.ref || '')) return { sent: false, reason: 'invalid_ref' };
+  const phone = normalizePhone(lead.phone);
+  if (!phone || phone.length < 11) return { sent: false, reason: 'phone_needs_country_code' };
+  return postEvents({ data: [{
+    event_name: 'QualifiedLead', event_time: Math.floor(Date.now() / 1000), event_id: `lead-${lead.ref}`, action_source: 'system_generated',
+    user_data: { ph: [sha256(phone)] },
+    custom_data: { event_source: 'crm', lead_event_source: 'Peregrine WhatsApp', ...(lead.sku ? { content_ids: [lead.sku] } : {}) }
+  }] }, `lead ${lead.ref}`, options);
+}
+
 function normalizePhone(phone?: string): string | undefined {
   if (!phone) return undefined;
-  const digits = phone.replace(/\D/g, '');
-  return digits.length >= 7 ? digits : undefined;
+  const digits = phone.replace(/\D/g, '').replace(/^0+/, '');
+  // Meta matches only numbers with a country code. A bare 10-digit number starting 6-9 is an Indian mobile; any other
+  // number without + or a code is ambiguous, so it is left out rather than sent wrong.
+  if (/^[6-9]\d{9}$/.test(digits) && !phone.trim().startsWith('+')) return `91${digits}`;
+  return digits.length >= 11 && digits.length <= 15 ? digits : undefined;
 }
 
 export function buildMetaPurchasePayload(order: StorefrontOrder, nowSeconds = Math.floor(Date.now() / 1000)) {
@@ -59,6 +122,8 @@ export function buildMetaPurchasePayload(order: StorefrontOrder, nowSeconds = Ma
   if (phone) userData.ph = [sha256(phone)];
   if (attribution.fbp) userData.fbp = attribution.fbp;
   if (attribution.fbc) userData.fbc = attribution.fbc;
+  // Meta requires the browser's user agent for website events. It is kept on the order only with consent.
+  if (attribution.client_user_agent) userData.client_user_agent = attribution.client_user_agent;
 
   const paidAt = order.paymentVerifiedAt ? Math.floor(new Date(order.paymentVerifiedAt).getTime() / 1000) : nowSeconds;
 

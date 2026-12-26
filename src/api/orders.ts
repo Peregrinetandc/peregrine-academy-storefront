@@ -21,7 +21,7 @@ import {
 import { orderRepository, LocalOrderRepository } from '../lib/storage/order-repository.ts';
 import { SupabaseOrderRepository } from '../lib/storage/supabase-order-repository.ts';
 import { type IOrderRepository } from '../lib/storage/types.ts';
-import { reportVerifiedPurchase } from '../lib/conversions.ts';
+import { LEAD_REF, reportRefund, reportVerifiedPurchase } from '../lib/conversions.ts';
 import { checkEnvironmentIsolation, deploymentTier, isHostedEnvironment, isLiveEnvironment, resolveServiceUrl, salesEnabled, SALES_PAUSED_MESSAGE, unavailableSkus, PRODUCT_UNAVAILABLE_MESSAGE } from '../lib/environment.ts';
 import { notifyOrderOutcome, sendEmail, buildOrderEmail, isEmailConfigured } from '../lib/email.ts';
 import { ownerUatAllows } from '../lib/owner-uat.ts';
@@ -110,6 +110,8 @@ export interface OrderApiConfig {
   allowPausedBundleForTesting?: boolean;
   /** Request header value; checked against server settings in ownerUatAllows. */
   ownerUatCode?: string | null;
+  /** Request header value; used only for consented ad measurement. */
+  userAgent?: string | null;
   allowTestMockSignature?: boolean;
   skipGatewayFetch?: boolean;
   fetchFn?: typeof fetch;
@@ -121,7 +123,8 @@ export function extractGatewayFinancials(payment: any): Record<string, unknown> 
   return {
     fee_paise: typeof payment?.fee === 'number' ? payment.fee : null,
     tax_paise: typeof payment?.tax === 'number' ? payment.tax : null,
-    method: typeof payment?.method === 'string' ? payment.method.slice(0, 30) : null
+    method: typeof payment?.method === 'string' ? payment.method.slice(0, 30) : null,
+    international: typeof payment?.international === 'boolean' ? payment.international : null
   };
 }
 
@@ -135,7 +138,14 @@ export function sanitizeAttribution(input: unknown): Record<string, string> {
     const v = (input as Record<string, unknown>)[key];
     if (typeof v === 'string' && v.trim()) out[key] = v.trim().slice(0, 200);
   }
+  const ref = (input as Record<string, unknown>).lead_ref;
+  if (typeof ref === 'string' && LEAD_REF.test(ref)) out.lead_ref = ref;
   return out;
+}
+
+/** The user agent is an advertising identifier here: recorded only when the visitor allowed measurement. */
+function withUserAgent(a: Record<string, string>, userAgent?: string | null): Record<string, string> {
+  return a.consent === 'granted' && userAgent ? { ...a, client_user_agent: userAgent.slice(0, 400) } : a;
 }
 
 function pickConsent(a: Record<string, string>): Record<string, string> {
@@ -515,11 +525,11 @@ export async function handleCreateOrder(
       ...(items.some((i) => i.targetPlatform === 'BOOK_READER') ? { readerAccess: readerAccessTerms() } : {}),
       // Client input is never trusted for internal flags: only known attribution keys are stored.
       // Offer orders carry the offer's own attribution (consent kept), never client ad identifiers.
-      attribution: promo && !promo.promotion.keepClientAttribution
+      attribution: withUserAgent(promo && !promo.promotion.keepClientAttribution
         ? { ...promo.promotion.attribution, ...pickConsent(sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution)) }
         : promo
         ? { ...sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution), ...promo.promotion.attribution }
-        : sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution),
+        : sanitizeAttribution((req as any).attribution ?? (req.metadata as any)?.attribution), config?.userAgent),
       ...(promo ? {
         promotion: {
           campaign: promo.promotion.campaign,
@@ -964,6 +974,7 @@ export async function handleVerifyPayment(
   if (consentAtVerification) {
     const md: Record<string, any> = { ...(paidOrder.metadata || {}) };
     md.attribution = { ...(md.attribution || {}), consent: consentAtVerification };
+    if (consentAtVerification !== 'granted') delete md.attribution.client_user_agent;
     md.consentAtVerification = consentAtVerification;
     paidOrder.metadata = md;
   }
@@ -1227,6 +1238,7 @@ export async function handleRazorpayWebhook(
     const applied = applyRefund(order, { id: refund.id, payment_id: refund.payment_id, amount: refund.amount, status: refund.status });
     if (applied.isNew) {
       await repo.save(applied.order);
+      await reportRefund(applied.order, { id: refund.id, paymentId: refund.payment_id, amountPaise: refund.amount, at: refund.created_at }, { fetchFn: config?.fetchFn, timeoutMs: 1500 });
       await alertSupport(`Refund recorded: ${order.orderNumber}`, [
         `Order: ${order.orderNumber} (${order.sku})`,
         `Refund ${refund.id} for payment ${refund.payment_id}: ${Number(refund.amount || 0) / 100} ${refund.currency || order.currency}`,
