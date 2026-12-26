@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { handleCreateOrder, handleRetryUndelivered, setOrderRepositoryForTesting } from '../src/api/orders.ts';
 import { LocalOrderRepository } from '../src/lib/storage/order-repository.ts';
 import { automaticPublicOffer, publicOfferStatus, resolvePromotion } from '../src/config/promotions.ts';
-import { courseSalesReady, liveUnavailableSkus, resetCourseCheckForTesting } from '../src/lib/provisioning/lms-health.ts';
+import { confirmCourseSalesReady, courseSalesReady, liveUnavailability, liveUnavailableSkus, resetCourseCheckForTesting } from '../src/lib/provisioning/lms-health.ts';
 
 const READER = 'SKU_BOOK_KHALIJI_STORIES', LMS = 'SKU_LMS_SPOKEN_ARABIC', BUNDLE = 'SKU_BUNDLE_ALL_IN_ONE';
 const ON = { WALD_OFFER_ENABLED: 'true' };
@@ -105,10 +105,44 @@ describe('year-end offer', () => {
       Object.assign(process.env, { NODE_ENV: 'production', CONTEXT: 'production', LMS_API_KEY: 'k'.repeat(40) });
       resetCourseCheckForTesting();
       assert.deepEqual(await liveUnavailableSkus(net(async () => ({ status: 522 })).fetchFn, 1), [LMS, BUNDLE]);
-      assert.deepEqual(await liveUnavailableSkus(net().fetchFn, 1000), [LMS, BUNDLE]); // cached for a minute
-      assert.deepEqual(await liveUnavailableSkus(net().fetchFn, 62_000), []);
+      assert.deepEqual(await liveUnavailableSkus(net().fetchFn, 1000), [LMS, BUNDLE]); // a closed answer is remembered for five seconds
+      assert.deepEqual(await liveUnavailableSkus(net().fetchFn, 6_000), []);
       assert.deepEqual(Object.keys(publicOfferStatus('WALD2026', LAST_MS, ON, [LMS, BUNDLE]).prices), [READER]);
       resetCourseCheckForTesting();
+    });
+  });
+
+  describe('status, offer and checkout give one answer', () => {
+    const live = () => { Object.assign(process.env, { NODE_ENV: 'production', CONTEXT: 'production', LMS_API_KEY: 'k'.repeat(40) }); resetCourseCheckForTesting(); };
+    const flaky = (failures, how) => { let page = 0; return net(async (u, o) => {
+      if (!String(u).includes('/api/') && page++ < failures) return how(o);
+      return String(u).includes('/api/') ? { status: 400, text: async () => 'Missing or invalid order_id.' } : { status: 200, text: async () => '' };
+    }); };
+    test('one slow, dropped or 5xx answer does not close Course or Package anywhere', async () => {
+      for (const how of [() => { throw new Error('reset'); }, () => ({ status: 502, text: async () => '' })]) {
+        live(); const n = flaky(1, how);
+        assert.deepEqual(await liveUnavailability(n.fetchFn, 1), {});
+        assert.equal(Object.keys(publicOfferStatus('WALD2026', LAST_MS, ON, await liveUnavailableSkus(n.fetchFn, 2)).prices).length, 3);
+      }
+      resetCourseCheckForTesting();
+    });
+    test('a real outage closes both, says why, and never closes the Reader', async () => {
+      live(); const n = flaky(99, () => ({ status: 522, text: async () => '' }));
+      assert.deepEqual(await liveUnavailability(n.fetchFn, 1), { [LMS]: 'course_platform', [BUNDLE]: 'course_platform' });
+      resetCourseCheckForTesting();
+    });
+    test('a wrong key is not retried', async () => {
+      let calls = 0; const r = await confirmCourseSalesReady('https://learn.example', 'k', async (u) => { calls++; return String(u).includes('/api/') ? { status: 401 } : { status: 200 }; });
+      assert.deepEqual(r, { ready: false, reason: 'enrol_401' }); assert.equal(calls, 2);
+    });
+    test('a product closed by the owner stays closed whatever the course platform says', async () => {
+      live(); process.env.STOREFRONT_UNAVAILABLE_SKUS = BUNDLE;
+      try { assert.deepEqual(await liveUnavailability(net().fetchFn, 1), { [BUNDLE]: 'setting' }); }
+      finally { delete process.env.STOREFRONT_UNAVAILABLE_SKUS; resetCourseCheckForTesting(); }
+    });
+    test('requests arriving together share one check', async () => {
+      live(); const n = net(); await Promise.all(Array.from({ length: 20 }, () => liveUnavailability(n.fetchFn, 1)));
+      assert.equal(n.lmsCalls.length, 2); resetCourseCheckForTesting();
     });
   });
 

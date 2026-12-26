@@ -31,18 +31,50 @@ export async function courseSalesReady(
   }
 }
 
-let cached: { at: number; ready: boolean } | null = null;
-export function resetCourseCheckForTesting() { cached = null; }
+const CHECK_TIMEOUT_MS = 2500;
+/** A brief stall, not a wrong key or a missing endpoint. */
+const isTransient = (reason: string) => reason === 'timeout' || reason === 'unreachable' || /_5\d\d$/.test(reason);
 
-/** Products that cannot be bought now: the configured list plus, on the live site, Course and Package while the LMS is not ready. */
-export async function liveUnavailableSkus(fetchFn: typeof fetch = fetch, now = Date.now()): Promise<string[]> {
-  const configured = unavailableSkus();
-  if (!isLiveEnvironment() || COURSE_SKUS.every((s) => configured.includes(s))) return configured;
-  if (!cached || now - cached.at > 60_000) {
+/**
+ * The one rule for "can the Course be sold now", used by the status page, the offer prices and order creation.
+ * One slow or dropped answer is checked again before anything is closed, so a blip cannot hide products
+ * on the page while checkout would still accept them. A real outage fails both checks and still closes sales.
+ */
+export async function confirmCourseSalesReady(lmsUrl: string, lmsApiKey: string | undefined, fetchFn: typeof fetch = fetch): Promise<{ ready: boolean; reason: string }> {
+  const first = await courseSalesReady(lmsUrl, lmsApiKey, fetchFn, CHECK_TIMEOUT_MS);
+  return first.ready || !isTransient(first.reason) ? first : courseSalesReady(lmsUrl, lmsApiKey, fetchFn, CHECK_TIMEOUT_MS);
+}
+
+/** "Open" is remembered for a minute; "closed" only briefly, so sales reopen as soon as the course platform is back. */
+const OPEN_FOR_MS = 60_000, CLOSED_FOR_MS = 5_000;
+let cached: { at: number; ready: boolean } | null = null;
+let checking: Promise<boolean> | null = null;
+export function resetCourseCheckForTesting() { cached = null; checking = null; }
+
+async function courseReadyNow(fetchFn: typeof fetch, now: number): Promise<boolean> {
+  if (cached && now - cached.at <= (cached.ready ? OPEN_FOR_MS : CLOSED_FOR_MS)) return cached.ready;
+  // Requests arriving together share one check.
+  checking ??= (async () => {
     const lms = resolveServiceUrl('lms', process.env.LMS_API_URL);
-    const check = lms.ok ? await courseSalesReady(lms.url, process.env.LMS_API_KEY, fetchFn, 2500) : { ready: false, reason: 'config' };
+    const check = lms.ok ? await confirmCourseSalesReady(lms.url, process.env.LMS_API_KEY, fetchFn) : { ready: false, reason: 'config' };
     if (!check.ready) console.error(`[lms-check] course sales paused: ${check.reason}`);
     cached = { at: now, ready: check.ready };
-  }
-  return cached.ready ? configured : [...new Set([...configured, ...COURSE_SKUS])];
+    return check.ready;
+  })().finally(() => { checking = null; });
+  return checking;
+}
+
+/** Why a product cannot be bought: closed by the owner's setting, or the course platform is not answering. */
+export type UnavailableReason = 'setting' | 'course_platform';
+
+/** Products that cannot be bought now, with the reason: the configured list plus, on the live site, Course and Package while the LMS is not ready. */
+export async function liveUnavailability(fetchFn: typeof fetch = fetch, now = Date.now()): Promise<Record<string, UnavailableReason>> {
+  const out: Record<string, UnavailableReason> = Object.fromEntries(unavailableSkus().map((sku) => [sku, 'setting' as const]));
+  if (!isLiveEnvironment() || COURSE_SKUS.every((s) => s in out)) return out;
+  if (!(await courseReadyNow(fetchFn, now))) for (const sku of COURSE_SKUS) out[sku] ??= 'course_platform';
+  return out;
+}
+
+export async function liveUnavailableSkus(fetchFn: typeof fetch = fetch, now = Date.now()): Promise<string[]> {
+  return Object.keys(await liveUnavailability(fetchFn, now));
 }

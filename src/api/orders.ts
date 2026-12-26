@@ -26,7 +26,7 @@ import { checkEnvironmentIsolation, deploymentTier, isHostedEnvironment, isLiveE
 import { notifyOrderOutcome, sendEmail, buildOrderEmail, isEmailConfigured } from '../lib/email.ts';
 import { ownerUatAllows } from '../lib/owner-uat.ts';
 import { applyRefund, findOwnershipConflict, recordDuplicatePayment } from '../lib/payment-ledger.ts';
-import { courseSalesReady, liveUnavailableSkus } from '../lib/provisioning/lms-health.ts';
+import { confirmCourseSalesReady, liveUnavailability } from '../lib/provisioning/lms-health.ts';
 import { toPaise } from '../lib/money.ts';
 import { revokeRefundedOrder } from '../lib/provisioning/revocation.ts';
 
@@ -432,7 +432,7 @@ export async function handleCreateOrder(
       }
     }
     // The LMS has had repeated outages. Confirm it can enrol this buyer right now, before any payment is possible.
-    const course = lmsTarget?.ok ? await courseSalesReady(lmsTarget.url, provisioning.lmsApiKey, config?.fetchFn) : null;
+    const course = lmsTarget?.ok ? await confirmCourseSalesReady(lmsTarget.url, provisioning.lmsApiKey, config?.fetchFn) : null;
     if (course && !course.ready) {
       console.error(`[Orders API] checkout refused: course not ready (${course.reason}) order=${orderNumber}`);
       return { success: false, code: 'PRODUCT_UNAVAILABLE', error: PRODUCT_UNAVAILABLE_MESSAGE, order: null as any, razorpayOrderId: '' };
@@ -1610,7 +1610,8 @@ export function storefrontStatus(unavailable: string[] = unavailableSkus()): { s
 
 /** The same status with the live LMS check: Course and Package close by themselves while the LMS cannot enrol buyers. */
 export async function liveStorefrontStatus() {
-  return storefrontStatus(await liveUnavailableSkus());
+  const reasons = await liveUnavailability();
+  return { ...storefrontStatus(Object.keys(reasons)), unavailableReasons: reasons };
 }
 
 const RETRY_WAIT_MS = 10 * 60 * 1000;
