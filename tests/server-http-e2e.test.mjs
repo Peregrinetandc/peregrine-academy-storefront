@@ -70,7 +70,7 @@ describe('Server-Level HTTP End-to-End Route Testing', () => {
 
     assert.equal(res.statusCode, 200);
     assert.ok(resBody.includes('Choose your product'));
-    assert.ok(resBody.includes('₹1,998'));
+    assert.ok(resBody.includes('₹1,799'));
     assert.ok(resBody.indexOf('id="checkout-terminal"') < resBody.indexOf('id="digital-book"'), 'products and prices come before the long descriptions');
     assert.ok(resBody.includes('https://learn.peregrineacademy.in/'));
     assert.ok(resBody.includes('https://arabic.peregrineacademy.in/'));

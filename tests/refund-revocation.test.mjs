@@ -9,7 +9,7 @@ afterEach(() => { process.env = { ...original }; setOrderRepositoryForTesting(nu
 const OPTIONS = { lmsApiKey: 'k'.repeat(40), handoffSecret: 'h'.repeat(40), lmsApiUrl: 'https://learn.peregrineacademy.in', readerApiUrl: 'https://arabic.peregrineacademy.in', simulate: false };
 const bundle = (over = {}) => ({
   id: '11111111-2222-3333-4444-555555555555', orderNumber: 'PRGN-20261127-ABCDEF', customerEmail: 'buyer@example.test', customerName: 'Buyer',
-  sku: 'SKU_BUNDLE_ALL_IN_ONE', amountInr: 1998, currency: 'INR', status: 'fulfilled', razorpayOrderId: 'order_1', razorpayPaymentId: 'pay_1', metadata: {},
+  sku: 'SKU_BUNDLE_ALL_IN_ONE', amountInr: 1799, currency: 'INR', status: 'fulfilled', razorpayOrderId: 'order_1', razorpayPaymentId: 'pay_1', metadata: {},
   items: ['LMS', 'BOOK_READER'].map((targetPlatform, i) => ({ id: `item${i}`, sku: targetPlatform, name: targetPlatform, targetPlatform, unitPriceInr: 999, quantity: 1, provisioningStatus: 'granted', claimUrl: 'https://x', retryCount: 0 })),
   createdAt: '2026-11-27T00:00:00Z', updatedAt: '2026-11-27T00:00:00Z', ...over
 });
@@ -31,7 +31,7 @@ test('full refund revokes both products with the identities used to grant them',
   const state = store(bundle());
   const calls = [];
   const fetchFn = async (url, init) => { calls.push({ url, headers: init.headers, body: JSON.parse(init.body) }); return Response.json(revoked(url)); };
-  const [raw, sig] = refund('rfnd_full', 199800);
+  const [raw, sig] = refund('rfnd_full', 179900);
   const r = await handleRazorpayWebhook(raw, sig, { webhookSecret: 'wh', provisioningOptions: OPTIONS, fetchFn });
   assert.equal(r.success, true, r.error);
   assert.deepEqual(calls.map((c) => new URL(c.url).pathname), ['/api/bundles/revoke', '/api/bundle']);
@@ -56,7 +56,7 @@ test('a failed revocation asks for redelivery, which finishes only what is left'
   let readerDown = true;
   const calls = [];
   const fetchFn = async (url) => { calls.push(new URL(url).pathname); return Response.json(revoked(url), { status: readerDown && url.includes('action=revoke') ? 503 : 200 }); };
-  const [raw, sig] = refund('rfnd_full', 199800);
+  const [raw, sig] = refund('rfnd_full', 179900);
   const first = await handleRazorpayWebhook(raw, sig, { webhookSecret: 'wh', provisioningOptions: OPTIONS, fetchFn });
   assert.equal(first.success, false);
   assert.deepEqual(state.order.items.map((i) => i.provisioningStatus), ['revoked', 'granted']);
@@ -72,7 +72,7 @@ test('missing configuration is a failure, never a silent success', async () => {
   assert.equal(r.failures.length, 2);
 });
 
-const capture = signed({ event: 'payment.captured', payload: { payment: { entity: { id: 'pay_9', order_id: 'order_9', amount: 199800, currency: 'INR', status: 'captured' } } } });
+const capture = signed({ event: 'payment.captured', payload: { payment: { entity: { id: 'pay_9', order_id: 'order_9', amount: 179900, currency: 'INR', status: 'captured' } } } });
 const gateway = (receipt, status = 200) => ({ webhookSecret: 'wh', razorpayKeyId: 'rzp_test_x', razorpayKeySecret: 's', fetchFn: async () => new Response(JSON.stringify({ receipt }), { status }) });
 
 test('unrecorded storefront payment is not acknowledged; other apps\' payments are', async () => {
@@ -97,7 +97,7 @@ test('the identity sent to the Reader is a uuid (its column type)', async () => 
 
 test('refund arriving before capture requests redelivery and leaves the ledger open', async () => {
   const state = store(bundle({status: 'pending_payment', razorpayPaymentId: undefined}));
-  const event = refund('rfnd_early', 199800);
+  const event = refund('rfnd_early', 179900);
   const early = await handleRazorpayWebhook(...event, {webhookSecret: 'wh'});
   assert.equal(early.success, false);
   assert.equal(state.order.metadata.refunds, undefined);
@@ -116,7 +116,7 @@ test('an HTML fallback and a negative Reader response cannot confirm revocation'
 
 test('unrecorded storefront refund requests redelivery during reconciliation', async () => {
   store(null);
-  assert.equal((await handleRazorpayWebhook(...refund('rfnd_missing', 199800), gateway('PRGN-20261127-AAAAAA'))).success, false);
+  assert.equal((await handleRazorpayWebhook(...refund('rfnd_missing', 179900), gateway('PRGN-20261127-AAAAAA'))).success, false);
 });
 
 test('capture stays retryable when payment persistence failed with the order still pending', async () => {

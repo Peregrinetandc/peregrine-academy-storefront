@@ -37,18 +37,18 @@ describe('Product Catalog & Authoritative Server-Side Pricing', () => {
     assert.ok(aias.termsPendingNotice, 'Must disclose that the preview is separate from storefront purchase');
   });
 
-  test('Complete Learning Package reflects proposed total of ₹1,998', () => {
+  test('Complete Learning Package reflects proposed total of ₹1,799', () => {
     const bundle = PRODUCT_CATALOG.ALL_IN_ONE_BUNDLE;
     assert.equal(bundle.sku, 'SKU_BUNDLE_ALL_IN_ONE');
-    assert.equal(bundle.priceInr, 1998);
+    assert.equal(bundle.priceInr, 1799);
     assert.equal(bundle.isBundle, true);
     assert.deepEqual(bundle.includedSkus, [
       'SKU_LMS_SPOKEN_ARABIC',
       'SKU_BOOK_KHALIJI_STORIES'
     ]);
-    // 1499 + 499 = 1998
+    // 1499 + 499 - 199 = 1799
     const sum = PRODUCT_CATALOG.LMS_COURSE.priceInr + PRODUCT_CATALOG.BOOK_READER.priceInr;
-    assert.equal(bundle.priceInr, sum, 'Package price must equal sum of the components: ₹1,499 + ₹499 = ₹1,998');
+    assert.equal(bundle.priceInr, sum - 199, 'The Package costs ₹199 less than both products');
     assert.equal(bundle.isLaunchReady, true, 'Bundle checkout must be marked launch-ready');
     assert.equal(bundle.isBundlePaused, false, 'Bundle checkout must not be paused');
   });

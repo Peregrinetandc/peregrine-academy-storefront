@@ -492,8 +492,8 @@ describe('Live Checkout Failure Diagnostics & Regression Invariants Suite', () =
     assert.ok(lmsItem?.claimUrl?.includes('learn.peregrineacademy.in'), 'Must generate LMS course access URL');
   });
 
-  // 10. Product Purchase Journey: Bundle ₹1,998 purchase & multi-platform fulfillment
-  test('10. Bundle ₹1,998 purchase creates real gateway order and fulfills both LMS and Reader', async () => {
+  // 10. Product Purchase Journey: Bundle ₹1,799 purchase & multi-platform fulfillment
+  test('10. Bundle ₹1,799 purchase creates real gateway order and fulfills both LMS and Reader', async () => {
     const createRes = await handleCreateOrder(
       {
         sku: 'SKU_BUNDLE_ALL_IN_ONE',
@@ -506,13 +506,13 @@ describe('Live Checkout Failure Diagnostics & Regression Invariants Suite', () =
         fetchFn: async () => ({
           ok: true,
           status: 200,
-          json: async () => ({ id: 'order_bundle_pkg_1998', entity: 'order', status: 'created', amount: 199800 })
+          json: async () => ({ id: 'order_bundle_pkg_1998', entity: 'order', status: 'created', amount: 179900 })
         })
       }
     );
 
     assert.equal(createRes.success, true);
-    assert.equal(createRes.order.amountInr, 1998);
+    assert.equal(createRes.order.amountInr, 1799);
     assert.equal(createRes.order.items.length, 2);
 
     const paymentId = 'pay_bundle_full_succ';
