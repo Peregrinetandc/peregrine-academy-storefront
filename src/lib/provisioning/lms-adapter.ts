@@ -21,11 +21,15 @@ export interface LmsProvisioningParams {
   customerEmail: string;
   customerName?: string;
   courseId?: string;
+  /** One year from the verified payment: the same date the Reader receives for a Package. */
+  accessExpiresAt?: string;
 }
 
 export interface LmsProvisioningResult {
   success: boolean;
   enrollmentId?: string;
+  /** The end date the LMS recorded. */
+  accessExpiresAt?: string;
   courseUrl: string;
   message: string;
   error?: string;
@@ -92,7 +96,8 @@ export async function provisionLmsCourse(
         order_id: params.orderId,
         email: params.customerEmail,
         name: params.customerName,
-        course_id: courseId
+        course_id: courseId,
+        ...(params.accessExpiresAt ? { access_expires_at: params.accessExpiresAt } : {})
       })
     });
 
@@ -113,6 +118,7 @@ export async function provisionLmsCourse(
     return {
       success: true,
       enrollmentId: data.enrollment_id,
+      ...(typeof data.access_expires_at === 'string' ? { accessExpiresAt: new Date(data.access_expires_at).toISOString() } : {}),
       courseUrl,
       message: 'Successfully enrolled in LMS course'
     };

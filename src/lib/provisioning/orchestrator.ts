@@ -108,7 +108,8 @@ export async function executeOrderProvisioning(
           {
             orderId: currentOrder.id,
             customerEmail: currentOrder.customerEmail,
-            customerName: currentOrder.customerName
+            customerName: currentOrder.customerName,
+            accessExpiresAt: oneYearFromPayment(currentOrder)
           },
           options
         );
@@ -118,7 +119,7 @@ export async function executeOrderProvisioning(
           itemCopy.accessGrantedAt = new Date().toISOString();
           itemCopy.claimUrl = result.courseUrl;
           itemCopy.externalRefId = result.enrollmentId;
-          itemCopy.accessExpiresAt = oneYearFromPayment(currentOrder);
+          itemCopy.accessExpiresAt = result.accessExpiresAt || oneYearFromPayment(currentOrder);
           itemCopy.lastError = undefined;
           provisionedCount++;
           itemResults.push({ sku: item.sku, targetPlatform: item.targetPlatform, success: true });
@@ -133,7 +134,9 @@ export async function executeOrderProvisioning(
           {
             orderId: currentOrder.id,
             customerEmail: currentOrder.customerEmail,
-            customerName: currentOrder.customerName
+            customerName: currentOrder.customerName,
+            // Off until the Reader database has access_expires_at: without it a dated grant fails and nothing is delivered.
+            accessExpiresAt: process.env.READER_END_DATES_ENABLED === 'true' ? readerAccessExpiresAt(currentOrder) : undefined
           },
           options
         );
