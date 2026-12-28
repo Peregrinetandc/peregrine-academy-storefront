@@ -82,7 +82,7 @@ describe('Production Readiness & End-to-End Commerce Validation', () => {
       assert.ok(item?.claimUrl?.includes('23c9297a-a4c2-4237-baa7-244646de1662'));
     });
 
-    test('Book + Course Bundle purchase at authoritative ₹1,998', async () => {
+    test('Book + Course Bundle purchase at authoritative ₹1,799', async () => {
       const createRes = await handleCreateOrder({
         sku: 'SKU_BUNDLE_ALL_IN_ONE',
         customerEmail: 'bundle.buyer@peregrineacademy.in',
@@ -90,8 +90,8 @@ describe('Production Readiness & End-to-End Commerce Validation', () => {
       }, { razorpayKeySecret: secret, skipGatewayFetch: true });
 
       assert.equal(createRes.success, true);
-      assert.equal(createRes.order.amountInr, 1998);
-      assert.equal(createRes.amountInSubunits, 199800);
+      assert.equal(createRes.order.amountInr, 1799);
+      assert.equal(createRes.amountInSubunits, 179900);
       assert.equal(createRes.order.items.length, 2);
 
       const paymentId = 'pay_bundle_001';

@@ -214,7 +214,7 @@ describe('Owner acceptance-test purchases are excluded from advertising measurem
       let calls = 0;
       const fetchFn = async () => { calls++; return { ok: true }; };
       const base = {
-        orderNumber: 'PRGN-20261130-ABC123', status: 'fulfilled', razorpayPaymentId: 'pay_x', amountInr: 1998, currency: 'INR',
+        orderNumber: 'PRGN-20261130-ABC123', status: 'fulfilled', razorpayPaymentId: 'pay_x', amountInr: 1799, currency: 'INR',
         sku: 'SKU_BUNDLE_ALL_IN_ONE', customerEmail: 'buyer@example.com', metadata: { attribution: { consent: 'granted' } }
       };
       assert.equal((await reportVerifiedPurchase({ ...base, orderNumber: 'PRGN-UAT-7D49B49C' }, { fetchFn })).reason, 'owner_uat');
@@ -234,7 +234,7 @@ describe('Owner acceptance-test purchases are excluded from advertising measurem
     assert.equal(owner.calls.filter((c) => c[0] === 'fbq').length, 0, 'PRGN-UAT order not tracked');
 
     owner.session.set('peregrineOwnerUat', 'code');
-    owner.window.paTrack('begin_checkout', { sku: 'SKU_BUNDLE_ALL_IN_ONE', name: 'Bundle', priceInr: 1998 });
+    owner.window.paTrack('begin_checkout', { sku: 'SKU_BUNDLE_ALL_IN_ONE', name: 'Bundle', priceInr: 1799 });
     owner.window.paTrack('purchase', null, ORDER);
     assert.equal(owner.calls.length, 0, 'owner tab sends nothing to any vendor');
 
@@ -253,11 +253,11 @@ test('ViewContent: never without a product, once per product per page load, with
   const sb = sandbox({ metaIds: ALL_IDS, consent: 'granted' });
   sb.record();
   sb.window.paTrack('view_item', null);
-  const bundle = { sku: 'SKU_BUNDLE_ALL_IN_ONE', name: 'Complete Package', priceInr: 1998 };
+  const bundle = { sku: 'SKU_BUNDLE_ALL_IN_ONE', name: 'Complete Package', priceInr: 1799 };
   sb.window.paTrack('view_item', bundle);
   sb.window.paTrack('view_item', bundle);
   const views = sb.calls.filter((c) => c[0] === 'fbq' && c[2] === 'ViewContent');
   assert.equal(views.length, 1);
-  assert.equal(views[0][3].value, 1998);
+  assert.equal(views[0][3].value, 1799);
   assert.equal(views[0][3].currency, 'INR');
 });

@@ -93,7 +93,7 @@ describe('Launch readiness: pricing and client-input hardening', () => {
   test('Approved catalogue prices and no unapproved compare-at discounts', () => {
     assert.equal(PRODUCT_CATALOG.BOOK_READER.priceInr, 499);
     assert.equal(PRODUCT_CATALOG.LMS_COURSE.priceInr, 1499);
-    assert.equal(PRODUCT_CATALOG.ALL_IN_ONE_BUNDLE.priceInr, 1998);
+    assert.equal(PRODUCT_CATALOG.ALL_IN_ONE_BUNDLE.priceInr, 1799);
     for (const p of Object.values(PRODUCT_CATALOG)) {
       assert.equal(p.compareAtPriceInr, undefined, `${p.sku} must not show a strike-through price`);
     }

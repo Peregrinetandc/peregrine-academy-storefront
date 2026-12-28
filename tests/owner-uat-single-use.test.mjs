@@ -84,12 +84,12 @@ async function withOwnerEnv(repo, fn, extra = {}) {
   }
 }
 
-test('first redemption creates exactly one payable bundle order at ₹1,998', async () => {
+test('first redemption creates exactly one payable bundle order at ₹1,799', async () => {
   const repo = racyRepo();
   await withOwnerEnv(repo, async () => {
     const r = await handleCreateOrder(request, { ownerUatCode: code });
     assert.equal(r.success, true, r.error);
-    assert.equal(r.amountInSubunits, 199800);
+    assert.equal(r.amountInSubunits, 179900);
     assert.equal(r.order.status, 'pending_payment');
     assert.equal(r.order.metadata.ownerUat, true);
     assert.equal(repo.orders.size, 1);
@@ -321,7 +321,7 @@ test('Supabase repository: concurrent insertIfAbsent has one winner and attach i
   const now = new Date().toISOString();
   const order = {
     id: '11111111-2222-5333-8444-555555555555', orderNumber: 'PRGN-UAT-TEST0001', customerEmail: email, customerName: 'Owner',
-    sku: 'SKU_BUNDLE_ALL_IN_ONE', amountInr: 1998, currency: 'INR', status: 'draft', createdAt: now, updatedAt: now,
+    sku: 'SKU_BUNDLE_ALL_IN_ONE', amountInr: 1799, currency: 'INR', status: 'draft', createdAt: now, updatedAt: now,
     items: [{ id: 'item-1', sku: 'SKU_BOOK_KHALIJI_STORIES', name: 'Reader', targetPlatform: 'reader', unitPriceInr: 499, quantity: 1, provisioningStatus: 'pending' }],
     metadata: { ownerUat: true }
   };
@@ -341,7 +341,7 @@ test('Supabase repository: leaseStaleDraft has one winner and ignores fresh or a
   const repo = new SupabaseOrderRepository({ supabaseUrl: 'https://db.example.test', serviceRoleKey: 'mock_service_role', fetchFn: db.fetchFn });
   const id = '22222222-3333-5444-8555-666666666666';
   const old = new Date(Date.now() - 5 * 60_000).toISOString();
-  db.rows.set(id, { id, order_number: 'PRGN-UAT-LEASE', status: 'draft', razorpay_order_id: null, created_at: old, updated_at: old, customer_email: email, sku: 'SKU_BUNDLE_ALL_IN_ONE', amount_inr: 1998, currency: 'INR', metadata: {} });
+  db.rows.set(id, { id, order_number: 'PRGN-UAT-LEASE', status: 'draft', razorpay_order_id: null, created_at: old, updated_at: old, customer_email: email, sku: 'SKU_BUNDLE_ALL_IN_ONE', amount_inr: 1799, currency: 'INR', metadata: {} });
   const cutoff = new Date(Date.now() - 2 * 60_000).toISOString();
   const leases = await Promise.all(Array.from({ length: 8 }, () => repo.leaseStaleDraft(id, cutoff)));
   assert.equal(leases.filter(Boolean).length, 1, 'one lease winner');
@@ -355,7 +355,7 @@ test('Local file repository: insertIfAbsent and attach are single-winner', async
   const { LocalOrderRepository } = await import('../src/lib/storage/order-repository.ts');
   const repo = new LocalOrderRepository();
   const now = new Date().toISOString();
-  const order = { id: 'local-owner-1', orderNumber: 'PRGN-UAT-LOCAL', customerEmail: email, customerName: 'O', sku: 'SKU_BUNDLE_ALL_IN_ONE', amountInr: 1998, currency: 'INR', status: 'draft', createdAt: now, updatedAt: now, items: [], metadata: {} };
+  const order = { id: 'local-owner-1', orderNumber: 'PRGN-UAT-LOCAL', customerEmail: email, customerName: 'O', sku: 'SKU_BUNDLE_ALL_IN_ONE', amountInr: 1799, currency: 'INR', status: 'draft', createdAt: now, updatedAt: now, items: [], metadata: {} };
   await repo.clearForTesting?.();
   const claims = await Promise.all([1, 2, 3, 4].map(() => repo.insertIfAbsent({ ...order })));
   assert.equal(claims.filter((c) => c.inserted).length, 1);

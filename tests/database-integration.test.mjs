@@ -42,7 +42,7 @@ describe('Database Integration Architecture & Supabase Repository Tests', () => 
         retryCount: 0
       }
     ],
-    amountInr: 1998,
+    amountInr: 1799,
     currency: 'INR',
     status: 'pending_payment',
     razorpayOrderId: 'order_db_rzp_001',
@@ -237,7 +237,7 @@ describe('Database Integration Architecture & Supabase Repository Tests', () => 
       assert.equal(retrieved.id, sampleOrder.id);
       assert.equal(retrieved.orderNumber, sampleOrder.orderNumber);
       assert.equal(retrieved.customerEmail, sampleOrder.customerEmail);
-      assert.equal(retrieved.amountInr, 1998);
+      assert.equal(retrieved.amountInr, 1799);
       assert.equal(retrieved.items.length, 2);
       assert.equal(retrieved.items[0].sku, 'SKU_LMS_SPOKEN_ARABIC');
       assert.equal(retrieved.items[1].sku, 'SKU_BOOK_KHALIJI_STORIES');

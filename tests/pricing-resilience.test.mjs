@@ -47,7 +47,7 @@ function makeDom() {
   const cards = {
     SKU_BOOK_KHALIJI_STORIES: makeCard('SKU_BOOK_KHALIJI_STORIES', '₹499', 'Buy Reader — ₹499'),
     SKU_LMS_SPOKEN_ARABIC: makeCard('SKU_LMS_SPOKEN_ARABIC', '₹1,499', 'Buy Course — ₹1,499'),
-    SKU_BUNDLE_ALL_IN_ONE: makeCard('SKU_BUNDLE_ALL_IN_ONE', '₹1,998', 'Buy Package — ₹1,998')
+    SKU_BUNDLE_ALL_IN_ONE: makeCard('SKU_BUNDLE_ALL_IN_ONE', '₹1,799', 'Buy Package — ₹1,799')
   };
 
   const header = createEl('header');
@@ -173,7 +173,7 @@ describe('Pricing page resilience under API failure, timeout, and race condition
           prices: {
             SKU_BOOK_KHALIJI_STORIES: { originalPriceInr: 499, payableInr: -5 },
             SKU_LMS_SPOKEN_ARABIC: { originalPriceInr: 1499, payableInr: 2000 },
-            SKU_BUNDLE_ALL_IN_ONE: { originalPriceInr: 1998, payableInr: 'NaN' }
+            SKU_BUNDLE_ALL_IN_ONE: { originalPriceInr: 1799, payableInr: 'NaN' }
           }
         })
       };

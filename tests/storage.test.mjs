@@ -11,7 +11,7 @@ describe('Local Durable Order Repository & Atomic CAS Operations', () => {
     customerPhone: '+971501112222',
     sku: 'SKU_BUNDLE_ALL_IN_ONE',
     items: [],
-    amountInr: 1998,
+    amountInr: 1799,
     currency: 'INR',
     status: 'pending_payment',
     razorpayOrderId: 'order_durable_rzp_001',
@@ -34,7 +34,7 @@ describe('Local Durable Order Repository & Atomic CAS Operations', () => {
 
     assert.ok(retrieved);
     assert.equal(retrieved.id, sampleOrder.id);
-    assert.equal(retrieved.amountInr, 1998);
+    assert.equal(retrieved.amountInr, 1799);
     assert.equal(retrieved.status, 'pending_payment');
   });
 

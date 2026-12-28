@@ -29,7 +29,7 @@ describe('WALD public offer', () => {
   test('regular catalogue prices are unchanged', () => {
     assert.equal(PRODUCT_CATALOG.BOOK_READER.priceInr, 499);
     assert.equal(PRODUCT_CATALOG.LMS_COURSE.priceInr, 1499);
-    assert.equal(PRODUCT_CATALOG.ALL_IN_ONE_BUNDLE.priceInr, 1998);
+    assert.equal(PRODUCT_CATALOG.ALL_IN_ONE_BUNDLE.priceInr, 1799);
   });
 
   test('OFF by default: env unset or anything but true refuses the code and reveals no prices', () => {
@@ -40,7 +40,7 @@ describe('WALD public offer', () => {
   });
 
   test('ON inside the window: half-price whole-rupee amounts for all three products', () => {
-    const want = { [READER]: [499, 249.5], [LMS]: [1499, 749.5], [BUNDLE]: [1998, 999] };
+    const want = { [READER]: [499, 249.5], [LMS]: [1499, 749.5], [BUNDLE]: [1799, 999] };
     for (const [sku, [orig, pay]] of Object.entries(want)) {
       const r = resolvePromotion(' wald2026 ', sku, IN_WINDOW, ON);
       assert.equal(r.ok, true, r.error);

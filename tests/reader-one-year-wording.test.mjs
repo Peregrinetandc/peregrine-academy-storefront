@@ -15,7 +15,7 @@ const order = (sku, createdAt, metadata) => ({ id: 'x', orderNumber: 'PRGN-T', c
   items: [{ id: 'i', sku: READER, name: 'Reader', targetPlatform: 'BOOK_READER', unitPriceInr: 249.5, quantity: 1, provisioningStatus: 'granted', claimUrl: 'https://arabic.peregrineacademy.in/claim?t=x', retryCount: 0 }] });
 
 test('prices, the 50% offer and its end are unchanged', () => {
-  assert.deepEqual([PRODUCT_CATALOG.BOOK_READER.priceInr, PRODUCT_CATALOG.LMS_COURSE.priceInr, PRODUCT_CATALOG.ALL_IN_ONE_BUNDLE.priceInr], [499, 1499, 1998]);
+  assert.deepEqual([PRODUCT_CATALOG.BOOK_READER.priceInr, PRODUCT_CATALOG.LMS_COURSE.priceInr, PRODUCT_CATALOG.ALL_IN_ONE_BUNDLE.priceInr], [499, 1499, 1799]);
   const on = { WALD_OFFER_ENABLED: 'true' };
   const price = (sku, at) => automaticPublicOffer(sku, new Date(at), on)?.payableInr ?? 'regular';
   for (const at of ['2026-12-25T17:00:00+05:30', '2026-12-31T23:59:59.999+05:30']) assert.deepEqual([READER, COURSE, BUNDLE].map((s) => price(s, at)), [249.5, 749.5, 999]);
