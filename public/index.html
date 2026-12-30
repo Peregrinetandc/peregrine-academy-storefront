@@ -162,6 +162,42 @@
     [data-last]{display:flex;justify-content:center;margin-top:2rem}
     @media(max-width:767px){section[aria-labelledby=hero-title] [data-cover]{display:none}}
     @media(min-width:768px){[data-home]{padding:4.5rem 1.5rem}[data-cards]{grid-template-columns:repeat(3,1fr)}[data-points]{grid-template-columns:1fr 1fr;column-gap:2.5rem}[data-home] h2{font-size:2.1rem}}
+    /* CRO Enhancements: Scoped data-cro selectors (matches repo convention, zero compiled CSS drift) */
+    [data-cro="pills"]{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1.25rem}
+    [data-cro="pill"]{display:inline-flex;align-items:center;gap:.35rem;padding:.32rem .72rem;border-radius:9999px;background:#fff;border:1px solid #cbd5e1;font-size:.75rem;font-weight:700;color:#0b1a2d}
+    [data-cro="ctas"]{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}
+    [data-cro="btn-sec"]{min-height:48px;padding:.75rem 1.2rem;border-radius:.75rem;font-size:.875rem;font-weight:700;color:#064e3b;background:#fff;border:1.5px solid #064e3b;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;transition:background .15s}
+    [data-cro="btn-sec"]:hover{background:#ecfdf5}
+    [data-cro="wa-link"]{display:inline-flex;align-items:center;gap:.4rem;font-size:.85rem;font-weight:700;color:#065f46;text-decoration:underline;min-height:44px}
+    [data-cro="demos"]{display:grid;gap:1.25rem}
+    @media(min-width:768px){[data-cro="demos"]{grid-template-columns:repeat(3,1fr)}}
+    [data-cro="demo"]{background:#fff;border:1px solid #cbd5e1;border-radius:1rem;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 16px rgba(11,26,45,.05)}
+    [data-cro="demo-media"]{position:relative;aspect-ratio:4/5;max-height:360px;background:#0b1a2d;overflow:hidden;display:flex;align-items:center;justify-content:center}
+    [data-cro="demo-media"] video,[data-cro="demo-media"] img{width:100%;height:100%;object-fit:contain;object-position:top}
+    [data-cro="demo-media"] img[data-fit="cover"]{object-fit:cover;object-position:top}
+    [data-cro="demo-media"] img[data-fit="contain-center"]{object-position:center}
+    [data-cro="demo-body"]{padding:1rem 1.15rem;display:flex;flex-direction:column;gap:.45rem;flex:1}
+    [data-cro="demo-body"] h3{font-size:1.05rem;font-weight:800;color:#0b1a2d;margin:0}
+    [data-cro="demo-body"] p{font-size:.85rem;color:#475569;margin:0;line-height:1.45}
+    [data-cro="demo-body"] a{margin-top:auto;padding-top:.5rem;font-size:.85rem;font-weight:700;color:#064e3b;text-decoration:underline}
+    [data-cro="compare-wrap"]{overflow-x:auto;margin-top:1.75rem;border:1px solid #cbd5e1;border-radius:1rem;background:#fff}
+    [data-cro="compare"]{width:100%;border-collapse:collapse;font-size:.875rem;min-width:560px}
+    [data-cro="compare"] th,[data-cro="compare"] td{padding:.75rem .9rem;text-align:left;border-bottom:1px solid #e2e8f0}
+    [data-cro="compare"] th{background:#0b1a2d;color:#fff;font-weight:700;font-size:.8rem}
+    [data-cro="compare"] tr:last-child td{border-bottom:0}
+    [data-cro="compare"] td:first-child{font-weight:700;color:#0b1a2d}
+    [data-cro="founder"]{margin-top:1.5rem;padding:1.25rem;border-radius:1rem;background:#fff;border:1px solid #e2e8f0;border-left:4px solid #c29b38;display:flex;flex-direction:column;gap:.45rem}
+    [data-cro="founder"] strong{color:#0b1a2d}
+    [data-cro="card-badge"]{display:inline-block;align-self:flex-start;padding:.18rem .6rem;border-radius:9999px;font-size:.7rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;background:#fef3c7;color:#92400e;border:1px solid #f59e0b}
+    [data-cro="checkout-help"]{margin-top:.85rem;padding:.7rem .9rem;border-radius:.75rem;background:#f0fdf4;border:1px solid #bbf7d0;font-size:.78rem;color:#14532d;text-align:center;line-height:1.45}
+    [data-cro="checkout-help"] a{color:#065f46;font-weight:700;text-decoration:underline}
+    [data-cro="sticky"]{position:fixed;left:0;right:0;bottom:0;z-index:35;background:rgba(11,26,45,.96);border-top:1px solid rgba(194,155,56,.45);padding:.6rem .75rem calc(.6rem + env(safe-area-inset-bottom,0px));display:flex;gap:.55rem;align-items:center}
+    [data-cro="sticky"] a{flex:1;min-height:44px;border-radius:.65rem;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.82rem;text-decoration:none}
+    [data-cro="sticky-pri"]{background:#c29b38;color:#0b1a2d}
+    [data-cro="sticky-wa"]{background:#065f46;color:#fff}
+    @media(max-width:767px){html:not([data-buying]) body{padding-bottom:68px}}
+    @media(min-width:768px){[data-cro="sticky"]{display:none}}
+    html[data-buying] [data-cro="sticky"]{display:none}
   </style>
   <script>
     // Old links such as /?sku=... and /#checkout-terminal keep working.
@@ -263,10 +299,22 @@
             <h1 id="hero-title" class="text-2xl sm:text-4xl md:text-5xl font-extrabold text-peregrine-navy font-serif tracking-tight leading-tight sm:leading-[1.15] mb-4">
               Learn Arabic for Real Conversations, Work and Everyday Life.
             </h1>
-            <p class="text-sm sm:text-base text-slate-700 leading-relaxed max-w-xl mb-6">
-              Interactive Gulf Arabic stories and a structured course taught in Malayalam. One payment, one year of access.
+            <p class="text-sm sm:text-base text-slate-700 leading-relaxed max-w-xl mb-5">
+              Interactive Gulf Arabic stories and a structured course taught in Malayalam. One payment, one year of access — no automatic renewal.
             </p>
-            <a href="#products" class="min-h-[48px] px-6 py-3.5 rounded-xl text-sm font-bold text-white bg-peregrine-900 hover:bg-peregrine-950 transition shadow-md inline-flex items-center justify-center border border-peregrine-gold/40">Explore Learning Products</a>
+            <div data-cro="pills" aria-label="Key benefits">
+              <span data-cro="pill">&#10003; One-time payment</span>
+              <span data-cro="pill">&#10003; 1-year access</span>
+              <span data-cro="pill">&#10003; UPI &amp; cards</span>
+              <span data-cro="pill">&#10003; Free Lesson 1 sample</span>
+            </div>
+            <div data-cro="ctas">
+              <a href="#products" class="min-h-[48px] px-6 py-3.5 rounded-xl text-sm font-bold text-white bg-peregrine-900 hover:bg-peregrine-950 transition shadow-md inline-flex items-center justify-center border border-peregrine-gold/40">Explore Learning Products</a>
+              <a href="https://arabic.peregrineacademy.in/sample" target="_blank" rel="noopener noreferrer" data-cro="btn-sec" onclick="window.paTrackEvent && window.paTrackEvent('sample_click',{location:'hero'})">Try Free Sample &rarr;</a>
+            </div>
+            <div style="margin-top:.55rem">
+              <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20help%20me%20choose%20between%20Reader%2C%20Course%20and%20Package%20%5BSEG%3AARABIC%5D" target="_blank" rel="noopener noreferrer" data-cro="wa-link" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('arabic','hero_whatsapp')">Not sure which fits you? Ask on WhatsApp &rarr;</a>
+            </div>
 
           </div>
 
@@ -362,6 +410,7 @@
             <a href="/?product=course">Explore Spoken Arabic Course</a>
           </article>
           <article data-product="SKU_BUNDLE_ALL_IN_ONE">
+            <span data-cro="card-badge">Course + Reader</span>
             <h3>Complete Package</h3>
             <p>The Course and the Reader together.</p>
             <p lang="ml">കോഴ്സും റീഡറും ഒരുമിച്ച്.</p>
@@ -370,6 +419,87 @@
             <a href="/?product=bundle">Explore Complete Package</a>
           </article>
         </div>
+
+        <div data-cro="compare-wrap" role="region" tabindex="0" aria-label="Compare Digital Reader, Spoken Arabic Course, and Complete Package">
+          <table data-cro="compare">
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>Digital Reader</th>
+                <th>Spoken Arabic Course</th>
+                <th>Complete Package</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Best for</td>
+                <td>Learners who read Arabic</td>
+                <td>Complete beginners</td>
+                <td>Step-by-step + story practice</td>
+              </tr>
+              <tr>
+                <td>Explanation language</td>
+                <td>English meanings &amp; Fusha notes</td>
+                <td>Malayalam-medium videos</td>
+                <td>Both Malayalam &amp; English</td>
+              </tr>
+              <tr>
+                <td>Included content</td>
+                <td>40 stories · 950 AI-voice clips</td>
+                <td>8 modules · 10 videos · 8 quizzes · 8 assignments</td>
+                <td>Full Course + full Reader</td>
+              </tr>
+              <tr>
+                <td>Access &amp; billing</td>
+                <td>1 year · one payment</td>
+                <td>1 year · one payment</td>
+                <td>1 year each · one payment</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Real product screens, loaded only when scrolled to. No prices in the images, so they stay correct when prices change. -->
+    <section id="product-demos" data-home aria-labelledby="demos-title">
+      <div data-wrap>
+        <h2 id="demos-title" class="font-serif">See what you get before you pay</h2>
+        <div data-cro="demos">
+          <article data-cro="demo">
+            <div data-cro="demo-media">
+              <img src="/media/reader-sample-poster.jpg" width="640" height="830" alt="A Lesson 1 story page in the Digital Reader: Arabic dialogue with an English introduction and a Listen button" loading="lazy" decoding="async" />
+            </div>
+            <div data-cro="demo-body">
+              <h3>Digital Reader — Inside Lesson 1</h3>
+              <p>Gulf Arabic stories with English meanings, Fusha comparisons, and AI neural voices. Lesson 1 is free. We ask for your email after the first pages.</p>
+              <a href="https://arabic.peregrineacademy.in/sample" target="_blank" rel="noopener noreferrer" onclick="window.paTrackEvent && window.paTrackEvent('sample_click',{location:'demo_card'})">Open Free Live Sample &rarr;</a>
+            </div>
+          </article>
+
+          <article data-cro="demo">
+            <div data-cro="demo-media">
+              <img src="/media/lms-course-poster.jpg" width="500" height="444" data-fit="contain-center" alt="The Spoken Emirati Arabic syllabus: 26 lessons over 8 weeks, with a video, a quiz and an assignment in Module 1" loading="lazy" decoding="async" />
+            </div>
+            <div data-cro="demo-body">
+              <h3>Spoken Emirati Arabic Course — Syllabus</h3>
+              <p>8-week structured curriculum taught in Malayalam with 10 video lessons, 8 quizzes, and 8 assignments. One year of access.</p>
+              <a href="/?product=course">View 8-Week Syllabus &amp; Price &rarr;</a>
+            </div>
+          </article>
+
+          <article data-cro="demo">
+            <div data-cro="demo-media">
+              <img src="/media/package-both.jpg" width="720" height="560" data-fit="contain-center" alt="The Digital Reader story page and the course syllabus side by side" loading="lazy" decoding="async" />
+            </div>
+            <div data-cro="demo-body">
+              <h3>Complete Package — Both Together</h3>
+              <p>One checkout for both the Spoken Arabic Course and the Digital Reader, with 1 year of access to each. Guided by Dr. Muhammed Swalih T.</p>
+              <a href="/?product=bundle">Explore Complete Package &rarr;</a>
+            </div>
+          </article>
+        </div>
+        <p style="margin-top:1rem;font-size:.82rem;color:#64748b;text-align:center">Want a quick walkthrough before enrolling? Try the live Reader sample above or <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20please%20share%20a%20quick%20product%20walkthrough%20%5BSEG%3AARABIC%5D" target="_blank" rel="noopener noreferrer" style="color:#065f46;font-weight:700;text-decoration:underline" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('arabic','demos_walkthrough_wa')">ask us on WhatsApp &rarr;</a></p>
       </div>
     </section>
 
@@ -382,7 +512,11 @@
           <li><strong>Learn through stories.</strong> The Reader puts every phrase in a real situation, with audio.</li>
           <li><strong>A clear plan.</strong> The Course takes you through eight weeks, step by step.</li>
         </ul>
-        <p>Prepared under the academic direction of Dr. Muhammed Swalih T (PhD, EFLU Hyderabad). <a href="/about-us">About us</a></p>
+        <div data-cro="founder">
+          <strong class="font-serif" style="font-size:1.05rem">Directed by Dr. Muhammed Swalih T</strong>
+          <p style="margin:0;font-size:.9rem;color:#334155;line-height:1.55">PhD, English and Foreign Languages University (EFLU), Hyderabad · Assistant Professor, MES Kalladi College (Autonomous), Mannarkkad. Built for Malayalam- and English-speaking learners working in or preparing for the Gulf.</p>
+          <p style="margin:0;font-size:.82rem;color:#475569"><a href="/about-us">About Peregrine Academy &rarr;</a></p>
+        </div>
       </div>
     </section>
 
@@ -563,6 +697,9 @@
                   <a href="/privacy-policy" target="_blank" class="text-peregrine-900 underline hover:text-black font-medium">Privacy Policy</a>, and 
                   <a href="/refund-cancellation-policy" target="_blank" class="text-peregrine-900 underline hover:text-black font-medium">Refund Policy</a>.
                 </p>
+                <div data-cro="checkout-help">
+                  <strong>Need help completing payment?</strong> Stuck on card OTP or paying from the Gulf? <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20need%20help%20with%20checkout%20%5BSEG%3AARABIC%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('arabic','checkout_help_wa')">Chat on WhatsApp &rarr;</a>
+                </div>
               </div>
 
             </form>
@@ -972,6 +1109,10 @@
         <details><summary>Where do I find my course?</summary><p>At <a href="https://learn.peregrineacademy.in/">learn.peregrineacademy.in</a>. Sign in with the email you used to pay.</p></details>
         <details><summary>What if I do not receive my email?</summary><p>Check your Spam folder first. Then use <a href="#recover-access">Get your access links again</a> at the bottom of this page, or message us on WhatsApp. Please do not pay a second time.</p></details>
         <details><summary>Is there an AI tutor?</summary><p>The Reader app has an optional, limited AI conversation preview: the <a href="https://arabic.peregrineacademy.in/#ai-tutor">AI Speaking Partner (Rashid &amp; Maryam)</a>. It is free, may not always be available, and is not part of what you pay for.</p></details>
+        <details><summary>Can I pay from the UAE, Saudi Arabia, Qatar, Oman or other Gulf countries?</summary><p>International Visa and Mastercard cards are enabled in our Razorpay checkout. The price is in Indian rupees, and your bank may add its own fee. If UPI does not work for you, choose the <strong>Card</strong> option. If your card is refused, message us on WhatsApp and do not pay twice.</p></details>
+        <details><summary>What if a payment is debited or times out?</summary><p>Do not pay twice. If the payment went through, we confirm it with Razorpay and email your access link, usually within minutes and at most about an hour. If it failed, your bank normally returns the money. For help, WhatsApp us with your order number.</p></details>
+        <details><summary>Does the Digital Reader include Malayalam explanations?</summary><p>No — the Digital Reader provides Arabic stories, AI-voice audio, English meanings, vocabulary, and Fusha-to-Khaliji comparisons (for learners who can already read Arabic). For Malayalam-medium explanations, choose the Spoken Arabic Course or the Complete Package.</p></details>
+        <details><summary>What is the refund policy?</summary><p>Please review our published <a href="/refund-cancellation-policy">Refund &amp; Cancellation Policy</a> before purchasing. Approved full refunds revoke access for that order.</p></details>
         <details><summary>How can I contact you?</summary><p>Email <a href="mailto:hello@peregrinehub.com">hello@peregrinehub.com</a> or call <a href="tel:+917012756374">+91 7012756374</a>.</p>
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
               <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20have%20an%20enquiry%20about%20the%20Digital%20Arabic%20Reader%20%5BSEG%3AARABIC%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('arabic','faq_arabic')" style="display:inline-flex;align-items:center;min-height:40px;padding:7px 12px;border-radius:10px;background:#064e3b;color:#fff;font-size:12px;font-weight:700;text-decoration:none;">WhatsApp: Arabic Reader &amp; Course</a>
@@ -984,6 +1125,12 @@
   </main>
 
   <!-- 12. Institutional Academic Footer -->
+  <!-- Sticky Mobile Conversion Bar (hidden on desktop and inside checkout) -->
+  <nav data-cro="sticky" aria-label="Quick actions">
+    <a href="#products" data-cro="sticky-pri">Choose Product</a>
+    <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20would%20like%20help%20choosing%20an%20Arabic%20product%20%5BSEG%3AARABIC%5D" target="_blank" rel="noopener noreferrer" data-cro="sticky-wa" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('arabic','sticky_mobile_wa')">WhatsApp</a>
+  </nav>
+
   <!-- Access recovery: buyers who closed the tab or lost the email -->
   <section id="recover-access" class="w-full bg-white border-t border-slate-200 py-10" aria-labelledby="recover-heading">
     <div class="max-w-xl mx-auto px-4">

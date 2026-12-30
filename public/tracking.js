@@ -141,6 +141,17 @@
   }
 
   const viewedSkus = new Set(); // one ViewContent per product per page load
+  let activeCheckout = null;
+  let purchaseCompleted = false;
+  let abandonSent = false;
+
+  function deviceType() {
+    try {
+      return window.innerWidth && window.innerWidth < 768 ? 'mobile' : 'desktop';
+    } catch (_) {
+      return 'desktop';
+    }
+  }
 
   function productItem(product) {
     if (!product) return [];
@@ -171,9 +182,17 @@
       quantity: Number(item.quantity) || 1
     }));
     const transactionId = order?.orderNumber || order?.id || '';
-    const payload = { currency: 'INR', value, items, ...campaignOnly(attribution) };
+    const device_type = deviceType();
+    const payload = { currency: 'INR', value, items, device_type, ...campaignOnly(attribution) };
+
+    if (eventName === 'begin_checkout') {
+      activeCheckout = { sku, name, value, device_type };
+      abandonSent = false;
+    }
 
     if (eventName === 'purchase') {
+      purchaseCompleted = true;
+      activeCheckout = null;
       if (!transactionId) return;
       try {
         if (sessionStorage.getItem(PURCHASE_PREFIX + transactionId)) return;
@@ -210,7 +229,8 @@
         content_name: name,
         value,
         currency: 'INR',
-        order_id: transactionId
+        order_id: transactionId,
+        device_type
       };
       if (eventName === 'view_item') window.fbq('track', 'ViewContent', pixelPayload);
       if (eventName === 'select_item') window.fbq('trackCustom', 'SelectProduct', pixelPayload);
@@ -250,23 +270,53 @@
       ? String(segment).toLowerCase()
       : 'general';
     const campaign = campaignOnly(attribution);
+    const device_type = deviceType();
     if (window.gtag && analyticsId) {
       window.gtag('event', 'generate_lead', {
         lead_source: 'whatsapp',
         segment: safeSegment,
         label: String(label || '').slice(0, 80),
+        device_type,
         ...campaign
       });
     }
     if (window.fbq) {
       window.fbq('track', 'Contact', {
         content_category: 'whatsapp_' + safeSegment,
-        content_name: String(label || safeSegment).slice(0, 80)
+        content_name: String(label || safeSegment).slice(0, 80),
+        device_type
       });
     }
   }
 
+  function trackCustom(eventName, details) {
+    if (consent !== 'granted' || isOwnerTest(null)) return;
+    const attribution = readAttribution();
+    const safe = {
+      device_type: deviceType(),
+      ...(details || {}),
+      ...campaignOnly(attribution)
+    };
+    if (window.gtag && analyticsId) {
+      window.gtag('event', String(eventName || 'interaction').slice(0, 40), safe);
+    }
+    if (window.fbq) {
+      window.fbq('trackCustom', String(eventName || 'interaction').slice(0, 40), safe);
+    }
+  }
+
+  function handleAbandon() {
+    if (abandonSent || purchaseCompleted || !activeCheckout) return;
+    abandonSent = true;
+    trackCustom('checkout_abandoned', activeCheckout);
+  }
+
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('pagehide', handleAbandon);
+  }
+
   window.paTrack = track;
+  window.paTrackEvent = trackCustom;
   window.paTrackWhatsApp = trackWhatsApp;
   window.paGetAttribution = readAttribution;
   window.paHasMeasurementConsent = function () { return consent === 'granted'; };
