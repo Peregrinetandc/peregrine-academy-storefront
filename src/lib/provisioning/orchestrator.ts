@@ -109,7 +109,8 @@ export async function executeOrderProvisioning(
             orderId: currentOrder.id,
             customerEmail: currentOrder.customerEmail,
             customerName: currentOrder.customerName,
-            accessExpiresAt: oneYearFromPayment(currentOrder)
+            accessExpiresAt: oneYearFromPayment(currentOrder),
+            includesReader: currentOrder.items.some((i) => i.targetPlatform === 'BOOK_READER')
           },
           options
         );

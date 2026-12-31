@@ -23,6 +23,8 @@ export interface LmsProvisioningParams {
   courseId?: string;
   /** One year from the verified payment: the same date the Reader receives for a Package. */
   accessExpiresAt?: string;
+  /** The order also contains the Reader (Package). The LMS uses it only to show "Continue Reading". */
+  includesReader?: boolean;
 }
 
 export interface LmsProvisioningResult {
@@ -97,7 +99,8 @@ export async function provisionLmsCourse(
         email: params.customerEmail,
         name: params.customerName,
         course_id: courseId,
-        ...(params.accessExpiresAt ? { access_expires_at: params.accessExpiresAt } : {})
+        ...(params.accessExpiresAt ? { access_expires_at: params.accessExpiresAt } : {}),
+        ...(params.includesReader === undefined ? {} : { includes_reader: params.includesReader })
       })
     });
 

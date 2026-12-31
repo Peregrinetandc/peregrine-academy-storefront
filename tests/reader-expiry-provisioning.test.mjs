@@ -61,3 +61,13 @@ test('with the switch off, no end date reaches the Reader and delivery still suc
   process.env.READER_END_DATES_ENABLED = 'true';
   assert.equal(r.allSucceeded, true); assert.equal('access_expires_at' in sent.body, false);
 });
+
+test('the Course grant says whether the order includes the Reader: true for a Package, false for the Course alone', async () => {
+  answer = each; calls.length = 0; await executeOrderProvisioning(pkg(), both);
+  const lms = () => calls.find((c) => c.url.includes('/api/bundles/enroll'));
+  assert.equal(lms().body.includes_reader, true);
+  const course = pkg(); course.sku = 'SKU_LMS_SPOKEN_ARABIC'; course.items = [course.items[0]];
+  calls.length = 0; const r = await executeOrderProvisioning(course, both);
+  assert.equal(r.allSucceeded, true); assert.equal(calls.length, 1, 'Course only: the Reader is never contacted');
+  assert.equal(lms().body.includes_reader, false);
+});
