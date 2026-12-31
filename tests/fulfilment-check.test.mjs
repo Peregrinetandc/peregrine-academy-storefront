@@ -69,3 +69,24 @@ test('refund step removes both accesses for the same order and fails if either c
     }
   } finally { globalThis.fetch = real; }
 });
+
+test('the check asks for one-year access to both products and reports whether the two end dates match', async () => {
+  const real = globalThis.fetch; const saved = process.env.READER_END_DATES_ENABLED;
+  const opts = { lmsApiUrl: 'https://learn.peregrineacademy.in', lmsApiKey: 'real-lms-key', readerApiUrl: 'https://arabic.peregrineacademy.in', handoffSecret: 's'.repeat(40) };
+  const run = async (lmsKeepsDate) => {
+    let sent; const fake = async (url, init) => {
+      const body = JSON.parse(init.body);
+      if (!String(url).includes('/api/bundles/enroll')) { sent = body.access_expires_at; return Response.json({ ok: true, entitlement_id: 'ent-1', status: 'pending', access_expires_at: sent }); }
+      if (init.headers.Authorization !== 'Bearer real-lms-key') return Response.json({}, { status: 401 });
+      return Response.json({ success: true, enrollment_id: 'enr-1', access_expires_at: lmsKeepsDate && body.access_expires_at ? body.access_expires_at : '2028-01-01T00:00:00Z' });
+    };
+    globalThis.fetch = fake; return { out: await runFulfilmentCheck(code, 'check@example.com', opts, fake), sent };
+  };
+  try {
+    process.env.READER_END_DATES_ENABLED = 'true';
+    const good = await run(true); assert.equal(good.out.expiry.same, true); assert.equal(good.out.expiry.reader, good.sent);
+    assert.equal((await run(false)).out.expiry.same, false, 'an LMS that sets its own date is reported');
+    delete process.env.READER_END_DATES_ENABLED;
+    assert.equal((await run(true)).out.expiry.same, false, 'no Reader date while the switch is off');
+  } finally { globalThis.fetch = real; if (saved === undefined) delete process.env.READER_END_DATES_ENABLED; else process.env.READER_END_DATES_ENABLED = saved; }
+});

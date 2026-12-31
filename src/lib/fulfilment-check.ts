@@ -36,7 +36,8 @@ function checkOrder(code: string, email: string): StorefrontOrder {
     id: orderIdFor(code), orderNumber: `PRGN-CHECK-${orderIdFor(code).slice(0, 8).toUpperCase()}`,
     customerEmail: email, customerName: 'Internal Delivery Check', sku: 'SKU_BUNDLE_ALL_IN_ONE',
     items: [item('check-lms', 'SKU_LMS_SPOKEN_ARABIC', 'Spoken Arabic LMS Course', 'LMS'), item('check-book', 'SKU_BOOK_KHALIJI_STORIES', 'Spoken Arabic Digital Reader', 'BOOK_READER')],
-    amountInr: 0, currency: 'INR', status: 'paid', createdAt: now, updatedAt: now, paymentVerifiedAt: now, metadata: { internalCheck: true }
+    amountInr: 0, currency: 'INR', status: 'paid', createdAt: now, updatedAt: now, paymentVerifiedAt: now,
+    metadata: { internalCheck: true, readerAccess: 'one_year' } // the same terms as a Package sold today
   };
 }
 
@@ -68,10 +69,13 @@ export async function runFulfilmentCheck(code: string, email: string, options: P
   }).then(async (r) => ({ http: r.status, body: await r.json().catch(() => ({})) as any })).catch((e) => ({ http: 0, body: { error: String(e?.message || e) } as any }));
   const enrolmentId = fixed.order.items[0].externalRefId;
   const repeat = { http: again.http, alreadyEnrolled: again.body.already_enrolled ?? null, sameEnrolment: Boolean(enrolmentId) && again.body.enrollment_id === enrolmentId, accessExpiresAt: again.body.access_expires_at ?? null };
+  // The Reader adapter fails the delivery unless the Reader confirms the date it was sent, so with the switch on these are both services' answers.
+  const courseEnds = fixed.order.items[0].accessExpiresAt ?? null, readerEnds = process.env.READER_END_DATES_ENABLED === 'true' ? fixed.order.items[1].accessExpiresAt ?? null : null;
+  const sameExpiry = fixed.allSucceeded && Boolean(courseEnds) && Boolean(readerEnds) && Date.parse(courseEnds!) === Date.parse(readerEnds!);
   // 4. The buyer's email, exactly as after a sale.
   const mailed = fixed.allSucceeded ? (await notifyOrderOutcome(fixed.order, { fetchFn })).metadata?.emails?.delivered : null;
   return {
     passed: afterFailure.status === 'partially_provisioned' && fixed.allSucceeded && repeat.sameEnrolment,
-    orderNumber: order.orderNumber, afterFailure, afterRetry, repeat, email: mailed ? { sent: mailed.sent, reason: mailed.reason } : null
+    orderNumber: order.orderNumber, afterFailure, afterRetry, repeat, expiry: { course: courseEnds, reader: readerEnds, same: sameExpiry }, email: mailed ? { sent: mailed.sent, reason: mailed.reason } : null
   };
 }
