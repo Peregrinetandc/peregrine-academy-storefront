@@ -12,14 +12,15 @@ test('every page uses compiled CSS (no Tailwind Play CDN) and the CSS covers eve
 test('the coverage check fails when a page uses a class the compiled CSS lacks', () => {
   const css = fs.readFileSync(new URL('../public/assets/css/site.css', import.meta.url), 'utf8');
   assert.deepEqual(missingClasses('<div class="flex text-xs tw-not-compiled-123"></div>', css), ['tw-not-compiled-123']);
-  assert.deepEqual(missingClasses('<div class="min-h-[44px] hover:bg-black sm:w-36"></div>', css), []);
+  assert.deepEqual(missingClasses('<div class="min-h-[44px] hover:bg-slate-50"></div>', css), []);
 });
 
 test('compiled stylesheet keeps the brand theme', () => {
   const css = fs.readFileSync(new URL('../public/assets/css/site.css', import.meta.url), 'utf8');
-  assert.match(css, /tailwindcss v3\.4\.17/);
-  assert.match(css, /\.bg-peregrine-navy\{--tw-bg-opacity:1;background-color:rgb\(11 25 44/);
-  assert.match(css, /font-family:"Plus Jakarta Sans",Inter,system-ui/);
+  assert.match(css, /tailwindcss v3\.4\./);
+  assert.match(css, /\.bg-peregrine-900\{--tw-bg-opacity:1;background-color:rgb\(6 78 59/);
+  assert.match(css, /\.bg-peregrine-ivory\{--tw-bg-opacity:1;background-color:rgb\(252 250 247/);
+  assert.match(css, /font-family:"?Plus Jakarta Sans"?,Inter,system-ui/);
 });
 
 test('homepage assets: optimised seal image and favicon', () => {

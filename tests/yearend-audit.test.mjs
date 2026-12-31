@@ -136,12 +136,12 @@ describe('Year-end campaign audit fixes', () => {
     assert.equal(fb[3].content_category, 'whatsapp_exam_prep');
   });
 
-  test('pricing page uses #checkout-terminal, server-authoritative offer & availability hydration, and matches alias', () => {
+  test('pricing page uses #checkout-terminal, availability hydration, removes expired December promo, and matches alias', () => {
     assert.equal(pricingHtml, pricingIndexHtml);
     assert.doesNotMatch(pricingHtml, /#checkout"/, 'no stale #checkout anchor');
     assert.match(pricingHtml, /#checkout-terminal/);
     assert.match(pricingHtml, /\/api\/storefront\/status/);
-    assert.match(pricingHtml, /\/api\/offer\?offer=WALD2026/);
+    assert.doesNotMatch(pricingHtml, /\/api\/offer\?offer=WALD2026|yearend-sale\.js/, 'expired December promo removed');
     assert.doesNotMatch(pricingHtml, /₹249|₹749|₹999/, 'no hard-coded offer prices in /pricing');
     assert.match(pricingHtml, /<meta name="meta-pixel-id" content="" \/>/);
     assert.match(pricingHtml, /<meta name="google-ads-conversion-id" content="" \/>/);

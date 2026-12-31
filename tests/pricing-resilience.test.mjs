@@ -105,28 +105,19 @@ async function runPricingScript(fetchImpl, { useRealTimers = false } = {}) {
 }
 
 describe('Pricing page resilience under API failure, timeout, and race conditions', () => {
-  test('applies Reader WALD2026 discount and disables unavailable Course & Bundle cleanly', async () => {
+  test('disables unavailable Course & Bundle cleanly with January regular prices (no expired promo)', async () => {
     const fetchMock = async (url) => {
       if (url === '/api/storefront/status') {
         return { ok: true, json: async () => ({ salesEnabled: true, unavailableSkus: ['SKU_LMS_SPOKEN_ARABIC', 'SKU_BUNDLE_ALL_IN_ONE'] }) };
       }
-      return {
-        ok: true,
-        json: async () => ({
-          active: true,
-          endsAt: '2026-12-31T23:59:59+05:30',
-          prices: { SKU_BOOK_KHALIJI_STORIES: { originalPriceInr: 499, payableInr: 249.5 } }
-        })
-      };
+      throw new Error('unexpected fetch: ' + url);
     };
     const { cards, banners } = await runPricingScript(fetchMock);
-    assert.match(cards.SKU_BOOK_KHALIJI_STORIES.priceEl.innerHTML, /₹249\.50/);
+    assert.equal(cards.SKU_BOOK_KHALIJI_STORIES.priceEl.innerHTML, '');
     assert.equal(cards.SKU_BOOK_KHALIJI_STORIES.cta.getAttribute('aria-disabled'), null);
-    assert.equal(cards.SKU_BOOK_KHALIJI_STORIES.cta.textContent, 'Buy Reader — ₹249.50');
     assert.equal(cards.SKU_LMS_SPOKEN_ARABIC.cta.getAttribute('aria-disabled'), 'true');
     assert.equal(cards.SKU_BUNDLE_ALL_IN_ONE.cta.getAttribute('aria-disabled'), 'true');
-    assert.equal(banners.length, 1);
-    assert.match(banners[0].textContent, /Year-end sale: 50% off/i);
+    assert.equal(banners.length, 0);
   });
 
   test('disables every CTA and displays paused notice when salesEnabled is false', async () => {
@@ -183,34 +174,23 @@ describe('Pricing page resilience under API failure, timeout, and race condition
     assert.equal(banners.length, 0);
   });
 
-  test('prevents offer-before-status race from displaying discounted price on unavailable SKU', async () => {
+  test('disables unavailable SKU cleanly when status resolves', async () => {
     const fetchMock = (url) => {
-      if (url === '/api/offer?offer=WALD2026') {
+      if (url === '/api/storefront/status') {
         return Promise.resolve({
           ok: true,
-          json: async () => ({
-            active: true,
-            prices: {
-              SKU_LMS_SPOKEN_ARABIC: { originalPriceInr: 1499, payableInr: 749.5 },
-              SKU_BOOK_KHALIJI_STORIES: { originalPriceInr: 499, payableInr: 249.5 }
-            }
-          })
+          json: async () => ({ salesEnabled: true, unavailableSkus: ['SKU_LMS_SPOKEN_ARABIC'] })
         });
       }
-      return new Promise((resolve) => {
-        setImmediate(() => resolve({
-          ok: true,
-          json: async () => ({ salesEnabled: true, unavailableSkus: ['SKU_LMS_SPOKEN_ARABIC'] })
-        }));
-      });
+      throw new Error('unexpected fetch: ' + url);
     };
     const { cards } = await runPricingScript(fetchMock);
     assert.equal(cards.SKU_LMS_SPOKEN_ARABIC.cta.getAttribute('aria-disabled'), 'true');
-    assert.equal(cards.SKU_LMS_SPOKEN_ARABIC.priceEl.innerHTML, '', 'unavailable SKU never flashed sale price');
-    assert.match(cards.SKU_BOOK_KHALIJI_STORIES.priceEl.innerHTML, /₹249\.50/);
+    assert.equal(cards.SKU_LMS_SPOKEN_ARABIC.priceEl.innerHTML, '');
+    assert.equal(cards.SKU_BOOK_KHALIJI_STORIES.cta.getAttribute('aria-disabled'), null);
   });
 
-  test('aborts hung API calls using AbortController timeout and clears timers', async () => {
+  test('aborts hung status API call using AbortController timeout and clears timer', async () => {
     const aborted = [];
     const fetchMock = (url, opts) => new Promise((_, reject) => {
       opts.signal.addEventListener('abort', () => {
@@ -219,13 +199,12 @@ describe('Pricing page resilience under API failure, timeout, and race condition
       });
     });
     const { banners, timers } = await runPricingScript(fetchMock);
-    assert.equal(timers.length, 2);
+    assert.equal(timers.length, 1);
     assert.equal(timers[0].ms, 5000);
-    assert.equal(timers[1].ms, 5000);
     timers.forEach((t) => t.fn());
     await new Promise((r) => setImmediate(r));
     await new Promise((r) => setImmediate(r));
-    assert.equal(aborted.length, 2);
+    assert.equal(aborted.length, 1);
     assert.equal(banners.length, 1);
     assert.match(banners[0].textContent, /availability could not be confirmed/i);
     assert.ok(timers.every((t) => t.cleared), 'all timeout handles cleared');

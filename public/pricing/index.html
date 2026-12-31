@@ -29,21 +29,22 @@
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased font-sans flex flex-col min-h-screen">
 
-  <!-- Top Header Navigation -->
-  <header class="w-full bg-slate-900 border-b border-slate-800 text-white sticky top-0 z-50">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
+  <!-- Top Header Navigation (Unified Emerald-Gold-Ivory) -->
+  <header class="w-full bg-[#022c22] border-b border-[#c5a059]/35 text-white sticky top-0 z-50">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
       <a href="/" class="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-amber-400 rounded-lg p-1">
         <img src="/images/peregrine-logo-240.webp" width="240" height="174" decoding="async" alt="Peregrine Academy Logo" class="h-8 w-auto object-contain flex-shrink-0" />
         <div>
           <span class="block text-xs sm:text-sm font-black tracking-widest uppercase text-white group-hover:text-amber-200 transition">Peregrine Academy</span>
-          <span class="block text-[11px] text-slate-400">Emirati Arabic Academic Storefront</span>
+          <span class="block text-[11px] text-emerald-100/80">Emirati Arabic Academic Storefront</span>
         </div>
       </a>
       <nav class="flex items-center gap-4 text-xs font-semibold">
-        <a href="/" class="text-slate-300 hover:text-white transition">Storefront</a>
+        <a href="/" class="text-emerald-100/80 hover:text-white transition">Storefront</a>
         <a href="/pricing" class="text-white font-semibold transition">Pricing</a>
-        <a href="/about-us" class="text-slate-300 hover:text-white transition">About Us</a>
-        <a href="/contact-us" class="text-slate-300 hover:text-white transition">Contact</a>
+        <a href="https://arabic.peregrineacademy.in/" class="hidden sm:inline text-emerald-100/80 hover:text-white transition">Reader</a>
+        <a href="https://learn.peregrineacademy.in/" class="hidden sm:inline text-emerald-100/80 hover:text-white transition">LMS</a>
+        <a href="/contact-us" class="text-emerald-100/80 hover:text-white transition">Contact</a>
       </nav>
     </div>
   </header>
@@ -169,7 +170,7 @@
             
             <div class="my-4 pb-4 border-b border-emerald-200">
               <span data-price-sku="SKU_BUNDLE_ALL_IN_ONE" class="text-2xl font-black text-slate-900">₹1,799</span>
-              <span class="block text-[11px] text-emerald-800 font-bold mt-1">Includes the LMS Course (₹1,499) and Reader (₹499)</span>
+              <span class="block text-[11px] text-emerald-800 font-bold mt-1">Combined separate-purchase value ₹1,998 (₹1,499 + ₹499) — save ₹199</span>
             </div>
 
             <ul class="text-xs text-slate-700 space-y-2 mb-6">
@@ -279,12 +280,9 @@
     </div>
   </footer>
 
-  <script src="/yearend-sale.js"></script>
   <script>
     (function () {
       const REQUEST_TIMEOUT_MS = 5000;
-      const sale = typeof window !== 'undefined' ? window.paSale : null;
-      const inr = (n) => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 });
       const header = document.querySelector('article header');
 
       function showBanner(text, bg, color) {
@@ -328,14 +326,7 @@
         }
       }
 
-      Promise.allSettled([
-        fetchJsonWithTimeout('/api/storefront/status'),
-        fetchJsonWithTimeout('/api/offer?offer=WALD2026')
-      ]).then(([statusRes, offerRes]) => {
-        const status = statusRes.status === 'fulfilled' ? statusRes.value : null;
-        const offer = offerRes.status === 'fulfilled' ? offerRes.value : null;
-        const unavailable = new Set();
-
+      fetchJsonWithTimeout('/api/storefront/status').then((status) => {
         if (!status || typeof status !== 'object') {
           showBanner('Live availability could not be confirmed. Final price and availability are verified at checkout.', '#fef3c7', '#92400e');
         } else if (status.salesEnabled === false) {
@@ -345,42 +336,12 @@
           showBanner(pausedMsg, '#fef3c7', '#92400e');
           document.querySelectorAll('[data-cta-sku]').forEach((el) => {
             const sku = el.getAttribute('data-cta-sku');
-            if (sku) {
-              unavailable.add(sku);
-              disableCta(sku, 'New purchases are temporarily paused. Existing learners keep full access.');
-            }
+            if (sku) disableCta(sku, 'New purchases are temporarily paused. Existing learners keep full access.');
           });
         } else if (Array.isArray(status.unavailableSkus)) {
           status.unavailableSkus.forEach((sku) => {
-            if (typeof sku !== 'string' || !sku) return;
-            unavailable.add(sku);
-            disableCta(sku, 'Temporarily unavailable for new purchases. Existing learners keep full access.');
+            if (typeof sku === 'string' && sku) disableCta(sku, 'Temporarily unavailable for new purchases. Existing learners keep full access.');
           });
-        }
-
-        if (!offer || offer.active !== true || !offer.prices || typeof offer.prices !== 'object') return;
-        let applied = 0;
-        const onSale = {};
-        Object.entries(offer.prices).forEach(([sku, price]) => {
-          if (unavailable.has(sku)) return;
-          const orig = Number(price && price.originalPriceInr);
-          const pay = Number(price && price.payableInr);
-          if (!Number.isFinite(orig) || !Number.isFinite(pay) || pay <= 0 || pay >= orig) return;
-          const priceEl = document.querySelector('[data-price-sku="' + sku + '"]');
-          if (!priceEl) return;
-          priceEl.innerHTML = '<s style="opacity:.55;font-weight:500;font-size:.75em">' + inr(orig) + '</s> ' + inr(pay);
-          const cta = document.querySelector('[data-cta-sku="' + sku + '"]');
-          if (cta && cta.getAttribute('aria-disabled') !== 'true') {
-            cta.textContent = cta.textContent.replace(inr(orig), inr(pay));
-          }
-          applied++;
-          onSale[sku] = price;
-        });
-        if (applied) {
-          const parsedEnd = offer.endsAt ? new Date(offer.endsAt) : null;
-          const panel = sale && sale.build({ endsAt: offer.endsAt, prices: onSale }, (sku) => '/?sku=' + sku + '#checkout-terminal');
-          if (panel) { panel.style.cssText = 'border-radius:16px;margin-bottom:24px'; document.querySelector('main').prepend(panel); }
-          else showBanner('Year-end sale: 50% off until 31 December, applied automatically at checkout.', '#064e3b', '#fff');
         }
       });
     })();

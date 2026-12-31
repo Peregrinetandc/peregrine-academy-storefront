@@ -16,7 +16,8 @@ export const KNOWN_NO_OP_CLASSES = new Set([
 
 // Custom classes defined in the pages' own <style> blocks or used only as JavaScript hooks.
 export const CUSTOM_CLASSES = new Set([
-  'book-spine-effect', 'editorial-border', 'sound-bar', 'wave-bounce', 'font-amiri', 'group', 'peer', 'btn-price-badge', 'btn-text'
+  'book-spine-effect', 'editorial-border', 'sound-bar', 'wave-bounce', 'font-amiri', 'group', 'peer', 'btn-price-badge', 'btn-text',
+  'is-playing', 'pa-acc-body', 'pa-accordion', 'pa-chev', 'pa-container', 'pa-eyebrow', 'pa-eyebrow-dark', 'pa-gloss-chip', 'pa-hero-pattern', 'pa-play-btn', 'pa-sample-line', 'pa-section'
 ]);
 
 function escapeClass(name) {
