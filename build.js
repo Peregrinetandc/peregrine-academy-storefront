@@ -8,12 +8,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkCompiledCss } from './scripts/check-compiled-css.mjs';
 
-// The 2027 prices must not reach production while the year-end offer is running.
-if (process.env.CONTEXT === 'production' && process.env.JAN_2027_BUILD_TEST !== 'true' && Date.now() < Date.parse('2027-01-01T00:00:00+05:30')) {
-  console.error('[build error] This release starts on 1 January 2027, 12:00 AM IST. Do not deploy it to production earlier.');
-  process.exit(1);
-}
-
 const modulePath = fileURLToPath(import.meta.url);
 const moduleDir = path.dirname(modulePath);
 

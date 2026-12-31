@@ -108,6 +108,7 @@
   function esc(s) { return String(s || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ended(message) {
     open = false; btn.disabled = true; btn.textContent = 'Offer closed';
+    document.getElementById('prices').style.display = 'none';
     document.getElementById('deadline').textContent = message || 'This student offer is currently closed.';
   }
 

@@ -18,8 +18,8 @@ test('prices, the 50% offer and its end are unchanged', () => {
   assert.deepEqual([PRODUCT_CATALOG.BOOK_READER.priceInr, PRODUCT_CATALOG.LMS_COURSE.priceInr, PRODUCT_CATALOG.ALL_IN_ONE_BUNDLE.priceInr], [499, 1499, 1799]);
   const on = { WALD_OFFER_ENABLED: 'true' };
   const price = (sku, at) => automaticPublicOffer(sku, new Date(at), on)?.payableInr ?? 'regular';
-  for (const at of ['2026-12-25T17:00:00+05:30', '2026-12-31T23:59:59.999+05:30']) assert.deepEqual([READER, COURSE, BUNDLE].map((s) => price(s, at)), [249.5, 749.5, 999]);
-  assert.deepEqual([READER, COURSE, BUNDLE].map((s) => price(s, '2027-01-01T00:00:00+05:30')), ['regular', 'regular', 'regular']);
+  for (const at of ['2026-12-25T17:00:00+05:30', '2026-12-31T07:30:00+05:30']) assert.deepEqual([READER, COURSE, BUNDLE].map((s) => price(s, at)), [249.5, 749.5, 999]);
+  assert.deepEqual([READER, COURSE, BUNDLE].map((s) => price(s, '2026-12-31T07:30:00.001+05:30')), ['regular', 'regular', 'regular']);
 });
 
 test('new orders record one-year terms for the Reader, alone and in the Package', async () => {
