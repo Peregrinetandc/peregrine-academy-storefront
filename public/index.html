@@ -38,13 +38,11 @@
   <!-- Official Razorpay Checkout Library (deferred until needed) -->
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 
-  <!-- Google Fonts: Editorial Serif, Modern Sans, Arabic, and Malayalam -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Fonts are served from this site (public/assets/fonts) -->
+  <link rel="preload" href="/assets/fonts/anek-malayalam.woff2" as="font" type="font/woff2" crossorigin />
 
   <!-- Compiled Tailwind CSS (no runtime CDN) -->
-  <link rel="stylesheet" href="/assets/css/site.css?v=202701" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=202702" />
 
   <style>
     *, ::before, ::after { box-sizing: border-box; }
@@ -69,9 +67,8 @@
       -moz-osx-font-smoothing: grayscale;
     }
 
-    .font-arabic { font-family: 'IBM Plex Sans Arabic', 'Amiri', serif; }
-    .font-amiri { font-family: 'Amiri', serif; }
-    [lang="ml"] { font-family: 'Noto Sans Malayalam', 'Plus Jakarta Sans', system-ui, sans-serif; }
+    .font-arabic { font-family: 'IBM Plex Sans Arabic', serif; }
+    [lang="ml"] { font-family: 'Anek Malayalam', 'Plus Jakarta Sans', system-ui, sans-serif; }
 
     input[type="text"], input[type="email"], input[type="tel"] {
       display: block;
@@ -351,12 +348,12 @@
       </a>
 
       <!-- Primary Navigation -->
-      <nav class="hidden lg:flex items-center gap-5 text-xs font-semibold text-emerald-50/90" aria-label="Primary Navigation">
-        <a href="/#programme" class="hover:text-peregrine-goldLight py-1 transition">Programme</a>
+      <nav class="hidden lg:flex items-center gap-5 text-sm font-semibold text-emerald-50/90" aria-label="Primary Navigation">
+        <a href="/#programme" class="hover:text-peregrine-goldLight py-1 transition">Package</a>
+        <a href="/#find" class="hover:text-peregrine-goldLight py-1 transition">Which one?</a>
+        <a href="/#video-demo" class="hover:text-peregrine-goldLight py-1 transition">Free lesson</a>
         <a href="/#curriculum-roadmap" class="hover:text-peregrine-goldLight py-1 transition">Curriculum</a>
-        <a href="/#video-demo" class="hover:text-peregrine-goldLight py-1 transition">Video Demo</a>
-        <a href="/#reader-sample" class="hover:text-peregrine-goldLight py-1 transition">Reader Sample</a>
-        <a href="/#founder" class="hover:text-peregrine-goldLight py-1 transition">Educator</a>
+        <a href="/#founder" class="hover:text-peregrine-goldLight py-1 transition">Dr. Swalih</a>
         <a href="/pricing" class="hover:text-peregrine-goldLight py-1 transition">Pricing</a>
       </nav>
 
@@ -384,724 +381,336 @@
 
     <!-- Mobile Navigation Drawer -->
     <div id="mobile-nav-menu" class="hidden lg:hidden border-t border-white/10 bg-peregrine-950 px-4 py-4 space-y-1.5 text-sm font-semibold text-emerald-50">
-      <a href="/#products" onclick="toggleMobileMenu()" class="block py-2.5 px-3 rounded-lg hover:bg-white/10">Compare Products</a>
-      <a href="/#curriculum-roadmap" onclick="toggleMobileMenu()" class="block py-2.5 px-3 rounded-lg hover:bg-white/10">8-Week Curriculum</a>
-      <a href="/#video-demo" onclick="toggleMobileMenu()" class="block py-2.5 px-3 rounded-lg hover:bg-white/10">LMS Video Demo</a>
-      <a href="/#reader-sample" onclick="toggleMobileMenu()" class="block py-2.5 px-3 rounded-lg hover:bg-white/10">Interactive Reader Sample</a>
-      <a href="/#founder" onclick="toggleMobileMenu()" class="block py-2.5 px-3 rounded-lg hover:bg-white/10">Your Educator</a>
-      <a href="/pricing" onclick="toggleMobileMenu()" class="block py-2.5 px-3 rounded-lg hover:bg-white/10">Pricing</a>
-      <a href="/about-us" onclick="toggleMobileMenu()" class="block py-2.5 px-3 rounded-lg hover:bg-white/10">About Us</a>
+      <a href="/#programme" onclick="toggleMobileMenu()" class="block py-2.5 px-3 rounded-lg hover:bg-white/10"><span lang="ml" class="block text-base">കംപ്ലീറ്റ് പാക്കേജ്</span><span class="block text-xs font-normal text-emerald-100/90">Complete Package</span></a>
+      <a href="/#find" onclick="toggleMobileMenu()" class="block py-2.5 px-3 rounded-lg hover:bg-white/10"><span lang="ml" class="block text-base">എനിക്ക് ഏതാണ് വേണ്ടത്?</span><span class="block text-xs font-normal text-emerald-100/90">Which one is right for me?</span></a>
+      <a href="/#video-demo" onclick="toggleMobileMenu()" class="block py-2.5 px-3 rounded-lg hover:bg-white/10"><span lang="ml" class="block text-base">സൗജന്യ ക്ലാസ്</span><span class="block text-xs font-normal text-emerald-100/90">Free lesson</span></a>
+      <a href="/#curriculum-roadmap" onclick="toggleMobileMenu()" class="block py-2.5 px-3 rounded-lg hover:bg-white/10"><span lang="ml" class="block text-base">8 ആഴ്ചത്തെ പാഠങ്ങൾ</span><span class="block text-xs font-normal text-emerald-100/90">Curriculum</span></a>
+      <a href="/#products" onclick="toggleMobileMenu()" class="block py-2.5 px-3 rounded-lg hover:bg-white/10"><span lang="ml" class="block text-base">വില</span><span class="block text-xs font-normal text-emerald-100/90">Pricing</span></a>
+      <a href="#recover-access" onclick="toggleMobileMenu()" class="block py-2.5 px-3 rounded-lg hover:bg-white/10"><span lang="ml" class="block text-base">പണമടച്ചവർക്ക്: ആക്സസ് ലിങ്ക് വീണ്ടും നേടാം</span><span class="block text-xs font-normal text-emerald-100/90">Already paid? Get your access links</span></a>
       <div class="pt-3 mt-2 border-t border-white/10 grid grid-cols-2 gap-2 text-xs">
-        <a href="https://arabic.peregrineacademy.in/" class="py-2.5 px-3 rounded-lg bg-white/10 text-center text-peregrine-goldLight">Digital Reader ↗</a>
-        <a href="https://learn.peregrineacademy.in/" class="py-2.5 px-3 rounded-lg bg-white/10 text-center text-peregrine-goldLight">Course LMS ↗</a>
+        <a href="https://arabic.peregrineacademy.in/" class="py-2.5 px-3 rounded-lg bg-white/10 text-center text-peregrine-goldLight">Open my Reader</a>
+        <a href="https://learn.peregrineacademy.in/" class="py-2.5 px-3 rounded-lg bg-white/10 text-center text-peregrine-goldLight">Open my Course</a>
       </div>
-      <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20would%20like%20help%20choosing%20between%20the%20Reader%2C%20Course%20and%20Complete%20Package%20%5BSEG%3AARABIC%5D" target="_blank" rel="noopener noreferrer" class="block mt-2 py-3 px-3 rounded-lg bg-emerald-800 text-white text-center">WhatsApp Academic Desk</a>
+      <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20would%20like%20help%20choosing%20between%20the%20Reader%2C%20Course%20and%20Complete%20Package%20%5BSEG%3AARABIC%5D" target="_blank" rel="noopener noreferrer" class="block mt-2 py-3 px-3 rounded-lg bg-emerald-800 text-white text-center">Ask on WhatsApp</a>
     </div>
   </header>
 
   <main id="main-content" class="w-full flex-1">
 
-    <!-- 1. Flagship Complete Package Hero -->
-    <section class="relative bg-gradient-to-br from-peregrine-950 via-peregrine-900 to-peregrine-950 text-white pt-10 sm:pt-16 pb-14 sm:pb-20 overflow-hidden border-b border-peregrine-gold/40" aria-labelledby="hero-title">
-      <div class="absolute inset-0 pointer-events-none opacity-25 pa-hero-pattern"></div>
-      <div class="absolute -top-24 -right-24 w-96 h-96 bg-peregrine-gold/15 rounded-full blur-3xl pointer-events-none"></div>
-
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 relative">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-
-          <!-- Left Column: Flagship Value Proposition -->
-          <div class="lg:col-span-7 text-left">
-            <span class="pa-eyebrow pa-eyebrow-dark mb-4">
-              <span aria-hidden="true">◆</span>
-              <span>Complete Package • Course + Reader</span>
-            </span>
-
-            <h1 id="hero-title" class="text-3xl sm:text-5xl font-bold text-white font-serif tracking-tight leading-tight sm:leading-[1.12] mb-4">
-              Learn the Arabic people speak in the Gulf.
-            </h1>
-
-            <p lang="ml" class="text-base sm:text-lg font-medium text-peregrine-goldLight leading-relaxed mb-3">
-              മലയാളത്തിൽ പഠിക്കാം — യഥാർത്ഥ ഗൾഫ് സംസാര അറബി.
-            </p>
-
-            <p class="text-sm sm:text-base text-emerald-50/90 leading-relaxed max-w-xl mb-6">
-              Combine our structured <strong>8-week Spoken Arabic video course</strong> (taught in Malayalam) with the <strong>40-lesson Digital Reader</strong> featuring <strong>950 Emirati-dialect audio clips using AI neural voices</strong>. One payment, one year of access to both.
-            </p>
-
-            <!-- Price Anchoring Without Inflated MRP -->
-            <div data-package-price class="inline-flex flex-wrap items-baseline gap-x-3 gap-y-1 bg-white/10 border border-peregrine-gold/40 rounded-2xl px-4 py-3 mb-6">
-              <span class="text-2xl sm:text-3xl font-extrabold text-peregrine-goldLight font-mono" data-live-price="SKU_BUNDLE_ALL_IN_ONE">₹1,799</span>
-              <span class="text-xs sm:text-sm text-emerald-100">
-                Course and Reader together, one payment
-              </span>
-            </div>
-
-            <!-- Primary Actions -->
-            <div class="flex flex-col sm:flex-row gap-3 mb-7">
-              <a data-buy-package href="/?product=bundle" class="min-h-[52px] px-6 py-3.5 rounded-xl text-sm sm:text-base font-extrabold text-peregrine-950 bg-peregrine-goldLight hover:bg-peregrine-gold transition shadow-lg inline-flex items-center justify-center gap-2">
-                <span>Get Complete Package (<span data-main-cta-price>₹1,799</span>)</span>
-                <span aria-hidden="true">&rarr;</span>
-              </a>
-              <a href="#video-demo" class="min-h-[52px] px-6 py-3.5 rounded-xl text-sm sm:text-base font-bold text-white bg-white/10 hover:bg-white/20 border border-white/25 transition inline-flex items-center justify-center gap-2">
-                <span>Watch a free lesson</span>
-              </a>
-            </div>
-
-            <!-- Key Verified Pillars -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5 border-t border-white/15 text-xs">
-              <div>
-                <div class="font-mono font-bold text-peregrine-goldLight text-base">8-Week</div>
-                <div class="text-emerald-100/80">Structured Arabic Course</div>
-              </div>
-              <div>
-                <div class="font-mono font-bold text-peregrine-goldLight text-base">40</div>
-                <div class="text-emerald-100/80">Story Lessons</div>
-              </div>
-              <div>
-                <div class="font-mono font-bold text-peregrine-goldLight text-base">950</div>
-                <div class="text-emerald-100/80">AI-Voice Audio Clips</div>
-              </div>
-              <div>
-                <div class="font-mono font-bold text-peregrine-goldLight text-base">1 Year</div>
-                <div class="text-emerald-100/80">No Auto-Renewal</div>
-              </div>
-            </div>
+    <!-- 1. Hero: the Fusha word you learned, the Gulf word you will hear -->
+    <section class="h27 h27-dark h27-hero" aria-labelledby="hero-title">
+      <div class="h27-in">
+        <div>
+          <h1 id="hero-title" lang="ml">ഗൾഫിലെ സംസാര അറബി മലയാളത്തിൽ പഠിക്കാം</h1>
+          <p class="h27-en">Learn the Arabic people speak in the Gulf, taught in Malayalam.</p>
+          <p class="h27-ml" lang="ml">8 ആഴ്ചത്തെ വീഡിയോ കോഴ്സും 40 കഥകളുള്ള ഡിജിറ്റൽ റീഡറും ഒരുമിച്ച്. ഒറ്റത്തവണ പണമടച്ചാൽ രണ്ടും ഒരു വർഷം ഉപയോഗിക്കാം.</p>
+          <div class="h27-cta" id="hero-cta">
+            <a data-buy-package href="/?product=bundle" class="h27-btn h27-btn-gold"><span lang="ml">കംപ്ലീറ്റ് പാക്കേജ് എടുക്കാം</span><small>Complete Package, <span data-live-price="SKU_BUNDLE_ALL_IN_ONE">₹1,799</span></small></a>
+            <a href="#video-demo" class="h27-btn h27-btn-line"><span lang="ml">സൗജന്യ ക്ലാസ് കാണാം</span><small>Watch a free lesson</small></a>
           </div>
-
-          <!-- Right Column: Book + Course Showcase Card -->
-          <div data-cover class="lg:col-span-5 flex justify-center">
-            <div class="relative w-full max-w-sm sm:max-w-md bg-peregrine-ivory text-slate-900 rounded-3xl p-5 sm:p-6 shadow-2xl border border-peregrine-gold/50">
-              <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-200">
-                <div class="flex items-center gap-2.5">
-                  <img decoding="async" height="96" width="96" src="/images/khaliji-stories-seal-96.webp" alt="Peregrine Academic Seal" class="w-9 h-9 rounded-full border border-peregrine-gold object-cover" />
-                  <div>
-                    <span class="block text-xs font-extrabold uppercase tracking-wider text-peregrine-950">Academic Edition</span>
-                    <span class="block text-[11px] text-slate-600">Gulf Dialect Curriculum</span>
-                  </div>
-                </div>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-peregrine-900 border border-emerald-200">2027</span>
-              </div>
-
-              <div class="relative flex justify-center my-2">
-                <img fetchpriority="high" sizes="(min-width: 640px) 240px, 210px" decoding="async" height="600" width="400"
-                  src="/images/khaliji-front-cover-400.webp" srcset="/images/khaliji-front-cover-400.webp 400w, /images/khaliji-front-cover-800.webp 800w"
-                  alt="Khaliji Arabic Through Stories Digital Reader Cover"
-                  class="w-52 sm:w-60 h-auto rounded-xl book-spine-effect border border-slate-300/80 object-cover"
-                />
-                <div class="absolute -bottom-3 right-2 bg-peregrine-950 text-peregrine-goldLight px-3 py-1.5 rounded-xl text-[11px] font-bold shadow-lg border border-peregrine-gold/40">
-                  + 10 Video Lessons (LMS)
-                </div>
-              </div>
-
-              <div class="mt-7 grid grid-cols-3 gap-2 text-center bg-peregrine-warmIvory rounded-xl p-3 border border-peregrine-gold/25">
-                <div>
-                  <div class="text-sm sm:text-base font-black text-peregrine-950 font-mono">10</div>
-                  <div class="text-[11px] text-slate-600 font-semibold">Videos</div>
-                </div>
-                <div class="border-x border-slate-300/70">
-                  <div class="text-sm sm:text-base font-black text-peregrine-900 font-mono">8 + 8</div>
-                  <div class="text-[11px] text-slate-600 font-semibold">Quizzes &amp; Tasks</div>
-                </div>
-                <div>
-                  <div class="text-sm sm:text-base font-black text-peregrine-950 font-mono">950</div>
-                  <div class="text-[11px] text-slate-600 font-semibold">Audio Clips</div>
-                </div>
-              </div>
-              <p class="mt-3 text-[11px] text-slate-600 text-center">
-                Directed by <strong>Dr. Muhammed Swalih T</strong> (PhD, EFLU Hyderabad)
-              </p>
-            </div>
+        </div>
+        <div class="h27-word" id="hero-word">
+          <dl>
+            <dt lang="ml">പുസ്തകത്തിൽ പഠിച്ചത്</dt>
+            <dd class="h27-fusha" lang="ar" dir="rtl" data-w="f">أين أنت؟</dd>
+            <dt lang="ml">ഗൾഫിൽ കേൾക്കുന്നത്</dt>
+            <dd class="h27-gulf" lang="ar" dir="rtl"><span data-w="g">وينك؟</span></dd>
+          </dl>
+          <p class="h27-mean" aria-live="polite"><span lang="ml" data-w="m">എവിടെയാ നീ?</span><small data-w="e">Where are you?</small></p>
+          <div class="h27-line">
+            <button type="button" class="pa-play-btn" id="hero-play" aria-label="Play this sentence" data-src="/audio/sample/l01_b_story_01.mp3" onclick="paPlaySample(this, this.dataset.src)">▶</button>
+            <p lang="ar" dir="rtl"><span data-w="l">يا هلا والله! <mark>وينك</mark> يا راشد؟ تأخرت علينا.</span></p>
           </div>
-
+          <div class="h27-words" role="group" aria-label="More Gulf words from Lesson 1"><button type="button" lang="ar" aria-pressed="true" data-g="وينك؟" data-f="أين أنت؟" data-m="എവിടെയാ നീ?" data-e="Where are you?" data-c="01" data-l="يا هلا والله! &lt;mark&gt;وينك&lt;/mark&gt; يا راشد؟ تأخرت علينا.">وينك؟</button><button type="button" lang="ar" aria-pressed="false" data-g="الزحمة" data-f="الازدحام" data-m="ട്രാഫിക്, തിരക്ക്" data-e="Traffic, crowding" data-c="02" data-l="والله سامحوني، &lt;mark&gt;الزحمة&lt;/mark&gt; ذبحتني. من يوم طلعت وأنا واقف بالشارع.">الزحمة</button><button type="button" lang="ar" aria-pressed="false" data-g="هالمرة" data-f="هذه المرة" data-m="ഇത്തവണ" data-e="This time" data-c="04" data-l="لا والله، &lt;mark&gt;هالمرة&lt;/mark&gt; صدق. حتى جوالي فصل، وما قدرت أتصل عليكم.">هالمرة</button><button type="button" lang="ar" aria-pressed="false" data-g="الحين" data-f="الآن" data-m="ഇപ്പോൾ" data-e="Now" data-c="05" data-l="عاد &lt;mark&gt;الحين&lt;/mark&gt; عرفت إنك تأخرت؟">الحين</button><button type="button" lang="ar" aria-pressed="false" data-g="فصل" data-f="انطفأ" data-m="(ഫോൺ) ഓഫായി" data-e="Switched off (a phone)" data-c="04" data-l="لا والله، هالمرة صدق. حتى جوالي &lt;mark&gt;فصل&lt;/mark&gt;، وما قدرت أتصل عليكم.">فصل</button></div>
         </div>
       </div>
     </section>
 
-    <!-- 2. The programme: what the Complete Package contains (real product screens) -->
-    <section id="programme" class="pa-section bg-peregrine-ivory" aria-labelledby="programme-title">
-      <div class="pa-container">
-        <div class="max-w-2xl mb-10">
-          <span class="pa-eyebrow mb-3">The programme</span>
-          <h2 id="programme-title" class="text-2xl sm:text-4xl font-bold text-peregrine-950 font-serif tracking-tight">Learn it in the Course. Practise it in the Reader.</h2>
-          <p class="text-sm sm:text-base text-slate-600 mt-3">The Complete Package joins an 8-week video course taught in Malayalam with a book of 40 Gulf Arabic stories you can read and listen to.</p>
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-          <figure class="rounded-3xl bg-white border border-peregrine-gold/30 p-5 sm:p-6 shadow-sm">
-            <img loading="lazy" decoding="async" width="500" height="444" src="/media/course-syllabus.webp" alt="The Spoken Emirati Arabic course page showing Module 1 with a video, a quiz and an assignment" class="w-full h-auto rounded-xl border border-slate-200" />
-            <figcaption class="mt-4">
-              <h3 class="font-serif text-xl font-bold text-peregrine-950">Spoken Arabic Course</h3>
-              <p class="text-sm text-slate-600 mt-1.5">8 modules with 10 videos, 8 quizzes and 8 assignments. Your progress is saved as you finish each lesson.</p>
-            </figcaption>
-          </figure>
-          <figure class="rounded-3xl bg-white border border-peregrine-gold/30 p-5 sm:p-6 shadow-sm">
-            <img loading="lazy" decoding="async" width="1200" height="858" src="/media/reader-dashboard.webp" alt="The Digital Reader dashboard showing the current lesson, a Continue Reading button, the lesson list and bookmarks" class="w-full h-auto rounded-xl border border-slate-200" />
-            <figcaption class="mt-4">
-              <h3 class="font-serif text-xl font-bold text-peregrine-950">Digital Reader</h3>
-              <p class="text-sm text-slate-600 mt-1.5">40 story lessons with 950 audio clips made with AI neural voices, English meanings and Fusha comparisons. It opens at the page where you stopped.</p>
-            </figcaption>
-          </figure>
-        </div>
-        <p class="mt-5 text-xs text-slate-500">Actual product screens, shown with a test account.</p>
-      </div>
-    </section>
-
-    <!-- 4. Actual LMS Video Demo (Lazy Click-to-Play) -->
-    <section id="video-demo" class="pa-section bg-peregrine-warmIvory" aria-labelledby="video-demo-title">
-      <div class="pa-container">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <div class="lg:col-span-5">
-            <span class="pa-eyebrow mb-3">Actual LMS Lesson Preview</span>
-            <h2 id="video-demo-title" class="text-2xl sm:text-4xl font-bold text-peregrine-950 font-serif tracking-tight leading-tight">
-              Watch Module 1: Greetings &amp; Self-Introduction
-            </h2>
-            <p class="text-sm sm:text-base text-slate-700 mt-3 leading-relaxed">
-              This is the real opening video lesson from the Spoken Emirati Arabic LMS course — explained clearly in Malayalam.
-            </p>
-            <ul class="mt-5 space-y-2 text-xs sm:text-sm text-slate-700">
-              <li class="flex items-start gap-2"><span class="text-peregrine-900 font-bold">✓</span><span>Actual lesson inside <strong>learn.peregrineacademy.in</strong></span></li>
-              <li class="flex items-start gap-2"><span class="text-peregrine-900 font-bold">✓</span><span>Followed by Module 1 Quiz &amp; Practical Assignment</span></li>
-              <li class="flex items-start gap-2"><span class="text-peregrine-900 font-bold">✓</span><span>Privacy-enhanced embed loads only when you click play</span></li>
-            </ul>
-            <div class="mt-6 flex flex-wrap gap-3">
-              <a data-buy-package href="/?product=bundle" class="min-h-[46px] px-5 py-2.5 rounded-xl bg-peregrine-900 hover:bg-peregrine-950 text-white text-xs sm:text-sm font-bold inline-flex items-center">
-                Unlock Full Course &amp; Reader &rarr;
-              </a>
-              <a href="https://youtu.be/m5r2bHq5ao4" target="_blank" rel="noopener noreferrer" class="min-h-[46px] px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold inline-flex items-center">
-                Open on YouTube ↗
-              </a>
+    <!-- 2. The flagship: what the Complete Package holds -->
+    <section id="programme" class="h27 h27-ivory" aria-labelledby="programme-title">
+      <div class="h27-in h27-pack">
+        <img class="h27-cover" loading="lazy" decoding="async" width="400" height="600" sizes="(min-width: 900px) 272px, 240px" src="/images/khaliji-front-cover-400.webp" srcset="/images/khaliji-front-cover-400.webp 400w, /images/khaliji-front-cover-800.webp 800w" alt="Cover of the Digital Reader, Khaliji Arabic Through Stories" />
+        <div>
+          <h2 id="programme-title" lang="ml">കോഴ്സിൽ പഠിക്കാം, റീഡറിൽ പരിശീലിക്കാം</h2>
+          <p class="h27-en">The Complete Package: learn it in the Course, practise it in the Reader.</p>
+          <div class="h27-parts mt-6">
+            <div>
+              <h3>Spoken Arabic Course</h3>
+              <p class="h27-ml" lang="ml">മലയാളത്തിൽ വിശദീകരിക്കുന്ന 10 വീഡിയോ ക്ലാസുകൾ. ഓരോ ആഴ്ചയും ഒരു ക്വിസും ഒരു അസൈൻമെന്റും.</p>
+              <p class="h27-en">10 video lessons explained in Malayalam, with a quiz and an assignment each week.</p>
+            </div>
+            <div>
+              <h3>Digital Reader</h3>
+              <p class="h27-ml" lang="ml">കേട്ടു വായിക്കാവുന്ന 40 ഗൾഫ് കഥകൾ. അറബി വായിക്കാൻ അറിയാവുന്നവർക്കുള്ളതാണ് റീഡർ.</p>
+              <p class="h27-en">40 Gulf stories to read and hear, for people who can read Arabic. 950 Emirati-dialect audio clips made with AI neural voices, English meanings and Fusha comparisons.</p>
             </div>
           </div>
-
-          <div class="lg:col-span-7">
-            <div id="pa-video-facade" class="relative w-full aspect-video rounded-3xl overflow-hidden bg-peregrine-950 border-2 border-peregrine-gold/40 shadow-2xl">
-              <button
-                type="button"
-                onclick="paLoadCourseDemo()"
-                aria-label="Play Module 1 video lesson: Greetings and Self-Introduction"
-                class="w-full h-full flex flex-col items-center justify-center gap-4 text-center px-6 bg-gradient-to-br from-peregrine-950 via-peregrine-900 to-black hover:from-peregrine-900 hover:to-peregrine-950 transition"
-              >
-                <span class="w-20 h-20 rounded-full bg-peregrine-goldLight text-peregrine-950 flex items-center justify-center shadow-2xl text-2xl pl-1">
-                  ▶
-                </span>
-                <div>
-                  <span class="block text-xs uppercase tracking-widest text-peregrine-goldLight font-bold">Spoken Emirati Arabic • Module 1</span>
-                  <span class="block text-lg sm:text-2xl font-serif font-bold text-white mt-1">Greetings &amp; Self-Introduction</span>
-                  <span class="block text-xs text-emerald-100/80 mt-1">Click to load the actual LMS preview video (taught in Malayalam)</span>
-                </div>
-              </button>
-            </div>
+          <div class="h27-facts">
+            <div><div class="h27-num">8-Week</div>
+              <div>Structured Arabic Course</div></div>
+            <div><div class="h27-num">10</div><div>Video lessons in Malayalam</div></div>
+            <div><div class="h27-num">40</div><div>Gulf stories</div></div>
+            <div><div class="h27-num">1 year</div><div>For both, no auto-renewal</div></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 5. Interactive Digital Reader Sample (Real Lesson 1 + Real Audio MP3s) -->
-    <section id="reader-sample" class="pa-section bg-peregrine-ivory" aria-labelledby="reader-sample-title">
-      <div class="pa-container">
-        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
-          <div class="max-w-2xl">
-            <span class="pa-eyebrow mb-3">Interactive Lesson 1 Sample</span>
-            <h2 id="reader-sample-title" class="text-2xl sm:text-4xl font-bold text-peregrine-950 font-serif tracking-tight">
-              Try the Digital Reader Before You Enroll
-            </h2>
-            <p class="text-sm sm:text-base text-slate-600 mt-2">
-              Tap play to hear authentic lines from <strong>Lesson 1: At the Diwaniya</strong> (using real Lesson 1 AI neural-voice clips from the Reader), toggle English meanings, or compare Khaliji with Formal Arabic (Fusha).
-            </p>
+    <!-- 3. Product finder: two taps, nothing is stored or sent -->
+    <section id="find" class="h27 h27-dark" aria-labelledby="find-title">
+      <div class="h27-in h27-find">
+        <div>
+          <h2 id="find-title" lang="ml">എനിക്ക് ഏതാണ് വേണ്ടത്?</h2>
+          <p class="h27-en">Which one is right for me? Two questions, no sign-up.</p>
+        </div>
+        <div>
+          <fieldset class="h27-q" id="find-q1">
+            <legend><span lang="ml">അറബി വായിക്കാൻ അറിയാമോ?</span><small>Can you read Arabic?</small></legend>
+            <div class="h27-opts">
+              <button type="button" aria-pressed="false" data-next="yes"><span lang="ml">അറിയാം</span><small>Yes, I can</small></button>
+              <button type="button" aria-pressed="false" data-next="no"><span lang="ml">ഇല്ല</span><small>Not yet</small></button>
+            </div>
+          </fieldset>
+          <fieldset class="h27-q hidden mt-8" id="find-yes">
+            <legend tabindex="-1"><span lang="ml">മലയാളത്തിലുള്ള വീഡിയോ ക്ലാസുകൾ കൂടി വേണോ?</span><small>Do you also want video lessons in Malayalam?</small></legend>
+            <div class="h27-opts">
+              <button type="button" aria-pressed="false" data-result="bundle"><span lang="ml">വേണം</span><small>Yes, both</small></button>
+              <button type="button" aria-pressed="false" data-result="reader"><span lang="ml">വേണ്ട, കഥകൾ മതി</span><small>No, the stories are enough</small></button>
+            </div>
+          </fieldset>
+          <fieldset class="h27-q hidden mt-8" id="find-no">
+            <legend tabindex="-1"><span lang="ml">ഈ വർഷം അറബി വായനയും പഠിക്കാൻ ഉദ്ദേശിക്കുന്നുണ്ടോ?</span><small>Do you plan to learn to read Arabic this year too?</small></legend>
+            <div class="h27-opts">
+              <button type="button" aria-pressed="false" data-result="later"><span lang="ml">ഉണ്ട്</span><small>Yes, I do</small></button>
+              <button type="button" aria-pressed="false" data-result="course"><span lang="ml">ഇല്ല, സംസാരം മതി</span><small>No, speaking is enough</small></button>
+            </div>
+          </fieldset>
+          <div class="mt-8" id="find-results" aria-live="polite">
+          <div id="find-bundle" class="h27-res hidden">
+            <h3 lang="ml">കംപ്ലീറ്റ് പാക്കേജ്</h3>
+            <p class="h27-ml" lang="ml">ക്ലാസുകൾ മലയാളത്തിൽ കാണാം, അതേ വിഷയങ്ങൾ കഥകളിലൂടെ വായിച്ചും കേട്ടും പരിശീലിക്കാം.</p>
+            <p class="h27-en">Watch the lessons in Malayalam, then practise by reading and listening to the stories.</p>
+            <a data-buy-package href="/?product=bundle" class="h27-btn">Complete Package, <span data-live-price="SKU_BUNDLE_ALL_IN_ONE">₹1,799</span></a>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" id="toggle-en-btn" aria-pressed="true" onclick="paToggleSampleLayer('en')" class="pa-gloss-chip">English Meaning</button>
-            <button type="button" id="toggle-fusha-btn" aria-pressed="false" onclick="paToggleSampleLayer('fusha')" class="pa-gloss-chip">Compare with Fusha</button>
+          <div id="find-later" class="h27-res hidden">
+            <h3 lang="ml">കംപ്ലീറ്റ് പാക്കേജ്</h3>
+            <p class="h27-ml" lang="ml">കോഴ്സിൽ തുടങ്ങാം. അറബി വായിക്കാൻ പഠിച്ച ശേഷം റീഡർ തുറക്കാം. രണ്ടിനും ഒരേ ദിവസം മുതൽ ഒരു വർഷമാണ് കാലാവധി.</p>
+            <p class="h27-en">Start with the Course and open the Reader once you can read Arabic. Both run for one year from the same day, so choose the Course alone if you are unsure.</p>
+            <a data-buy-package href="/?product=bundle" class="h27-btn">Complete Package, <span data-live-price="SKU_BUNDLE_ALL_IN_ONE">₹1,799</span></a>
+          </div>
+          <div id="find-course" class="h27-res hidden">
+            <h3 lang="ml">സ്പോക്കൺ അറബിക് കോഴ്സ്</h3>
+            <p class="h27-ml" lang="ml">ഒന്നുമറിയാത്തവർക്കും തുടങ്ങാം. എല്ലാം മലയാളത്തിൽ വിശദീകരിക്കുന്നു.</p>
+            <p class="h27-en">You can start from zero. Everything is explained in Malayalam.</p>
+            <a href="/?product=course" class="h27-btn">Spoken Arabic Course, <span data-live-price="SKU_LMS_SPOKEN_ARABIC">₹1,499</span></a>
+          </div>
+          <div id="find-reader" class="h27-res hidden">
+            <h3 lang="ml">ഡിജിറ്റൽ റീഡർ</h3>
+            <p class="h27-ml" lang="ml">ഫുസ്ഹ അറിയാവുന്നവർക്ക് ഗൾഫ് സംസാരരീതി കഥകളിലൂടെ പരിചയപ്പെടാം.</p>
+            <p class="h27-en">If you know Fusha, meet everyday Gulf speech through stories. Notes are in English and Arabic.</p>
+            <a href="/?product=reader" class="h27-btn">Digital Reader, <span data-live-price="SKU_BOOK_KHALIJI_STORIES">₹499</span></a>
+          </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Try it: the real first lesson, then real lines from the Reader -->
+    <section id="video-demo" class="h27 h27-white" aria-labelledby="video-demo-title">
+      <div class="h27-in">
+        <h2 id="video-demo-title" lang="ml">പണമടയ്ക്കും മുമ്പ് കണ്ടും കേട്ടും നോക്കാം</h2>
+        <p class="h27-en">See and hear it before you pay.</p>
+        <div class="h27-try">
+          <div id="pa-video-facade" class="h27-video">
+            <button type="button" onclick="paLoadCourseDemo()"><i aria-hidden="true"></i><b lang="ar" dir="rtl" aria-hidden="true">السلام عليكم</b><span>Module 1: Greetings &amp; Self-Introduction</span><small>Play the real first lesson, in Malayalam</small></button>
+          </div>
+          <div>
+            <h3 lang="ml">കോഴ്സിലെ ആദ്യ ക്ലാസ്</h3>
+            <p class="h27-ml mt-2" lang="ml">പണമടച്ച വിദ്യാർത്ഥികൾ കാണുന്ന അതേ ക്ലാസാണിത്.</p>
+            <p class="h27-en mt-1">The same first lesson that paying students see. It loads from YouTube only when you press play.</p>
+            <a href="https://youtu.be/m5r2bHq5ao4" target="_blank" rel="noopener noreferrer" class="h27-link mt-2">Open it on YouTube</a>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <!-- Interactive Dialogue Lines -->
-          <div class="lg:col-span-8 space-y-3" id="pa-sample-dialogue">
+        <div class="h27-sample" id="reader-sample">
+          <div>
+            <h3 lang="ml">റീഡറിലെ ആദ്യ കഥ</h3>
+            <p class="h27-ml mt-2" lang="ml">ദീവാനിയയിൽ വൈകിയെത്തുന്ന റാഷിദ്. ഓരോ വരിയും കേട്ടു നോക്കൂ.</p>
+            <p class="h27-en mt-1">Rashid arrives late at the diwaniya. Lines from Lesson 1, spoken by AI neural voices.</p>
+            <div class="h27-toggles">
+              <button type="button" id="toggle-en-btn" aria-pressed="true" onclick="paToggleSampleLayer('en')" class="pa-gloss-chip">English</button>
+              <button type="button" id="toggle-fusha-btn" aria-pressed="false" onclick="paToggleSampleLayer('fusha')" class="pa-gloss-chip">Fusha <span lang="ar">الفصحى</span></button>
+            </div>
+            <a href="https://arabic.peregrineacademy.in/sample" target="_blank" rel="noopener noreferrer" class="h27-link">Open the full free sample</a>
+            <figure class="h27-shot"><img loading="lazy" decoding="async" width="830" height="415" src="/media/reader-continue.webp" alt="The Reader home screen: Lesson 4, page 21 of 156, with a Continue Reading button" /><figcaption>The Reader opens at the page where you stopped. Real screen, test account.</figcaption></figure>
+          </div>
+          <div id="pa-sample-dialogue">
             <div class="pa-sample-line flex items-start gap-3" data-sample-line="1">
               <button type="button" class="pa-play-btn" aria-label="Play line 1" onclick="paPlaySample(this, '/audio/sample/l01_b_story_01.mp3')">▶</button>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2 mb-1">
-                  <span class="text-xs font-bold uppercase tracking-wider text-peregrine-900">Nasser (ناصر)</span>
-                  <span class="text-[11px] font-mono text-slate-500">Clip 1/6</span>
+                  <span class="text-sm font-bold text-peregrine-900">Nasser (ناصر)</span>
+                  <span class="text-xs text-slate-600">Clip 1/6</span>
                 </div>
-                <p class="font-arabic text-lg sm:text-xl font-bold text-peregrine-950 text-right leading-relaxed" dir="rtl" lang="ar">يا هلا والله! وينك يا راشد؟ تأخرت علينا.</p>
-                <p data-layer="en" class="text-xs sm:text-sm text-slate-700 mt-1.5">Hey, welcome! Where have you been, Rashid? You're late on us.</p>
-                <p data-layer="fusha" class="hidden text-xs text-peregrine-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 mt-1.5" dir="rtl" lang="ar"><strong>الفصحى:</strong> أهلاً بك! أين أنت يا راشد؟ لقد تأخرت علينا.</p>
+                <p class="text-peregrine-950" dir="rtl" lang="ar">يا هلا والله! وينك يا راشد؟ تأخرت علينا.</p>
+                <p data-layer="en" class="text-sm text-slate-700 mt-1.5">Hey, welcome! Where have you been, Rashid? You're late on us.</p>
+                <p data-layer="fusha" class="hidden text-base text-right text-peregrine-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 mt-1.5" dir="rtl" lang="ar"><strong>الفصحى:</strong> أهلاً بك! أين أنت يا راشد؟ لقد تأخرت علينا.</p>
               </div>
             </div>
-
             <div class="pa-sample-line flex items-start gap-3" data-sample-line="2">
               <button type="button" class="pa-play-btn" aria-label="Play line 2" onclick="paPlaySample(this, '/audio/sample/l01_b_story_02.mp3')">▶</button>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2 mb-1">
-                  <span class="text-xs font-bold uppercase tracking-wider text-peregrine-goldDark">Rashid (راشد)</span>
-                  <span class="text-[11px] font-mono text-slate-500">Clip 2/6</span>
+                  <span class="text-sm font-bold text-peregrine-navyMuted">Rashid (راشد)</span>
+                  <span class="text-xs text-slate-600">Clip 2/6</span>
                 </div>
-                <p class="font-arabic text-lg sm:text-xl font-bold text-peregrine-950 text-right leading-relaxed" dir="rtl" lang="ar">والله سامحوني، الزحمة ذبحتني. من يوم طلعت وأنا واقف بالشارع.</p>
-                <p data-layer="en" class="text-xs sm:text-sm text-slate-700 mt-1.5">Honestly forgive me, the traffic killed me. Since I left, I've been stuck on the road.</p>
-                <p data-layer="fusha" class="hidden text-xs text-peregrine-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 mt-1.5" dir="rtl" lang="ar"><strong>الفصحى:</strong> اعذروني، لقد أتعبني الازدحام منذ أن خرجت وأنا متوقف في الطريق.</p>
+                <p class="text-peregrine-950" dir="rtl" lang="ar">والله سامحوني، الزحمة ذبحتني. من يوم طلعت وأنا واقف بالشارع.</p>
+                <p data-layer="en" class="text-sm text-slate-700 mt-1.5">Honestly forgive me, the traffic killed me. Since I left, I've been stuck on the road.</p>
+                <p data-layer="fusha" class="hidden text-base text-right text-peregrine-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 mt-1.5" dir="rtl" lang="ar"><strong>الفصحى:</strong> اعذروني، لقد أتعبني الازدحام منذ أن خرجت وأنا متوقف في الطريق.</p>
               </div>
             </div>
-
             <div class="pa-sample-line flex items-start gap-3" data-sample-line="3">
               <button type="button" class="pa-play-btn" aria-label="Play line 3" onclick="paPlaySample(this, '/audio/sample/l01_b_story_03.mp3')">▶</button>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2 mb-1">
-                  <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Khalid (خالد)</span>
-                  <span class="text-[11px] font-mono text-slate-500">Clip 3/6</span>
+                  <span class="text-sm font-bold text-slate-700">Khalid (خالد)</span>
+                  <span class="text-xs text-slate-600">Clip 3/6</span>
                 </div>
-                <p class="font-arabic text-lg sm:text-xl font-bold text-peregrine-950 text-right leading-relaxed" dir="rtl" lang="ar">إييه، دايم عندك عذر!</p>
-                <p data-layer="en" class="text-xs sm:text-sm text-slate-700 mt-1.5">Yeah right, you always have an excuse!</p>
-                <p data-layer="fusha" class="hidden text-xs text-peregrine-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 mt-1.5" dir="rtl" lang="ar"><strong>الفصحى:</strong> نعم، دائماً لديك عذر!</p>
+                <p class="text-peregrine-950" dir="rtl" lang="ar">إييه، دايم عندك عذر!</p>
+                <p data-layer="en" class="text-sm text-slate-700 mt-1.5">Yeah right, you always have an excuse!</p>
+                <p data-layer="fusha" class="hidden text-base text-right text-peregrine-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 mt-1.5" dir="rtl" lang="ar"><strong>الفصحى:</strong> نعم، دائماً لديك عذر!</p>
               </div>
             </div>
-
+            <details class="h27-more"><summary class="h27-link mt-3">Show 3 more lines</summary>
             <div class="pa-sample-line flex items-start gap-3" data-sample-line="4">
               <button type="button" class="pa-play-btn" aria-label="Play line 4" onclick="paPlaySample(this, '/audio/sample/l01_b_story_04.mp3')">▶</button>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2 mb-1">
-                  <span class="text-xs font-bold uppercase tracking-wider text-peregrine-goldDark">Rashid (راشد)</span>
-                  <span class="text-[11px] font-mono text-slate-500">Clip 4/6</span>
+                  <span class="text-sm font-bold text-peregrine-navyMuted">Rashid (راشد)</span>
+                  <span class="text-xs text-slate-600">Clip 4/6</span>
                 </div>
-                <p class="font-arabic text-lg sm:text-xl font-bold text-peregrine-950 text-right leading-relaxed" dir="rtl" lang="ar">لا والله، هالمرة صدق. حتى جوالي فصل، وما قدرت أتصل عليكم.</p>
-                <p data-layer="en" class="text-xs sm:text-sm text-slate-700 mt-1.5">No seriously, this time it's true. Even my phone died, and I couldn't call you guys.</p>
-                <p data-layer="fusha" class="hidden text-xs text-peregrine-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 mt-1.5" dir="rtl" lang="ar"><strong>الفصحى:</strong> لا والله، هذه المرة حقاً. حتى هاتفي انطفأ ولم أستطع الاتصال بكم.</p>
+                <p class="text-peregrine-950" dir="rtl" lang="ar">لا والله، هالمرة صدق. حتى جوالي فصل، وما قدرت أتصل عليكم.</p>
+                <p data-layer="en" class="text-sm text-slate-700 mt-1.5">No seriously, this time it's true. Even my phone died, and I couldn't call you guys.</p>
+                <p data-layer="fusha" class="hidden text-base text-right text-peregrine-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 mt-1.5" dir="rtl" lang="ar"><strong>الفصحى:</strong> لا والله، هذه المرة حقاً. حتى هاتفي انطفأ ولم أستطع الاتصال بكم.</p>
               </div>
             </div>
-
             <div class="pa-sample-line flex items-start gap-3" data-sample-line="5">
               <button type="button" class="pa-play-btn" aria-label="Play line 5" onclick="paPlaySample(this, '/audio/sample/l01_b_story_05.mp3')">▶</button>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2 mb-1">
-                  <span class="text-xs font-bold uppercase tracking-wider text-peregrine-900">Nasser (ناصر)</span>
-                  <span class="text-[11px] font-mono text-slate-500">Clip 5/6</span>
+                  <span class="text-sm font-bold text-peregrine-900">Nasser (ناصر)</span>
+                  <span class="text-xs text-slate-600">Clip 5/6</span>
                 </div>
-                <p class="font-arabic text-lg sm:text-xl font-bold text-peregrine-950 text-right leading-relaxed" dir="rtl" lang="ar">عاد الحين عرفت إنك تأخرت؟</p>
-                <p data-layer="en" class="text-xs sm:text-sm text-slate-700 mt-1.5">So only now you realized you're late?</p>
-                <p data-layer="fusha" class="hidden text-xs text-peregrine-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 mt-1.5" dir="rtl" lang="ar"><strong>الفصحى:</strong> إذن الآن فقط أدركت أنك تأخرت؟</p>
+                <p class="text-peregrine-950" dir="rtl" lang="ar">عاد الحين عرفت إنك تأخرت؟</p>
+                <p data-layer="en" class="text-sm text-slate-700 mt-1.5">So only now you realized you're late?</p>
+                <p data-layer="fusha" class="hidden text-base text-right text-peregrine-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 mt-1.5" dir="rtl" lang="ar"><strong>الفصحى:</strong> إذن الآن فقط أدركت أنك تأخرت؟</p>
               </div>
             </div>
-
             <div class="pa-sample-line flex items-start gap-3" data-sample-line="6">
               <button type="button" class="pa-play-btn" aria-label="Play line 6" onclick="paPlaySample(this, '/audio/sample/l01_b_story_06.mp3')">▶</button>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2 mb-1">
-                  <span class="text-xs font-bold uppercase tracking-wider text-peregrine-goldDark">Rashid (راشد)</span>
-                  <span class="text-[11px] font-mono text-slate-500">Clip 6/6</span>
+                  <span class="text-sm font-bold text-peregrine-navyMuted">Rashid (راشد)</span>
+                  <span class="text-xs text-slate-600">Clip 6/6</span>
                 </div>
-                <p class="font-arabic text-lg sm:text-xl font-bold text-peregrine-950 text-right leading-relaxed" dir="rtl" lang="ar">وش أسوي؟ قلت أوصل بسرعة، بس الطريق كان زحمة بشكل مو طبيعي.</p>
-                <p data-layer="en" class="text-xs sm:text-sm text-slate-700 mt-1.5">What can I do? I thought I'd arrive quickly, but the road was unusually jammed.</p>
-                <p data-layer="fusha" class="hidden text-xs text-peregrine-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 mt-1.5" dir="rtl" lang="ar"><strong>الفصحى:</strong> ماذا أفعل؟ قلت سأصل بسرعة، لكن الطريق كان مزدحماً بشكل غير طبيعي.</p>
+                <p class="text-peregrine-950" dir="rtl" lang="ar">وش أسوي؟ قلت أوصل بسرعة، بس الطريق كان زحمة بشكل مو طبيعي.</p>
+                <p data-layer="en" class="text-sm text-slate-700 mt-1.5">What can I do? I thought I'd arrive quickly, but the road was unusually jammed.</p>
+                <p data-layer="fusha" class="hidden text-base text-right text-peregrine-900 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-1.5 mt-1.5" dir="rtl" lang="ar"><strong>الفصحى:</strong> ماذا أفعل؟ قلت سأصل بسرعة، لكن الطريق كان مزدحماً بشكل غير طبيعي.</p>
               </div>
             </div>
-          </div>
-
-          <!-- Interactive Tap-a-Word Glossary Card -->
-          <aside class="lg:col-span-4 bg-white rounded-3xl border border-peregrine-gold/40 p-5 sm:p-6 shadow-sm">
-            <h3 class="font-serif text-lg font-bold text-peregrine-950">Tap a Gulf Word</h3>
-            <p class="text-xs text-slate-600 mt-1 mb-4">Compare everyday spoken phrasing with formal Fusha equivalents from Lesson 1.</p>
-
-            <div class="flex flex-wrap gap-2 mb-4" role="group" aria-label="Sample vocabulary words">
-              <button type="button" class="pa-gloss-chip font-arabic" aria-pressed="true" onclick="paSelectGloss(this, 'وينك؟', 'Where are you? / Where have you been?', 'أين أنت؟', 'Used constantly in Gulf greetings and phone calls.')">وينك؟</button>
-              <button type="button" class="pa-gloss-chip font-arabic" aria-pressed="false" onclick="paSelectGloss(this, 'الزحمة', 'Traffic / congestion', 'الازدحام', 'High-frequency everyday word across UAE cities.')">الزحمة</button>
-              <button type="button" class="pa-gloss-chip font-arabic" aria-pressed="false" onclick="paSelectGloss(this, 'هالمرة', 'This time', 'هذه المرة', 'Gulf contraction هالـ combines هذا/هذه + الـ.')">هالمرة</button>
-              <button type="button" class="pa-gloss-chip font-arabic" aria-pressed="false" onclick="paSelectGloss(this, 'الحين', 'Now', 'الآن', 'Core marker for present time in Gulf speech.')">الحين</button>
-              <button type="button" class="pa-gloss-chip font-arabic" aria-pressed="false" onclick="paSelectGloss(this, 'فصل', 'Switched off / battery died', 'انطفأ', 'Natural idiom for phones or power cutting out.')">فصل</button>
-            </div>
-
-            <div id="pa-gloss-detail" class="rounded-2xl bg-peregrine-warmIvory border border-peregrine-gold/30 p-4 text-sm">
-              <div class="flex items-baseline justify-between gap-2 mb-1">
-                <span id="gloss-ar" class="font-arabic text-xl font-bold text-peregrine-950" dir="rtl">وينك؟</span>
-                <span id="gloss-fu" class="font-arabic text-xs text-peregrine-900 font-semibold" dir="rtl">الفصحى: أين أنت؟</span>
-              </div>
-              <p id="gloss-en" class="font-bold text-slate-900">Where are you? / Where have you been?</p>
-              <p id="gloss-note" class="text-xs text-slate-600 mt-1">Used constantly in Gulf greetings and phone calls.</p>
-            </div>
-
-            <p class="text-[11px] text-slate-500 mt-4 leading-relaxed">
-              Full Reader includes 40 lessons and 950 audio clips (950 Emirati-dialect audio clips using AI neural voices).
-            </p>
-            <a href="https://arabic.peregrineacademy.in/sample" target="_blank" rel="noopener noreferrer" class="mt-3 min-h-[44px] w-full px-4 py-2.5 rounded-xl bg-peregrine-900 hover:bg-peregrine-950 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center">
-              Open Full Free Reader Sample ↗
-            </a>
-          </aside>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. Clear Course Objectives -->
-    <section id="outcomes" class="pa-section bg-white" aria-labelledby="objectives-title">
-      <div class="pa-container">
-        <div class="max-w-2xl mb-10">
-          <span class="pa-eyebrow mb-3">What you will practise</span>
-          <h2 id="objectives-title" class="text-2xl sm:text-4xl font-bold text-peregrine-950 font-serif tracking-tight">
-            Arabic for everyday situations in the Gulf
-          </h2>
-          <p class="text-sm sm:text-base text-slate-600 mt-3">
-            Each module works on one situation. How far you get depends on your own practice.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <div class="rounded-2xl bg-peregrine-ivory border border-peregrine-gold/25 p-5">
-            <span class="inline-flex w-9 h-9 rounded-xl bg-peregrine-900 text-peregrine-goldLight font-mono font-bold text-sm items-center justify-center mb-3">01</span>
-            <h3 class="font-bold text-peregrine-950 mb-1.5">Greet &amp; Build Rapport</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Respond to Emirati greetings, introductions, and hospitality phrases at work and in social gatherings.</p>
-          </div>
-          <div class="rounded-2xl bg-peregrine-ivory border border-peregrine-gold/25 p-5">
-            <span class="inline-flex w-9 h-9 rounded-xl bg-peregrine-900 text-peregrine-goldLight font-mono font-bold text-sm items-center justify-center mb-3">02</span>
-            <h3 class="font-bold text-peregrine-950 mb-1.5">Handle Daily Situations</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Order food, ask directions, discuss prices, tell time, read calendars, and ask about sizes and prices when shopping.</p>
-          </div>
-          <div class="rounded-2xl bg-peregrine-ivory border border-peregrine-gold/25 p-5">
-            <span class="inline-flex w-9 h-9 rounded-xl bg-peregrine-900 text-peregrine-goldLight font-mono font-bold text-sm items-center justify-center mb-3">03</span>
-            <h3 class="font-bold text-peregrine-950 mb-1.5">Compare Fusha and dialect</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">See side-by-side Khaliji vs. Formal Arabic vocabulary to connect what you already read with what you hear.</p>
-          </div>
-          <div class="rounded-2xl bg-peregrine-ivory border border-peregrine-gold/25 p-5">
-            <span class="inline-flex w-9 h-9 rounded-xl bg-peregrine-900 text-peregrine-goldLight font-mono font-bold text-sm items-center justify-center mb-3">04</span>
-            <h3 class="font-bold text-peregrine-950 mb-1.5">Check your progress</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Reinforce every week with graded MCQ quizzes, assignments, and repeatable listening clips.</p>
+            </details>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 6. The eight-week curriculum -->
-    <section id="curriculum-roadmap" class="pa-section bg-white" aria-labelledby="roadmap-title">
-      <div class="pa-container">
-        <div class="max-w-2xl mb-8">
-          <span class="pa-eyebrow mb-3">8-Week LMS Syllabus</span>
-          <h2 id="roadmap-title" class="text-2xl sm:text-4xl font-bold text-peregrine-950 font-serif tracking-tight">
-            The eight-week curriculum
-          </h2>
-          <p class="text-sm sm:text-base text-slate-600 mt-2">
-            8 modules • 26 learning activities (10 video lessons, 8 MCQ quizzes, 8 assignments) • Taught in Malayalam • Study at your own pace for one year.
-          </p>
+    <!-- 5. The eight-week curriculum -->
+    <section id="curriculum-roadmap" class="h27 h27-ivory" aria-labelledby="roadmap-title">
+      <div class="h27-in">
+        <h2 id="roadmap-title" lang="ml">8 ആഴ്ച, 8 വിഷയങ്ങൾ</h2>
+        <p class="h27-en">Eight weeks, eight topics: 10 video lessons, 8 quizzes and 8 assignments. Go at your own pace for one year.</p>
+        <div class="h27-weeks">
+          <details><summary><b>1</b><span lang="ml">ആശംസകൾ, സ്വയം പരിചയപ്പെടുത്തൽ<small lang="en">Greetings &amp; Self-Introduction</small></span></summary><p>Introduce yourself, answer UAE greetings and get through a first meeting.</p><p>1 video, 1 quiz, 1 assignment</p></details>
+          <details><summary><b>2</b><span lang="ml">അക്കങ്ങൾ, സമയം, കലണ്ടർ<small lang="en">Numbers, Time &amp; Calendar</small></span></summary><p>Talk about schedules, appointments, dates, prices and shift timings.</p><p>3 videos, 1 quiz, 1 assignment</p></details>
+          <details><summary><b>3</b><span lang="ml">ഭക്ഷണം, റെസ്റ്റോറന്റ്<small lang="en">Food &amp; Restaurants</small></span></summary><p>Order politely, ask about ingredients and ask for the bill.</p><p>1 video, 1 quiz, 1 assignment</p></details>
+          <details><summary><b>4</b><span lang="ml">വഴി ചോദിക്കൽ, യാത്ര<small lang="en">Directions &amp; Transportation</small></span></summary><p>Ask for and give directions, and talk to taxi drivers.</p><p>1 video, 1 quiz, 1 assignment</p></details>
+          <details><summary><b>5</b><span lang="ml">കുടുംബം, ജോലി<small lang="en">Family &amp; Professions</small></span></summary><p>Describe your family, your job and the people you work with.</p><p>1 video, 1 quiz, 1 assignment</p></details>
+          <details><summary><b>6</b><span lang="ml">വസ്ത്രം, നിറം, ഷോപ്പിംഗ്<small lang="en">Clothes, Colours &amp; Shopping</small></span></summary><p>Ask for sizes, colours and alternatives in shops and markets.</p><p>1 video, 1 quiz, 1 assignment</p></details>
+          <details><summary><b>7</b><span lang="ml">അടിസ്ഥാന വ്യാകരണം<small lang="en">Basic Grammar</small></span></summary><p>Build sentences with pronouns, questions and negation as used in Gulf speech.</p><p>1 video, 1 quiz, 1 assignment</p></details>
+          <details><summary><b>8</b><span lang="ml">ഇമാറാത്തി സംസ്കാരം, സംഭാഷണ ശൈലി<small lang="en">Emirati Culture &amp; Social Expressions</small></span></summary><p>Learn respectful forms of address and how to respond to hospitality.</p><p>1 video, 1 quiz, 1 assignment</p></details>
         </div>
-
-        <div class="pa-accordion grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          <details open>
-            <summary>
-              <span class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-peregrine-900 text-peregrine-goldLight font-mono text-xs font-bold inline-flex items-center justify-center">W1</span><span>Module 1: Greetings &amp; Self-Introduction</span></span>
-              <span class="pa-chev" aria-hidden="true">+</span>
-            </summary>
-            <div class="pa-acc-body text-xs sm:text-sm text-slate-600 space-y-1.5">
-              <p><strong>Included:</strong> 1 video lesson, 1 MCQ quiz, 1 assignment.</p>
-              <p>Introduce yourself, respond to customary UAE greetings, and navigate first meetings in Malayalam-explained lessons.</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>
-              <span class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-peregrine-900 text-peregrine-goldLight font-mono text-xs font-bold inline-flex items-center justify-center">W2</span><span>Module 2: Numbers, Time &amp; Calendar</span></span>
-              <span class="pa-chev" aria-hidden="true">+</span>
-            </summary>
-            <div class="pa-acc-body text-xs sm:text-sm text-slate-600 space-y-1.5">
-              <p><strong>Included:</strong> 3 video lessons (Numbers, Times, Calendar), 1 MCQ quiz, 1 assignment.</p>
-              <p>Handle schedules, appointments, dates, prices, and shift timings clearly in spoken Emirati Arabic.</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>
-              <span class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-peregrine-900 text-peregrine-goldLight font-mono text-xs font-bold inline-flex items-center justify-center">W3</span><span>Module 3: Food &amp; Restaurants</span></span>
-              <span class="pa-chev" aria-hidden="true">+</span>
-            </summary>
-            <div class="pa-acc-body text-xs sm:text-sm text-slate-600 space-y-1.5">
-              <p><strong>Included:</strong> 1 video lesson, 1 MCQ quiz, 1 assignment.</p>
-              <p>Order meals politely, ask about ingredients, request the bill, and converse in cafés and hospitality settings.</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>
-              <span class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-peregrine-900 text-peregrine-goldLight font-mono text-xs font-bold inline-flex items-center justify-center">W4</span><span>Module 4: Directions &amp; Transportation</span></span>
-              <span class="pa-chev" aria-hidden="true">+</span>
-            </summary>
-            <div class="pa-acc-body text-xs sm:text-sm text-slate-600 space-y-1.5">
-              <p><strong>Included:</strong> 1 video lesson, 1 MCQ quiz, 1 assignment.</p>
-              <p>Ask for and give street directions, talk to taxi drivers, and describe commutes across Gulf cities.</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>
-              <span class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-peregrine-900 text-peregrine-goldLight font-mono text-xs font-bold inline-flex items-center justify-center">W5</span><span>Module 5: Family &amp; Professions</span></span>
-              <span class="pa-chev" aria-hidden="true">+</span>
-            </summary>
-            <div class="pa-acc-body text-xs sm:text-sm text-slate-600 space-y-1.5">
-              <p><strong>Included:</strong> 1 video lesson, 1 MCQ quiz, 1 assignment.</p>
-              <p>Describe your family, workplace role, colleagues, and everyday responsibilities.</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>
-              <span class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-peregrine-900 text-peregrine-goldLight font-mono text-xs font-bold inline-flex items-center justify-center">W6</span><span>Module 6: Clothes, Colours &amp; Shopping</span></span>
-              <span class="pa-chev" aria-hidden="true">+</span>
-            </summary>
-            <div class="pa-acc-body text-xs sm:text-sm text-slate-600 space-y-1.5">
-              <p><strong>Included:</strong> 1 video lesson, 1 MCQ quiz, 1 assignment.</p>
-              <p>Ask for sizes, colours, alternatives, and negotiate everyday purchases politely in shops and markets.</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>
-              <span class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-peregrine-900 text-peregrine-goldLight font-mono text-xs font-bold inline-flex items-center justify-center">W7</span><span>Module 7: Basic Grammar</span></span>
-              <span class="pa-chev" aria-hidden="true">+</span>
-            </summary>
-            <div class="pa-acc-body text-xs sm:text-sm text-slate-600 space-y-1.5">
-              <p><strong>Included:</strong> 1 video lesson, 1 MCQ quiz, 1 assignment.</p>
-              <p>Build practical sentence patterns, pronouns, questions, and negation used in real Gulf speech.</p>
-            </div>
-          </details>
-
-          <details>
-            <summary>
-              <span class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-peregrine-900 text-peregrine-goldLight font-mono text-xs font-bold inline-flex items-center justify-center">W8</span><span>Module 8: Emirati Culture &amp; Social Expressions</span></span>
-              <span class="pa-chev" aria-hidden="true">+</span>
-            </summary>
-            <div class="pa-acc-body text-xs sm:text-sm text-slate-600 space-y-1.5">
-              <p><strong>Included:</strong> 1 video lesson, 1 MCQ quiz, 1 assignment.</p>
-              <p>Learn etiquette, respectful forms of address, hospitality responses, and cultural expressions across the UAE.</p>
-            </div>
-          </details>
-        </div>
-
-        <p class="mt-6 text-xs text-slate-500">
-          Note: This is an independent digital language course and does not itself award academic credit or accreditation. Institutions make their own adoption and credit decisions.
-        </p>
+        <p class="h27-en mt-6">This is an independent online language course. It does not award academic credit or accreditation, and how far you get depends on your own practice.</p>
       </div>
     </section>
 
-    <!-- 7. Who should enrol -->
-    <section id="who" class="pa-section bg-peregrine-warmIvory" aria-labelledby="who-title">
-      <div class="pa-container">
-        <div class="max-w-2xl mb-8">
-          <span class="pa-eyebrow mb-3">Who should enrol</span>
-          <h2 id="who-title" class="text-2xl sm:text-4xl font-bold text-peregrine-950 font-serif tracking-tight">For Malayalam speakers who need Gulf Arabic</h2>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div class="rounded-2xl bg-white border border-peregrine-gold/30 p-6">
-            <h3 class="font-serif font-bold text-lg text-peregrine-950 mb-2">Working in the Gulf, or planning to</h3>
-            <p class="text-sm text-slate-600 leading-relaxed">You want the Arabic used in shops, taxis, offices and homes in the UAE.</p>
-          </div>
-          <div class="rounded-2xl bg-white border border-peregrine-gold/30 p-6">
-            <h3 class="font-serif font-bold text-lg text-peregrine-950 mb-2">Starting from zero</h3>
-            <p class="text-sm text-slate-600 leading-relaxed">The Course is explained in Malayalam, so you do not need any Arabic to begin.</p>
-          </div>
-          <div class="rounded-2xl bg-white border border-peregrine-gold/30 p-6">
-            <h3 class="font-serif font-bold text-lg text-peregrine-950 mb-2">Already reading Arabic</h3>
-            <p class="text-sm text-slate-600 leading-relaxed">Students and teachers of Fusha can use the Reader to compare it with everyday Gulf speech. The Reader's notes are in English and Arabic.</p>
-          </div>
+    <!-- 6. Founder. Add other instructors here only with their consent, real name and photo. -->
+    <section id="founder" class="h27 h27-navy" aria-labelledby="founder-title">
+      <div class="h27-in h27-founder">
+        <img loading="lazy" decoding="async" width="268" height="268" src="/images/academy-seal-square.webp" alt="Seal of Peregrine Academy" />
+        <div>
+          <h2 id="founder-title"><span lang="ml">ഡോ. മുഹമ്മദ് സ്വാലിഹ് ടി.</span></h2>
+          <p class="h27-en">Dr. Muhammed Swalih T, founder and academic director</p>
+          <p class="h27-ml mt-4" lang="ml">പാഠ്യപദ്ധതിയും കഥകളും തയ്യാറാക്കിയത് ഡോ. സ്വാലിഹാണ്. സ്കൂളിലും കോളേജിലും പഠിച്ച അറബിയെ ഗൾഫിൽ സംസാരിക്കുന്ന അറബിയുമായി ബന്ധിപ്പിക്കുകയാണ് ലക്ഷ്യം.</p>
+          <p class="h27-en mt-2">He wrote and directs the curriculum and the stories. They connect the Arabic taught in schools and colleges with the Arabic spoken in the UAE and the wider Gulf.</p>
+          <ul>
+            <li>PhD in Arabic, The English and Foreign Languages University (EFLU), Hyderabad</li>
+            <li>Assistant Professor of Arabic, MES Kalladi College (Autonomous), Mannarkkad, Kerala</li>
+          </ul>
         </div>
       </div>
     </section>
 
-    <!-- 7. Founder & Academic Direction Profile -->
-    <section id="founder" class="pa-section bg-peregrine-navy text-white" aria-labelledby="founder-title">
-      <div class="pa-container">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div class="lg:col-span-4 flex justify-center">
-            <div class="w-full max-w-xs rounded-3xl bg-white/5 border border-peregrine-gold/40 p-6 text-center">
-              <img decoding="async" loading="lazy" width="480" height="268" src="/images/peregrine-academy-seal-480.webp" alt="Peregrine Academy Official Academic Seal" class="w-52 h-auto mx-auto rounded-2xl border border-peregrine-gold/50 bg-peregrine-ivory p-2.5 mb-4 shadow-md" />
-              <p class="font-serif text-lg font-bold text-white">Dr. Muhammed Swalih T</p>
-              <p class="text-xs text-peregrine-goldLight mt-0.5">(Dr. Muhammed Swalih Haithamy)</p>
-              <p class="text-[11px] text-emerald-100/80 mt-2">Founder &amp; Academic Director</p>
-            </div>
-          </div>
-
-          <div class="lg:col-span-8">
-            <span class="pa-eyebrow pa-eyebrow-dark mb-3">Educator</span>
-            <h2 id="founder-title" class="text-2xl sm:text-4xl font-bold text-white font-serif tracking-tight">
-              Your educator: Dr. Muhammed Swalih T
-            </h2>
-            <p class="text-sm sm:text-base text-emerald-50/90 leading-relaxed mt-4">
-              Peregrine Academy's curriculum, dialectal transcriptions, and learning sequence are authored and directed by <strong>Dr. Muhammed Swalih T</strong> — <strong>PhD, The English and Foreign Languages University (EFLU), Hyderabad</strong>, and <strong>Assistant Professor of Arabic at MES Kalladi College (Autonomous), Mannarkkad</strong>.
-            </p>
-            <p class="text-sm sm:text-base text-emerald-100/80 leading-relaxed mt-3">
-              The lessons connect the Arabic taught in schools and colleges with the Arabic people speak in the UAE and the wider Gulf.
-            </p>
-
-            <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-              <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
-                <strong class="block text-peregrine-goldLight mb-1">PhD, EFLU Hyderabad</strong>
-                The English and Foreign Languages University.
-              </div>
-              <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
-                <strong class="block text-peregrine-goldLight mb-1">Assistant Professor</strong>
-                MES Kalladi College (Autonomous), Mannarkkad, Kerala.
-              </div>
-              <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
-                <strong class="block text-peregrine-goldLight mb-1">Peregrine Academy</strong>
-                Operated by Peregrine Training &amp; Consulting / Peregrine Innovation LLP.
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 8. Trust (no reviews are shown until learners consent) -->
-    <section id="credibility" class="pa-section bg-peregrine-warmIvory" aria-labelledby="credibility-title">
-      <div class="pa-container">
-        <div class="max-w-2xl mb-8">
-          <span class="pa-eyebrow mb-3">Before you pay</span>
-          <h2 id="credibility-title" class="text-2xl sm:text-4xl font-bold text-peregrine-950 font-serif tracking-tight">
-            See it for yourself first
-          </h2>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div class="rounded-2xl bg-white border border-peregrine-gold/30 p-6">
-            <h3 class="font-serif font-bold text-lg text-peregrine-950 mb-2">Free lesson and sample</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Watch the Module 1 video and listen to Lesson 1 of the Reader on this page.
-            </p>
-          </div>
-          <div class="rounded-2xl bg-white border border-peregrine-gold/30 p-6">
-            <h3 class="font-serif font-bold text-lg text-peregrine-950 mb-2">Clear terms</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              One payment with no automatic renewal. The refund, privacy and terms pages are linked at the foot of this page.
-            </p>
-          </div>
-          <div class="rounded-2xl bg-white border border-peregrine-gold/30 p-6">
-            <h3 class="font-serif font-bold text-lg text-peregrine-950 mb-2">Learner feedback</h3>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Reviews will appear here only when enrolled learners agree to publish them. Already learning with us? Tell us how it is going.
-            </p>
-            <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20would%20like%20to%20share%20feedback%20as%20a%20learner%20%5BSEG%3AARABIC%5D" target="_blank" rel="noopener noreferrer" class="mt-3 inline-flex items-center text-xs font-bold text-peregrine-900 underline">
-              Share your experience on WhatsApp &rarr;
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. Transparent January Pricing & Product Choice -->
-    <section id="products" class="pa-section bg-peregrine-ivory" aria-labelledby="products-title">
-      <div class="pa-container">
-        <div class="max-w-2xl mx-auto text-center mb-10">
-          <span class="pa-eyebrow mb-3">Pricing</span>
-          <h2 id="products-title" class="text-2xl sm:text-4xl font-bold text-peregrine-950 font-serif tracking-tight">
-            One payment. One year of access.
-          </h2>
-          <p class="text-sm sm:text-base text-slate-600 mt-3">
-            The Complete Package is the full programme. The Course and the Reader are also sold separately.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-
-          <!-- Complete Package (Flagship Featured) -->
-          <article data-product="SKU_BUNDLE_ALL_IN_ONE" class="relative flex flex-col bg-peregrine-950 text-white rounded-3xl border-2 border-peregrine-gold p-6 sm:p-7 shadow-2xl">
-            <div class="inline-flex self-start items-center gap-1.5 px-3 py-1 rounded-full bg-peregrine-gold text-peregrine-950 text-[11px] font-extrabold uppercase tracking-wider mb-3">
-              Recommended
-            </div>
-            <h3 class="text-2xl font-bold text-white font-serif">Complete Package</h3>
-            <p class="text-xs text-emerald-100/90 mt-1">Spoken Arabic Course + 40-Lesson Digital Reader</p>
-            <p lang="ml" class="text-xs text-peregrine-goldLight mt-1">കോഴ്സും റീഡറും ഒരുമിച്ച്.</p>
-
-            <div class="my-5 pb-5 border-b border-white/15">
-              <div data-price class="flex items-baseline gap-2.5 flex-wrap">
-                <span data-live-price="SKU_BUNDLE_ALL_IN_ONE" class="text-4xl font-black text-peregrine-goldLight font-mono">₹1,799</span>
-                <small class="text-xs text-emerald-100">for one year each</small>
-              </div>
-            </div>
-
-            <ul class="space-y-2.5 text-sm text-emerald-50 mb-6 flex-1">
-              <li class="flex items-start gap-2"><span class="text-peregrine-goldLight font-bold">✓</span><span>Full 8-week Spoken Arabic LMS Course (in Malayalam)</span></li>
-              <li class="flex items-start gap-2"><span class="text-peregrine-goldLight font-bold">✓</span><span>Full 40-lesson Digital Reader with 950 AI neural-voice clips</span></li>
-              <li class="flex items-start gap-2"><span class="text-peregrine-goldLight font-bold">✓</span><span>10 video lessons, 8 quizzes &amp; 8 assignments</span></li>
-              <li class="flex items-start gap-2"><span class="text-peregrine-goldLight font-bold">✓</span><span>One year of access to both</span></li>
-              <li class="flex items-start gap-2"><span class="text-peregrine-goldLight font-bold">✓</span><span>₹199 less than buying the Course and the Reader separately</span></li>
+    <!-- 7. Prices -->
+    <section id="products" class="h27 h27-ivory" aria-labelledby="products-title">
+      <div class="h27-in">
+        <h2 id="products-title" lang="ml">ഒറ്റത്തവണ പണമടയ്ക്കാം, ഒരു വർഷം പഠിക്കാം</h2>
+        <p class="h27-en">Pay once, learn for one year. There is no automatic renewal.</p>
+        <div class="h27-prices">
+          <article data-product="SKU_BUNDLE_ALL_IN_ONE" class="h27-price h27-main">
+            <h3>Complete Package</h3>
+            <p lang="ml">കോഴ്സും റീഡറും ഒരുമിച്ച്</p>
+            <p data-price class="h27-amt"><span data-live-price="SKU_BUNDLE_ALL_IN_ONE">₹1,799</span> <small>for one year</small></p>
+            <ul>
+              <li>The full 8-week Course, in Malayalam</li>
+              <li>The full Reader: 40 stories, 950 audio clips</li>
+              <li>₹199 less than buying them separately</li>
             </ul>
-
-            <a href="/?product=bundle" class="min-h-[50px] w-full px-4 py-3.5 rounded-xl bg-peregrine-goldLight hover:bg-peregrine-gold text-peregrine-950 text-sm font-extrabold flex items-center justify-center transition shadow-md">
-              Get Complete Package (₹1,799) &rarr;
-            </a>
+            <a href="/?product=bundle" class="h27-btn h27-btn-gold"><span lang="ml">പാക്കേജ് എടുക്കാം</span><small>Get the Complete Package</small></a>
           </article>
-
-          <!-- Course Card -->
-          <article data-product="SKU_LMS_SPOKEN_ARABIC" class="flex flex-col bg-white rounded-3xl border border-slate-200 p-6 shadow-sm hover:border-peregrine-900/40 transition">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">For Complete Beginners</span>
-            <h3 class="text-xl font-bold text-peregrine-950 font-serif mt-1">Spoken Arabic Course</h3>
-            <p lang="ml" class="text-xs text-slate-600 mt-1">അറബി ഒട്ടും അറിയാത്തവർക്കും മലയാളത്തിൽ പഠിക്കാം.</p>
-
-            <div class="my-5 pb-5 border-b border-slate-100">
-              <div data-price class="flex items-baseline gap-2">
-                <span data-live-price="SKU_LMS_SPOKEN_ARABIC" class="text-3xl font-black text-peregrine-950 font-mono">₹1,499</span>
-                <small class="text-xs text-slate-600 font-medium">for one year</small>
-              </div>
-              <p class="text-[11px] text-slate-500 mt-1">One-time payment • Taught in Malayalam</p>
-            </div>
-
-            <ul class="space-y-2.5 text-sm text-slate-700 mb-6 flex-1">
-              <li class="flex items-start gap-2"><span class="text-peregrine-900 font-bold">✓</span><span>8-week structured curriculum (26 learning activities)</span></li>
-              <li class="flex items-start gap-2"><span class="text-peregrine-900 font-bold">✓</span><span>10 video lessons explained in Malayalam</span></li>
-              <li class="flex items-start gap-2"><span class="text-peregrine-900 font-bold">✓</span><span>8 graded MCQ quizzes &amp; 8 practical assignments</span></li>
-              <li class="flex items-start gap-2"><span class="text-peregrine-900 font-bold">✓</span><span>Personal learner dashboard on Peregrine LMS</span></li>
+          <article data-product="SKU_LMS_SPOKEN_ARABIC" class="h27-price">
+            <h3>Spoken Arabic Course</h3>
+            <p lang="ml">തുടക്കക്കാർക്ക്, മലയാളത്തിൽ</p>
+            <p data-price class="h27-amt"><span data-live-price="SKU_LMS_SPOKEN_ARABIC">₹1,499</span> <small>for one year</small></p>
+            <ul>
+              <li>For beginners, no Arabic needed</li>
+              <li>10 video lessons, 8 quizzes, 8 assignments</li>
+              <li>Your own dashboard with saved progress</li>
             </ul>
-
-            <a href="/?product=course" class="min-h-[48px] w-full px-4 py-3 rounded-xl bg-peregrine-900 hover:bg-peregrine-950 text-white text-sm font-bold flex items-center justify-center transition">
-              Choose Spoken Arabic Course
-            </a>
+            <a href="/?product=course" class="h27-btn "><span lang="ml">കോഴ്സ് എടുക്കാം</span><small>Get the Course</small></a>
           </article>
-
-          <!-- Reader Card -->
-          <article data-product="SKU_BOOK_KHALIJI_STORIES" class="flex flex-col bg-white rounded-3xl border border-slate-200 p-6 shadow-sm hover:border-peregrine-900/40 transition">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">For Arabic Readers</span>
-            <h3 class="text-xl font-bold text-peregrine-950 font-serif mt-1">Digital Reader</h3>
-            <p lang="ml" class="text-xs text-slate-600 mt-1">അറബി വായിക്കാൻ അറിയാവുന്നവർക്ക്.</p>
-
-            <div class="my-5 pb-5 border-b border-slate-100">
-              <div data-price class="flex items-baseline gap-2">
-                <span data-live-price="SKU_BOOK_KHALIJI_STORIES" class="text-3xl font-black text-peregrine-950 font-mono">₹499</span>
-                <small class="text-xs text-slate-600 font-medium">for one year</small>
-              </div>
-              <p class="text-[11px] text-slate-500 mt-1">One-time payment • Self-paced web Reader</p>
-            </div>
-
-            <ul class="space-y-2.5 text-sm text-slate-700 mb-6 flex-1">
-              <li class="flex items-start gap-2"><span class="text-peregrine-900 font-bold">✓</span><span>40 Gulf Arabic story lessons</span></li>
-              <li class="flex items-start gap-2"><span class="text-peregrine-900 font-bold">✓</span><span>950 Emirati-dialect audio clips using AI neural voices</span></li>
-              <li class="flex items-start gap-2"><span class="text-peregrine-900 font-bold">✓</span><span>English meanings, Fusha comparisons &amp; cultural notes</span></li>
-              <li class="flex items-start gap-2"><span class="text-peregrine-900 font-bold">✓</span><span>Works on phone, tablet &amp; laptop</span></li>
+          <article data-product="SKU_BOOK_KHALIJI_STORIES" class="h27-price">
+            <h3>Digital Reader</h3>
+            <p lang="ml">അറബി വായിക്കാൻ അറിയാവുന്നവർക്ക്</p>
+            <p data-price class="h27-amt"><span data-live-price="SKU_BOOK_KHALIJI_STORIES">₹499</span> <small>for one year</small></p>
+            <ul>
+              <li>40 Gulf stories with 950 AI-voice audio clips</li>
+              <li>English meanings and Fusha comparisons</li>
+              <li>Works on phone, tablet and laptop</li>
             </ul>
-
-            <a href="/?product=reader" class="min-h-[48px] w-full px-4 py-3 rounded-xl bg-peregrine-900 hover:bg-peregrine-950 text-white text-sm font-bold flex items-center justify-center transition">
-              Choose Digital Reader
-            </a>
+            <a href="/?product=reader" class="h27-btn "><span lang="ml">റീഡർ എടുക്കാം</span><small>Get the Reader</small></a>
           </article>
-
         </div>
-
-        <!-- One-Year Access Conditions Banner -->
-        <div class="mt-8 rounded-2xl bg-peregrine-warmIvory border border-peregrine-gold/35 p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm text-slate-700">
-          <div>
-            <strong class="block text-peregrine-950 mb-0.5">One year of access</strong>
-            Access lasts one full year from your verified payment date. There is no automatic renewal or recurring charge.
-          </div>
-          <div>
-            <strong class="block text-peregrine-950 mb-0.5">Existing customers</strong>
-            Earlier orders retain the exact access period they were sold with.
-          </div>
-          <div>
-            <strong class="block text-peregrine-950 mb-0.5">AI conversation preview</strong>
-            The Reader includes an optional, limited AI conversation preview (Rashid &amp; Maryam). It is free, subject to provider availability, and not a paid product.
-          </div>
-        </div>
+        <h3 class="mt-12" lang="ml">പണമടച്ചാൽ പിന്നെ എന്ത്?</h3>
+        <p class="h27-en">What happens after you pay</p>
+        <ol class="h27-steps" style="margin-top:1.25rem">
+          <li><p><span lang="ml">സുരക്ഷിതമായി പണമടയ്ക്കുക</span><small>Pay through Razorpay: UPI or card in India, Visa or Mastercard from the Gulf.</small></p></li>
+          <li><p><span lang="ml">ആക്സസ് ലിങ്ക് ഉടൻ ലഭിക്കും</span><small>Your access link appears on the page and is sent to your email.</small></p></li>
+          <li><p><span lang="ml">ഒരു വർഷം പഠിക്കാം</span><small>One year from the day your payment is verified. Earlier customers keep the period they bought.</small></p></li>
+        </ol>
       </div>
     </section>
+    <!-- Learner reviews: add a section here only with real words, a real name and written consent. See docs/HOMEPAGE_2027.md. -->
     <!-- The mobile app section is added only after the Google Play listing is public and checked. -->
-
-
-
-
-
-
 
     <!-- 9. Checkout Terminal (Focused Buying View) -->
     <section id="checkout-terminal" class="py-12 sm:py-20 bg-peregrine-warmIvory border-b border-peregrine-gold/25" aria-labelledby="checkout-heading">
@@ -1325,60 +934,32 @@
     </section>
 
     <!-- 10. FAQ & WhatsApp Support -->
-    <section id="faq" class="pa-section bg-white" aria-labelledby="faq-heading">
-      <div class="pa-container max-w-3xl">
-        <div class="text-center mb-8">
-          <span class="pa-eyebrow mb-3">Answers &amp; Support</span>
-          <h2 id="faq-heading" class="text-2xl sm:text-4xl font-bold text-peregrine-950 font-serif">Questions &amp; Answers</h2>
+    <section id="faq" class="h27 h27-white" aria-labelledby="faq-heading">
+      <div class="h27-in" style="max-width:50rem">
+        <h2 id="faq-heading" lang="ml">സംശയങ്ങൾക്ക് മറുപടി</h2>
+        <p class="h27-en">Questions and answers</p>
+        <div class="h27-faq">
+          <details><summary><span lang="ml">അറബി ഒട്ടും അറിയില്ല. പഠിക്കാൻ പറ്റുമോ?<small lang="en">I know no Arabic. Can I start?</small></span></summary><div><p lang="ml">പറ്റും. കോഴ്സ് പൂർണ്ണമായും മലയാളത്തിലാണ് വിശദീകരിക്കുന്നത്. റീഡറിന് അറബി വായിക്കാൻ അറിഞ്ഞിരിക്കണം.</p><p>Yes. The Course is explained in Malayalam from the start. The Reader is for people who can already read Arabic.</p></div></details>
+          <details><summary><span lang="ml">റീഡറിൽ മലയാളം ഉണ്ടോ?<small lang="en">Is there Malayalam in the Reader?</small></span></summary><div><p lang="ml">ഇല്ല. റീഡറിലെ അർത്ഥവും കുറിപ്പുകളും ഇംഗ്ലീഷിലും അറബിയിലുമാണ്. മലയാളം വിശദീകരണം കോഴ്സിലാണ്.</p><p>No. Meanings and notes in the Reader are in English and Arabic. The Malayalam explanations are in the Course.</p></div></details>
+          <details><summary><span lang="ml">എത്ര കാലം ഉപയോഗിക്കാം?<small lang="en">How long does access last?</small></span></summary><div><p lang="ml">പണമടച്ചത് സ്ഥിരീകരിക്കുന്ന ദിവസം മുതൽ ഒരു വർഷം. തനിയെ പുതുക്കി പണം ഈടാക്കില്ല.</p><p>One year from the day your payment is verified, for every new order. There is no automatic renewal. Earlier customers keep the exact access period their order was sold with.</p></div></details>
+          <details><summary><span lang="ml">ഗൾഫിൽ നിന്ന് എങ്ങനെ പണമടയ്ക്കാം?<small lang="en">How do I pay from the Gulf?</small></span></summary><div><p lang="ml">Razorpay പേജിൽ Card (Visa/Mastercard) തിരഞ്ഞെടുക്കുക. ഇന്ത്യൻ UPI വിദേശത്തു നിന്ന് പലപ്പോഴും പ്രവർത്തിക്കില്ല.</p><p>Choose Card (Visa/Mastercard) on the Razorpay page. Indian UPI usually times out from abroad. In India, pay by UPI or card.</p></div></details>
+          <details><summary><span lang="ml">ഇമെയിൽ കിട്ടിയില്ലെങ്കിലോ?<small lang="en">What if I do not receive the email?</small></span></summary><div><p lang="ml">ആദ്യം Spam ഫോൾഡർ നോക്കുക. രണ്ടാമതും പണമടയ്ക്കരുത്.</p><p>Check your Spam folder first. Then use <a href="#recover-access">Already paid? Get your access links again</a>, or message us on WhatsApp. Please do not pay a second time.</p></div></details>
+          <details><summary><span lang="ml">റീഫണ്ട് കിട്ടുമോ?<small lang="en">Can I get a refund?</small></span></summary><div><p lang="ml">നിബന്ധനകളോടെ കിട്ടും. വാങ്ങുന്നതിന് മുമ്പ് റീഫണ്ട് നയം വായിക്കുക.</p><p>Course: ask within 48 hours of enrolment, if you have completed less than 15% and have not downloaded assessment materials. Reader: ask within 24 hours, before you activate your access link. Package: both conditions apply within 48 hours. If we cannot deliver your access, you get a full refund. Read the <a href="/refund-cancellation-policy">full refund policy</a>.</p></div></details>
+          <details><summary><span lang="ml">ഐഫോണിൽ പഠിക്കാൻ പറ്റുമോ?<small lang="en">Which devices work? Does it work on iPhone?</small></span></summary><div><p lang="ml">പറ്റും. ഫോണിലും ടാബ്‌ലെറ്റിലും ലാപ്ടോപ്പിലും ബ്രൗസറിൽ തുറക്കാം.</p><p>Both the Course and the Reader run in your browser, so there is nothing to download. On iPhone or iPad, open <a href="https://learn.peregrineacademy.in/">learn.peregrineacademy.in</a> or <a href="https://arabic.peregrineacademy.in/">arabic.peregrineacademy.in</a> in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p></div></details>
+          <details><summary><span lang="ml">AI സംഭാഷണം ഇതിൽ ഉൾപ്പെടുമോ?<small lang="en">Is the AI speaking partner included?</small></span></summary><div><p lang="ml">അത് സൗജന്യമായ ഒരു പരീക്ഷണ സൗകര്യം മാത്രമാണ്, പണം കൊടുത്തു വാങ്ങുന്ന ഭാഗമല്ല.</p><p>The Reader app has an optional, limited AI conversation preview, the <a href="https://arabic.peregrineacademy.in/#ai-tutor">AI Speaking Partner (Rashid &amp; Maryam)</a>. It is free, may not always be available, and is not part of what you pay for.</p></div></details>
+          <details><summary><span lang="ml">പഠിച്ചവരുടെ അഭിപ്രായങ്ങൾ എവിടെ?<small lang="en">Where are the learner reviews?</small></span></summary><div><p lang="ml">പഠിതാക്കൾ സമ്മതിച്ചാൽ മാത്രമേ ഇവിടെ പ്രസിദ്ധീകരിക്കൂ.</p><p>We publish a review only when an enrolled learner agrees to it. Already learning with us? <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20would%20like%20to%20share%20feedback%20as%20a%20learner%20%5BSEG%3AARABIC%5D" target="_blank" rel="noopener noreferrer">Tell us how it is going</a>.</p></div></details>
         </div>
-
-        <div class="pa-accordion space-y-3">
-          <details>
-            <summary><span>Should I choose the Reader, the Course, or the Complete Package?</span><span class="pa-chev" aria-hidden="true">+</span></summary>
-            <div class="pa-acc-body text-sm text-slate-600">Choose the <strong>Course (₹1,499)</strong> if you are starting from zero — it is taught in Malayalam. Choose the <strong>Digital Reader (₹499)</strong> if you can already read Arabic and want story-based Gulf listening practice. Choose the <strong>Complete Package (₹1,799)</strong> to get both. It costs ₹199 less than buying them separately.</div>
-          </details>
-          <details>
-            <summary><span>How long does access last?</span><span class="pa-chev" aria-hidden="true">+</span></summary>
-            <div class="pa-acc-body text-sm text-slate-600">One year from the day your payment is verified, for every new order. There is no automatic renewal. Earlier customers keep the exact access period their order was sold with.</div>
-          </details>
-          <details>
-            <summary><span>How does payment and access delivery work?</span><span class="pa-chev" aria-hidden="true">+</span></summary>
-            <div class="pa-acc-body text-sm text-slate-600">Pay once via Razorpay (UPI or Card in India; Visa/Mastercard Card from the Gulf and abroad). After verification, your Reader claim link appears immediately and is emailed to you, and new Course learners receive an invitation email to set a password at <a href="https://learn.peregrineacademy.in/" class="text-peregrine-900 font-semibold underline">learn.peregrineacademy.in</a>.</div>
-          </details>
-          <details>
-            <summary><span>What if I don't receive my email?</span><span class="pa-chev" aria-hidden="true">+</span></summary>
-            <div class="pa-acc-body text-sm text-slate-600">Check your Spam/Junk folder first. Then use <a href="#recover-access" class="text-peregrine-900 font-semibold underline">Already paid? Get your access links again</a> below, or message us on WhatsApp. Please do not pay a second time.</div>
-          </details>
-          <details>
-            <summary><span>Is the AI tutor included as a paid product?</span><span class="pa-chev" aria-hidden="true">+</span></summary>
-            <div class="pa-acc-body text-sm text-slate-600">The Reader app offers an optional, limited AI conversation preview: the <a href="https://arabic.peregrineacademy.in/#ai-tutor" class="text-peregrine-900 font-semibold underline">AI Speaking Partner (Rashid &amp; Maryam)</a>. It is free, depends on provider availability, and is not a paid package entitlement.</div>
-          </details>
-          <details>
-            <summary><span>Which devices can I study on? Does it work on iPhone?</span><span class="pa-chev" aria-hidden="true">+</span></summary>
-            <div class="pa-acc-body text-sm text-slate-600">Both the Course and the Digital Reader run in your browser on phones, tablets and laptops — no store download is required. On iPhone or iPad, open <a href="https://learn.peregrineacademy.in/" class="text-peregrine-900 font-semibold underline">learn.peregrineacademy.in</a> or <a href="https://arabic.peregrineacademy.in/" class="text-peregrine-900 font-semibold underline">arabic.peregrineacademy.in</a> in Safari, tap <strong>Share</strong>, and choose <strong>Add to Home Screen</strong> for app-like full-screen access.</div>
-          </details>
-          <details>
-            <summary><span>How can I contact Peregrine Academy on WhatsApp?</span><span class="pa-chev" aria-hidden="true">+</span></summary>
-            <div class="pa-acc-body text-sm text-slate-600">
-              <p>Email <a href="mailto:hello@peregrinehub.com" class="text-peregrine-900 font-semibold underline">hello@peregrinehub.com</a> or call <a href="tel:+917012756374" class="text-peregrine-900 font-semibold underline">+91 7012756374</a>.</p>
-              <div class="flex flex-wrap gap-2 mt-3">
-                <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20have%20an%20enquiry%20about%20the%20Digital%20Arabic%20Reader%20%5BSEG%3AARABIC%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('arabic','faq_arabic')" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-peregrine-900 text-white text-xs font-bold inline-flex items-center">WhatsApp: Arabic Reader &amp; Course</a>
-                <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20have%20an%20enquiry%20about%20Internships%20%5BSEG%3AINTERNSHIP%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('internship','faq_internship')" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-peregrine-ivory border border-slate-300 text-slate-800 text-xs font-semibold inline-flex items-center">WhatsApp: Internships</a>
-                <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20have%20an%20enquiry%20about%20NET%2FJRF%2FPSC%20coaching%20%5BSEG%3AEXAM_PREP%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('exam_prep','faq_exam_prep')" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-peregrine-ivory border border-slate-300 text-slate-800 text-xs font-semibold inline-flex items-center">WhatsApp: NET / JRF / PSC</a>
-              </div>
-            </div>
-          </details>
-        </div>
-
-        <div class="mt-8 rounded-2xl bg-peregrine-950 text-white p-6 flex flex-col sm:flex-row items-center justify-between gap-4 border border-peregrine-gold/40">
+        <div class="h27-help">
           <div>
-            <p class="font-serif text-xl font-bold text-peregrine-goldLight">Ready to start learning Gulf Arabic?</p>
-            <p class="text-xs text-emerald-100/90 mt-1">Complete Package ₹1,799 • one payment • one year of access</p>
+            <h3 lang="ml">ഇനിയും സംശയമുണ്ടോ? ചോദിക്കൂ.</h3>
+            <p class="mt-1">Ask us on WhatsApp in Malayalam or English, or call <a class="underline whitespace-nowrap" href="tel:+917012756374">+91 70127 56374</a>.</p>
           </div>
-          <a data-buy-package href="/?product=bundle" class="min-h-[48px] px-6 py-3 rounded-xl bg-peregrine-goldLight hover:bg-peregrine-gold text-peregrine-950 text-sm font-extrabold whitespace-nowrap inline-flex items-center">
-            Get Complete Package &rarr;
-          </a>
+          <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20would%20like%20help%20choosing%20between%20the%20Reader%2C%20Course%20and%20Complete%20Package%20%5BSEG%3AARABIC%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('arabic','faq_arabic')" class="h27-btn h27-btn-gold"><span>WhatsApp</span><small>Arabic Course and Reader</small></a>
         </div>
+        <p class="mt-5 text-sm text-slate-700">Other enquiries:
+          <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20have%20an%20enquiry%20about%20Internships%20%5BSEG%3AINTERNSHIP%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('internship','faq_internship')" class="h27-link mr-3">Internships</a>
+          <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20have%20an%20enquiry%20about%20NET%2FJRF%2FPSC%20coaching%20%5BSEG%3AEXAM_PREP%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('exam_prep','faq_exam_prep')" class="h27-link">NET, JRF and PSC coaching</a>
+        </p>
       </div>
     </section>
   </main>
@@ -1398,7 +979,7 @@
   </section>
 
   <!-- Unified Institutional Footer -->
-  <footer class="w-full bg-peregrine-950 text-emerald-100/80 py-12 text-xs border-t border-peregrine-gold/30" role="contentinfo">
+  <footer class="w-full bg-peregrine-950 text-emerald-100/80 py-12 text-sm border-t border-peregrine-gold/30" role="contentinfo">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
       <div class="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-white/10">
         <div class="md:col-span-2 space-y-3">
@@ -1409,32 +990,32 @@
               <span lang="ar" dir="rtl" class="block text-sm font-arabic font-bold text-peregrine-goldLight text-left">أكاديمية بيريجرين</span>
             </div>
           </div>
-          <p class="text-emerald-100/75 text-xs leading-relaxed max-w-md">
-            Directed by Dr. Muhammed Swalih T (PhD, EFLU Hyderabad). Operated by Peregrine Training &amp; Consulting / Peregrine Innovation LLP. Structured Gulf Arabic learning across web storefront, Digital Reader, and LMS.
+          <p class="text-emerald-100/75 text-sm leading-relaxed max-w-md">
+            Directed by Dr. Muhammed Swalih T (PhD, EFLU Hyderabad). Operated by Peregrine Training &amp; Consulting / Peregrine Innovation LLP.
           </p>
-          <div class="text-[11px] space-y-1 pt-1">
+          <div class="text-sm space-y-1 pt-1">
             <p><strong>Email:</strong> <a href="mailto:hello@peregrinehub.com" class="text-peregrine-goldLight underline">hello@peregrinehub.com</a></p>
-            <p><strong>Phone / WhatsApp:</strong> <a href="tel:+917012756374" class="text-white hover:underline">+91 7012756374</a></p>
+            <p><strong>Phone / WhatsApp:</strong> <a href="tel:+917012756374" class="text-white underline">+91 7012756374</a></p>
             <p class="text-emerald-100/70">Edappatta, Melattur, Malappuram, Kerala - 679326, India</p>
           </div>
         </div>
 
         <div>
-          <span class="block text-xs font-bold uppercase tracking-wider text-peregrine-goldLight mb-3">Ecosystem &amp; Portals</span>
-          <ul class="space-y-2 text-[11px]">
-            <li><a href="/" class="hover:text-white transition">Storefront Home</a></li>
+          <span class="block text-sm font-bold text-peregrine-goldLight mb-3">Quick links</span>
+          <ul class="space-y-2 text-sm">
+            <li><a href="/" class="hover:text-white transition">Home</a></li>
             <li><a href="/pricing" class="hover:text-white transition">Product Pricing (INR)</a></li>
             <li><a href="/about-us" class="hover:text-white transition">About Us</a></li>
             <li><a href="/contact-us" class="hover:text-white transition">Contact Us</a></li>
-            <li><a href="https://learn.peregrineacademy.in/" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">LMS Platform &rarr;</a></li>
-            <li><a href="https://arabic.peregrineacademy.in/" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">Digital Reader &rarr;</a></li>
-            <li><a href="https://arabic.peregrineacademy.in/#ai-tutor" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">AI Speaking Preview &rarr;</a></li>
+            <li><a href="https://learn.peregrineacademy.in/" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">Open my Course</a></li>
+            <li><a href="https://arabic.peregrineacademy.in/" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">Open my Reader</a></li>
+            <li><a href="https://arabic.peregrineacademy.in/#ai-tutor" target="_blank" rel="noopener noreferrer" class="hover:text-white transition">AI Speaking Preview</a></li>
           </ul>
         </div>
 
         <div>
-          <span class="block text-xs font-bold uppercase tracking-wider text-peregrine-goldLight mb-3">Legal &amp; Policies</span>
-          <ul class="space-y-2 text-[11px]">
+          <span class="block text-sm font-bold text-peregrine-goldLight mb-3">Legal &amp; Policies</span>
+          <ul class="space-y-2 text-sm">
             <li><a href="/terms-and-conditions" class="hover:text-white transition">Terms &amp; Conditions</a></li>
             <li><a href="/privacy-policy" class="hover:text-white transition">Privacy Policy</a></li>
             <li><a href="/refund-cancellation-policy" class="hover:text-white transition">Refund &amp; Cancellation Policy</a></li>
@@ -1446,7 +1027,7 @@
         </div>
       </div>
 
-      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-emerald-100/60">
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-emerald-100/80">
         <p>&copy; 2027 Peregrine Academy (Peregrine Training &amp; Consulting). All rights reserved.</p>
         <p>India • United Arab Emirates</p>
       </div>
@@ -1454,15 +1035,10 @@
   </footer>
 
   <!-- Mobile Sticky Conversion Bar (hidden on desktop and checkout view) -->
-  <div id="pa-mobile-sticky-cta" aria-label="Quick enroll bar">
-    <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
-      <div class="min-w-0">
-        <span class="block text-[11px] font-bold text-peregrine-goldLight uppercase tracking-wider">Complete Package</span>
-        <span class="block text-sm font-extrabold text-white font-mono">₹1,799 <span class="text-[11px] font-sans font-normal text-emerald-100/80">for one year</span></span>
-      </div>
-      <a data-buy-package href="/?product=bundle" class="min-h-[44px] px-4 py-2 rounded-xl bg-peregrine-goldLight text-peregrine-950 font-extrabold text-xs inline-flex items-center justify-center whitespace-nowrap">
-        Enroll Now &rarr;
-      </a>
+  <div id="pa-mobile-sticky-cta" class="h27-sticky" role="region" aria-label="Complete Package">
+    <div class="max-w-lg mx-auto flex items-center gap-3">
+      <a data-buy-package href="/?product=bundle" class="flex-1 min-h-[48px] px-4 py-2 rounded-xl bg-peregrine-goldLight text-peregrine-950 font-bold text-base inline-flex items-center justify-center gap-2"><span lang="ml">പാക്കേജ് എടുക്കാം</span> <span data-live-price="SKU_BUNDLE_ALL_IN_ONE">₹1,799</span></a>
+      <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20would%20like%20help%20choosing%20between%20the%20Reader%2C%20Course%20and%20Complete%20Package%20%5BSEG%3AARABIC%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('arabic','sticky')" class="h27-wa" aria-label="Ask on WhatsApp"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4.4A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l.9-1.8-2-1-1 .9a5 5 0 0 1-2.5-2.5-2.5l.9-1-1-2z"/></svg></a>
     </div>
   </div>
 
@@ -1527,15 +1103,62 @@
       });
     }
 
-    function paSelectGloss(btn, ar, en, fu, note) {
-      btn.parentElement.querySelectorAll('.pa-gloss-chip').forEach(function (b) {
-        b.setAttribute('aria-pressed', String(b === btn));
+    // Hero: swap the Fusha and Gulf word, its meaning and the sentence it is heard in.
+    (function () {
+      var box = document.getElementById('hero-word');
+      if (!box) return;
+      var part = function (n) { return box.querySelector('[data-w="' + n + '"]'); };
+      var gulf = box.querySelector('.h27-gulf'), play = document.getElementById('hero-play');
+      var write = function () { gulf.classList.remove('is-in'); void gulf.offsetWidth; gulf.classList.add('is-in'); };
+      write();
+      box.querySelectorAll('.h27-words button').forEach(function (b, i, all) {
+        b.addEventListener('click', function () {
+          all.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+          if (paAudio && paPlayingBtn === play && !paAudio.paused) { paAudio.pause(); play.textContent = '▶'; }
+          part('g').textContent = b.dataset.g; part('f').textContent = b.dataset.f;
+          part('m').textContent = b.dataset.m; part('e').textContent = b.dataset.e;
+          part('l').innerHTML = b.dataset.l;
+          play.dataset.src = '/audio/sample/l01_b_story_' + b.dataset.c + '.mp3';
+          write();
+        });
       });
-      document.getElementById('gloss-ar').textContent = ar;
-      document.getElementById('gloss-en').textContent = en;
-      document.getElementById('gloss-fu').textContent = 'الفصحى: ' + fu;
-      document.getElementById('gloss-note').textContent = note;
-    }
+    })();
+
+    // Product finder: runs in the page only. Nothing is stored or sent.
+    (function () {
+      var box = document.getElementById('find');
+      if (!box) return;
+      var show = function (id, on) { document.getElementById(id).classList.toggle('hidden', !on); };
+      box.querySelectorAll('.h27-opts button').forEach(function (b) {
+        b.addEventListener('click', function () {
+          b.parentElement.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+          var next = b.dataset.next, result = b.dataset.result;
+          if (next) {
+            ['yes', 'no'].forEach(function (k) {
+              show('find-' + k, k === next);
+              document.querySelectorAll('#find-' + k + ' button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+            });
+            document.querySelector('#find-' + next + ' legend').focus({ preventScroll: true });
+          }
+          ['bundle', 'later', 'course', 'reader'].forEach(function (k) { show('find-' + k, k === result); });
+          var target = result ? document.getElementById('find-' + result) : document.getElementById('find-' + next);
+          target.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        });
+      });
+    })();
+
+    // Phone bar: shown only after the main button has scrolled away.
+    (function () {
+      var bar = document.getElementById('pa-mobile-sticky-cta'), cta = document.getElementById('hero-cta');
+      if (!bar || !cta) return;
+      if (!('IntersectionObserver' in window)) { bar.classList.add('is-on'); return; }
+// It also steps aside at the finder and the prices, so it never argues with the answer or repeats the buttons.
+      var past = false, busy = {};
+      var paint = function () { bar.classList.toggle('is-on', past && !busy.find && !busy.products); };
+      new IntersectionObserver(function (e) { past = !e[0].isIntersecting && e[0].boundingClientRect.top < 0; paint(); }).observe(cta);
+      var watch = new IntersectionObserver(function (es) { es.forEach(function (e) { busy[e.target.id] = e.isIntersecting; }); paint(); });
+      ['find', 'products'].forEach(function (id) { var el = document.getElementById(id); if (el) watch.observe(el); });
+    })();
 
     // Access recovery form
     (function () {

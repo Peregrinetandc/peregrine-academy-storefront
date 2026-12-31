@@ -12,7 +12,7 @@ test('every page uses compiled CSS (no Tailwind Play CDN) and the CSS covers eve
 test('the coverage check fails when a page uses a class the compiled CSS lacks', () => {
   const css = fs.readFileSync(new URL('../public/assets/css/site.css', import.meta.url), 'utf8');
   assert.deepEqual(missingClasses('<div class="flex text-xs tw-not-compiled-123"></div>', css), ['tw-not-compiled-123']);
-  assert.deepEqual(missingClasses('<div class="min-h-[44px] hover:bg-slate-50"></div>', css), []);
+  assert.deepEqual(missingClasses('<div class="min-h-[44px] hover:bg-slate-200"></div>', css), []);
 });
 
 test('compiled stylesheet keeps the brand theme', () => {

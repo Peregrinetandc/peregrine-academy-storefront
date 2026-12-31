@@ -74,7 +74,7 @@ export function checkCompiledCss(rootDir) {
     const tokens = extractClassTokens(html);
     // Self-contained pages with inline <style> and zero utility classes do not need an external Tailwind stylesheet.
     if (!isHome && tokens.size === 0) continue;
-    const href = isHome ? '/assets/css/site.css?v=202701' : '/assets/css/pages.css?v=202701';
+    const href = isHome ? '/assets/css/site.css?v=202702' : '/assets/css/pages.css?v=202701';
     if (!html.includes(`href="${href}"`)) problems.push(`${rel}: missing <link rel="stylesheet" href="${href}">`);
     const missing = missingClasses(html, isHome ? siteCss : pagesCss);
     if (missing.length) problems.push(`${rel}: classes missing from compiled CSS: ${missing.join(' ')}`);

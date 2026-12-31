@@ -1,7 +1,7 @@
 /**
- * Tailwind v3.4.17 configuration for public/assets/css/site.css (homepage). Identical to the theme
+ * Tailwind v3.4.17 configuration for public/assets/css/site.css (homepage). Based on the theme
  * the page previously passed to the Play CDN. Regenerate after changing classes in index.html:
- *   npx tailwindcss@3.4.17 -c tailwind.site.config.cjs -i src/styles/tailwind.input.css -o public/assets/css/site.css --minify
+ *   npx tailwindcss@3.4.17 -c tailwind.site.config.cjs -i src/styles/site.input.css -o public/assets/css/site.css --minify
  * then run: node scripts/check-compiled-css.mjs
  */
 module.exports = {
@@ -19,8 +19,8 @@ module.exports = {
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        serif: ['"Playfair Display"', 'Merriweather', 'Georgia', 'serif'],
-        arabic: ['"IBM Plex Sans Arabic"', 'Amiri', 'serif'],
+        serif: ['"Plus Jakarta Sans"', '"Anek Malayalam"', 'system-ui', 'sans-serif'],
+        arabic: ['"IBM Plex Sans Arabic"', 'serif'],
         amiri: ['"Amiri"', 'serif']
       },
       boxShadow: {
