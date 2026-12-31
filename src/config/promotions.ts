@@ -41,7 +41,7 @@ export const WALD_OFFER = {
   campaign: 'WALD_XMAS_2026',
   code: 'WALD2026',
   startsAt: '2026-12-18T00:00:00+05:30',
-  endsAt: '2026-12-31T23:59:59.999+05:30', // regular prices resume at exactly 1 Jan 2027 00:00:00 IST
+  endsAt: '2026-12-31T07:30:00+05:30', // founder override, 31 Dec 2026: January prices start early
   payablePaise: {
     SKU_BOOK_KHALIJI_STORIES: 24950,
     SKU_LMS_SPOKEN_ARABIC: 74950,
@@ -60,7 +60,7 @@ export const PROMOTIONS: Promotion[] = [
     enabled: true,
     enabledEnvVar: 'STUDENT_OFFER_ENABLED',
     startsAt: '2026-12-07T00:00:00+05:30',
-    endsAt: '2026-12-31T23:59:59.999+05:30', // founder decision, 25 Dec 2026: closes with the year-end offer
+    endsAt: '2026-12-31T07:30:00+05:30', // closes with the year-end offer (founder override, 31 Dec 2026)
     oncePerCustomer: true,
     attribution: {
       utm_source: 'student_offer',

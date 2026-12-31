@@ -1,4 +1,4 @@
-// MES student offer: Digital Reader at ₹130 (13000 paise) via MESREADER130; closes after 31 December 2026 IST, or earlier via STUDENT_OFFER_ENABLED.
+// MES student offer: Digital Reader at ₹130 (13000 paise) via MESREADER130; closed on 31 December 2026, 07:30 IST, or earlier via STUDENT_OFFER_ENABLED.
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -110,10 +110,10 @@ describe('MES student Reader offer', () => {
     assert.deepEqual(bundle.order.items.map((i) => i.targetPlatform), ['LMS', 'BOOK_READER']);
   });
 
-  test('closes by itself after 31 December 2026, 23:59:59 IST, on the server', async () => {
-    const last = new Date('2026-12-31T23:59:59+05:30'), after = new Date('2027-01-01T00:00:00+05:30');
+  test('is closed on the server after 31 December 2026, 07:30 IST', async () => {
+    const last = new Date('2026-12-31T07:29:59+05:30'), after = new Date('2026-12-31T07:30:00.001+05:30');
     for (const env of [{}, { STUDENT_OFFER_ENABLED: 'true' }]) {
-      for (const ts of ['2026-12-15T07:41:00+05:30', last, '2026-12-31T23:59:59.999+05:30']) assert.equal(resolvePromotion('MESREADER130', READER, new Date(ts), env).payableInr, 130, String(ts));
+      for (const ts of ['2026-12-15T07:41:00+05:30', last, '2026-12-31T07:30:00+05:30']) assert.equal(resolvePromotion('MESREADER130', READER, new Date(ts), env).payableInr, 130, String(ts));
       for (const ts of [after, '2027-06-01T00:00:00+05:30']) assert.equal(resolvePromotion('MESREADER130', READER, new Date(ts), env).code, 'PROMO_EXPIRED', String(ts));
     }
     const inTime = await withNow(last, () => createOffer()); assert.equal(inTime.amountInSubunits, 13000);

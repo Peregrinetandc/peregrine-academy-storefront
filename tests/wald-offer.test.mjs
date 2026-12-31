@@ -1,5 +1,5 @@
 // World Arabic Language Day public offer: half price (whole rupees), OFF unless WALD_OFFER_ENABLED=true,
-// only inside 18–31 Dec 2026 IST, priced on the server, independent of the MES student offer.
+// only from 18 Dec to 31 Dec 2026, 07:30 IST, priced on the server, independent of the MES student offer.
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -52,11 +52,11 @@ describe('WALD public offer', () => {
     assert.equal(s.prices[BUNDLE].payableInr, 999);
   });
 
-  test('window: closed before 18 Dec 00:00 IST and after 31 Dec 23:59:59 IST', () => {
+  test('window: closed before 18 Dec 00:00 IST and after 31 Dec 07:30 IST (founder override)', () => {
     assert.equal(resolvePromotion('WALD2026', READER, new Date('2026-12-17T23:59:59+05:30'), ON).code, 'PROMO_NOT_STARTED');
     assert.equal(resolvePromotion('WALD2026', READER, new Date('2026-12-18T00:00:00+05:30'), ON).ok, true);
-    assert.equal(resolvePromotion('WALD2026', READER, new Date('2026-12-31T23:59:59+05:30'), ON).ok, true);
-    const late = resolvePromotion('WALD2026', READER, new Date('2027-01-01T00:00:00+05:30'), ON);
+    assert.equal(resolvePromotion('WALD2026', READER, new Date('2026-12-31T07:29:59+05:30'), ON).ok, true);
+    const late = resolvePromotion('WALD2026', READER, new Date('2026-12-31T07:30:00.001+05:30'), ON);
     assert.equal(late.code, 'PROMO_EXPIRED');
     assert.match(late.error, /year-end offer has ended/);
   });
@@ -64,7 +64,7 @@ describe('WALD public offer', () => {
   test('student offer is independent: unaffected by WALD switch, WALD code cannot unlock ₹130', () => {
     assert.equal(resolvePromotion('MESREADER130', READER, IN_WINDOW, {}).payableInr, 130);
     assert.equal(resolvePromotion('MESREADER130', READER, IN_WINDOW, { WALD_OFFER_ENABLED: 'false' }).payableInr, 130);
-    assert.equal(PROMOTIONS.find((p) => p.code === 'MESREADER130').endsAt, '2026-12-31T23:59:59.999+05:30');
+    assert.equal(PROMOTIONS.find((p) => p.code === 'MESREADER130').endsAt, '2026-12-31T07:30:00+05:30');
     assert.equal(resolvePromotion('MESREADER130', LMS, IN_WINDOW, {}).code, 'PROMO_WRONG_PRODUCT');
   });
 

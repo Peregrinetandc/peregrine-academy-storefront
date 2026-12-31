@@ -10,7 +10,7 @@ import { confirmCourseSalesReady, courseSalesReady, liveUnavailability, liveUnav
 
 const READER = 'SKU_BOOK_KHALIJI_STORIES', LMS = 'SKU_LMS_SPOKEN_ARABIC', BUNDLE = 'SKU_BUNDLE_ALL_IN_ONE';
 const ON = { WALD_OFFER_ENABLED: 'true' };
-const LAST_MS = new Date('2026-12-31T23:59:59.999+05:30'), NEW_YEAR = new Date('2027-01-01T00:00:00.000+05:30');
+const LAST_MS = new Date('2026-12-31T07:30:00+05:30'), NEW_YEAR = new Date('2026-12-31T07:30:00.001+05:30');
 const PRICES = { [READER]: [249.5, 499], [LMS]: [749.5, 1499], [BUNDLE]: [999, 1799] };
 const email = () => `ye.${crypto.randomBytes(5).toString('hex')}@example.com`;
 async function at(date, fn) { mock.timers.enable({ apis: ['Date'], now: date }); try { return await fn(); } finally { mock.timers.reset(); } }
@@ -30,7 +30,7 @@ describe('year-end offer', () => {
   beforeEach(() => { saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]])); KEYS.forEach((k) => delete process.env[k]); process.env.WALD_OFFER_ENABLED = 'true'; });
   afterEach(() => { for (const k of KEYS) if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; setOrderRepositoryForTesting(null); });
 
-  test('offer holds to the last millisecond of 31 Dec IST and ends at exactly 1 Jan 00:00 IST', () => {
+  test('offer ends at 31 Dec 07:30 IST (founder override)', () => {
     for (const [sku, [offer]] of Object.entries(PRICES)) {
       assert.equal(resolvePromotion('WALD2026', sku, LAST_MS, ON).payableInr, offer);
       assert.equal(resolvePromotion('WALD2026', sku, NEW_YEAR, ON).code, 'PROMO_EXPIRED');
