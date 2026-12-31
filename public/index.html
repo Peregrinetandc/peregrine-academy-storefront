@@ -44,7 +44,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Compiled Tailwind CSS (no runtime CDN) -->
-  <link rel="stylesheet" href="/assets/css/site.css" />
+  <link rel="stylesheet" href="/assets/css/site.css?v=202701" />
 
   <style>
     *, ::before, ::after { box-sizing: border-box; }
@@ -362,7 +362,7 @@
 
       <!-- Action Buttons -->
       <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-        <a href="/?product=bundle" class="hidden sm:inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-bold text-peregrine-950 bg-peregrine-goldLight hover:bg-peregrine-gold transition shadow-sm whitespace-nowrap">
+        <a data-buy-package href="/?product=bundle" class="hidden sm:inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-bold text-peregrine-950 bg-peregrine-goldLight hover:bg-peregrine-gold transition shadow-sm whitespace-nowrap">
           Get Package
         </a>
 
@@ -429,7 +429,7 @@
             </p>
 
             <!-- Price Anchoring Without Inflated MRP -->
-            <div class="inline-flex flex-wrap items-baseline gap-x-3 gap-y-1 bg-white/10 border border-peregrine-gold/40 rounded-2xl px-4 py-3 mb-6">
+            <div data-package-price class="inline-flex flex-wrap items-baseline gap-x-3 gap-y-1 bg-white/10 border border-peregrine-gold/40 rounded-2xl px-4 py-3 mb-6">
               <span class="text-2xl sm:text-3xl font-extrabold text-peregrine-goldLight font-mono" data-live-price="SKU_BUNDLE_ALL_IN_ONE">₹1,799</span>
               <span class="text-xs sm:text-sm text-emerald-100">
                 Course and Reader together, one payment
@@ -438,7 +438,7 @@
 
             <!-- Primary Actions -->
             <div class="flex flex-col sm:flex-row gap-3 mb-7">
-              <a href="/?product=bundle" class="min-h-[52px] px-6 py-3.5 rounded-xl text-sm sm:text-base font-extrabold text-peregrine-950 bg-peregrine-goldLight hover:bg-peregrine-gold transition shadow-lg inline-flex items-center justify-center gap-2">
+              <a data-buy-package href="/?product=bundle" class="min-h-[52px] px-6 py-3.5 rounded-xl text-sm sm:text-base font-extrabold text-peregrine-950 bg-peregrine-goldLight hover:bg-peregrine-gold transition shadow-lg inline-flex items-center justify-center gap-2">
                 <span>Get Complete Package (<span data-main-cta-price>₹1,799</span>)</span>
                 <span aria-hidden="true">&rarr;</span>
               </a>
@@ -563,7 +563,7 @@
               <li class="flex items-start gap-2"><span class="text-peregrine-900 font-bold">✓</span><span>Privacy-enhanced embed loads only when you click play</span></li>
             </ul>
             <div class="mt-6 flex flex-wrap gap-3">
-              <a href="/?product=bundle" class="min-h-[46px] px-5 py-2.5 rounded-xl bg-peregrine-900 hover:bg-peregrine-950 text-white text-xs sm:text-sm font-bold inline-flex items-center">
+              <a data-buy-package href="/?product=bundle" class="min-h-[46px] px-5 py-2.5 rounded-xl bg-peregrine-900 hover:bg-peregrine-950 text-white text-xs sm:text-sm font-bold inline-flex items-center">
                 Unlock Full Course &amp; Reader &rarr;
               </a>
               <a href="https://youtu.be/m5r2bHq5ao4" target="_blank" rel="noopener noreferrer" class="min-h-[46px] px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold inline-flex items-center">
@@ -1222,14 +1222,6 @@
                   <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20need%20help%20with%20checkout%20%5BSEG%3AARABIC%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('arabic','checkout_help')" class="text-peregrine-900 font-semibold underline">Need help? WhatsApp</a>
                 </div>
 
-                <details id="assisted-upi" class="mt-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-700">
-                  <summary class="cursor-pointer p-3 font-semibold text-peregrine-900">Online payment not working? Pay by UPI QR with our help</summary>
-                  <div class="px-3 pb-3 leading-relaxed">
-                    <p>Message us on WhatsApp and we will send the official Peregrine UPI QR. We check that the payment has reached our bank account before we activate your access, so it is not instant. Please do not pay to a QR from anyone else.</p>
-                    <a href="https://wa.me/917012756374?text=Hi%20Peregrine%20Academy%2C%20I%20would%20like%20to%20pay%20by%20UPI%20QR%20%5BSEG%3AARABIC%5D" target="_blank" rel="noopener noreferrer" onclick="window.paTrackWhatsApp && window.paTrackWhatsApp('arabic','assisted_upi')" class="mt-2 inline-flex min-h-[44px] items-center font-bold text-peregrine-900 underline">Ask for the UPI QR on WhatsApp</a>
-                  </div>
-                </details>
-
                 <p class="mt-3 p-3 rounded-xl bg-peregrine-ivory border border-slate-200 text-xs leading-relaxed text-slate-700 text-center">
                   <strong>India:</strong> UPI or Card. <strong>Gulf &amp; International (UAE, Qatar, Oman, Saudi, Kuwait, Bahrain):</strong> choose <strong>Card (Visa/Mastercard)</strong> in Razorpay — Indian UPI typically times out from abroad. Netbanking is currently unreliable; please use UPI or Card.
                 </p>
@@ -1379,7 +1371,7 @@
             <p class="font-serif text-xl font-bold text-peregrine-goldLight">Ready to start learning Gulf Arabic?</p>
             <p class="text-xs text-emerald-100/90 mt-1">Complete Package ₹1,799 • one payment • one year of access</p>
           </div>
-          <a href="/?product=bundle" class="min-h-[48px] px-6 py-3 rounded-xl bg-peregrine-goldLight hover:bg-peregrine-gold text-peregrine-950 text-sm font-extrabold whitespace-nowrap inline-flex items-center">
+          <a data-buy-package href="/?product=bundle" class="min-h-[48px] px-6 py-3 rounded-xl bg-peregrine-goldLight hover:bg-peregrine-gold text-peregrine-950 text-sm font-extrabold whitespace-nowrap inline-flex items-center">
             Get Complete Package &rarr;
           </a>
         </div>
@@ -1464,7 +1456,7 @@
         <span class="block text-[11px] font-bold text-peregrine-goldLight uppercase tracking-wider">Complete Package</span>
         <span class="block text-sm font-extrabold text-white font-mono">₹1,799 <span class="text-[11px] font-sans font-normal text-emerald-100/80">for one year</span></span>
       </div>
-      <a href="/?product=bundle" class="min-h-[44px] px-4 py-2 rounded-xl bg-peregrine-goldLight text-peregrine-950 font-extrabold text-xs inline-flex items-center justify-center whitespace-nowrap">
+      <a data-buy-package href="/?product=bundle" class="min-h-[44px] px-4 py-2 rounded-xl bg-peregrine-goldLight text-peregrine-950 font-extrabold text-xs inline-flex items-center justify-center whitespace-nowrap">
         Enroll Now &rarr;
       </a>
     </div>
@@ -1808,6 +1800,23 @@
       });
     }
 
+    // Home view: a closed product shows no price or buy button; Package buttons elsewhere point to what is open.
+    function closeOnHome(skus) {
+      document.querySelectorAll('[data-product]').forEach((home) => {
+        if (skus.indexOf(home.getAttribute('data-product')) === -1 || home.hasAttribute('data-closed')) return;
+        home.setAttribute('data-closed', '');
+        const note = document.createElement('p');
+        note.setAttribute('data-note', '');
+        note.className = 'text-sm font-semibold';
+        note.textContent = 'Not open for new students right now.';
+        home.querySelector('[data-price]').remove();
+        home.querySelector('a').replaceWith(note);
+        home.parentElement.appendChild(home);
+      });
+      if (skus.indexOf('SKU_BUNDLE_ALL_IN_ONE') === -1) return;
+      document.querySelectorAll('[data-buy-package]').forEach((link) => { link.href = '/#products'; link.textContent = 'See what is open'; });
+      document.querySelectorAll('[data-package-price], #pa-mobile-sticky-cta').forEach((el) => { el.style.display = 'none'; });
+    }
     function markUnavailable(skus, message) {
       unavailable = skus.filter((s) => PRODUCTS[s]);
       unavailable.forEach((sku) => {
@@ -1826,6 +1835,7 @@
         card.appendChild(note);
         card.parentElement.appendChild(card);
       });
+      closeOnHome(unavailable);
       paintPrices();
       openSkus = openSkus.filter((s) => unavailable.indexOf(s) === -1);
       if (unavailable.length === Object.keys(PRODUCTS).length) { clearSelection(); showSalesPaused(message); return; }
@@ -1856,6 +1866,7 @@
         notice.classList.remove('hidden');
       }
       salesPaused = true;
+      closeOnHome(Object.keys(PRODUCTS));
       setPayButton();
     }
     function ownerUatCode() { try { return sessionStorage.getItem('peregrineOwnerUat') || ''; } catch (_) { return ''; } }
